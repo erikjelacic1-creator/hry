@@ -115,10 +115,12 @@ function step(p,dt){
   if(p.jumpBuf>0)p.jumpBuf-=dt;
   const lad=insideLadder(p);
   p.climb=false;
-  if(lad&&!stuck&&(m>0.2||p.in.jh)){p.climb=true;p.vy=6.5;p.vx*=0.3;p.vz*=0.3}
+  if(lad&&!stuck&&(m>0.2||p.in.jh)){p.climb=true;p.vy=9;p.vx*=0.3;p.vz*=0.3}
   else if(lad&&!p.onGround&&p.vy<-4)p.vy=-4;
   if((p.jumpBuf>0||(p.in.jh&&!lad))&&p.onGround&&!stuck){p.vy=p.pj>0?PJUMP:JUMP;p.onGround=false;p.jumpBuf=0}
-  if(!p.climb)p.vy-=GRAV*dt;
+  const desc=p.in.down&&!stuck?L.ladders.find(l=>p.x>l.x0-0.4&&p.x<l.x1+0.4&&p.z>l.z0-0.4&&p.z<l.z1+0.4&&p.y>0.05&&p.y<=l.top+0.1):null;
+  if(desc){p.climb=false;p.vy=-9;p.onGround=false}
+  if(!p.climb&&!desc)p.vy-=GRAV*dt;
   // vodorovne
   let nx=p.x+p.vx*dt,nz=p.z+p.vz*dt;
   for(let it=0;it<2;it++)for(const b of L.boxes){
@@ -130,12 +132,12 @@ function step(p,dt){
       if(mi===o[0])nx=b.x0-R;else if(mi===o[1])nx=b.x1+R;else if(mi===o[2])nz=b.z0-R;else nz=b.z1+R;continue}
     nx=cx+dx/d*R;nz=cz+dz/d*R;
   }
-  if(p.climb&&lad){const cx=(lad.x0+lad.x1)/2,cz=(lad.z0+lad.z1)/2;nx=p.x+(cx-p.x)*Math.min(1,dt*8);nz=p.z+(cz-p.z)*Math.min(1,dt*8)}
+  const cl=p.climb?lad:desc;if(cl){const cx=(cl.x0+cl.x1)/2,cz=(cl.z0+cl.z1)/2;nx=p.x+(cx-p.x)*Math.min(1,dt*8);nz=p.z+(cz-p.z)*Math.min(1,dt*8)}
   nx=Math.max(BOUNDS.x0+0.8,Math.min(BOUNDS.x1-0.8,nx));nz=Math.max(BOUNDS.z0+0.8,Math.min(BOUNDS.z1-0.8,nz));
   // zvisle
   let ny=p.y+p.vy*dt;
   if(p.vy>0){for(const b of L.boxes){if(nx+R*0.7<b.x0||nx-R*0.7>b.x1||nz+R*0.7<b.z0||nz-R*0.7>b.z1)continue;if(p.climb&&lad&&b.y1<=lad.top+0.05)continue;if(b.y0>=p.y+H-0.05&&b.y0<ny+H){ny=b.y0-H;p.vy=0}}}
-  const g=groundAt(L,nx,nz,Math.max(p.y,ny)+0.5);
+  const g=desc?groundAt(L,nx,nz,ny-0.05):groundAt(L,nx,nz,Math.max(p.y,ny)+0.5);
   if(ny<=g||(p.onGround&&p.vy<=0&&p.y-g<0.7)){ny=g;if(p.vy<0)p.vy=0;p.onGround=!p.climb||ny>=g}else p.onGround=false;
   if(p.climb&&lad&&ny>=lad.top){ny=lad.top;p.vy=0;p.onGround=true}
   p.x=nx;p.z=nz;p.y=ny;
@@ -226,43 +228,51 @@ function botThink(p,t){
     const threat=infs.length?Math.min(...infs.map(dist)):99;
     const want=items.filter(o=>(o.type==='jump'||(o.type==='ice'&&!p.item))&&Math.hypot(o.x-p.x,o.z-p.z)<12);
     if(want.length&&threat>10&&(hard||Math.random()<0.6))goal=nearestNode(want[0].x,want[0].y,want[0].z);
-    else if(b.goal==null||b.goalT<=0||threat<8||Math.hypot(L.nav[b.goal].x-p.x,L.nav[b.goal].z-p.z)<2){
+    else if(b.goal==null||b.goalT<=0||(threat<8&&(b.flee||0)<=0)||Math.hypot(L.nav[b.goal].x-p.x,L.nav[b.goal].z-p.z)<2){
       let best=null,bs=-1e9;
       for(let i=0;i<40;i++){const j=Math.floor(Math.random()*L.nav.length),n=L.nav[j];if(n.y>34)continue;
         const dm=Math.hypot(n.x-p.x,n.z-p.z);if(dm>45)continue;
         const di=infs.length?Math.min(...infs.map(q=>Math.hypot(q.x-n.x,q.z-n.z)+Math.abs(q.y-n.y)*0.6)):30;
         // cesta nesmie viesť cez nakazeného
         let near=0;for(const q of infs){const ax=n.x-p.x,az=n.z-p.z,bx=q.x-p.x,bz=q.z-p.z;if(ax*bx+az*bz>0&&dist(q)<10)near+=6}
-        const sc=di-dm*0.25-near+(hard?n.y*0.15:0)+Math.random()*3;if(sc>bs){bs=sc;best=j}}
-      if(best!==null){b.goal=best;b.goalT=hard?3:5}
+        const edge=Math.min(n.x-BOUNDS.x0,BOUNDS.x1-n.x,n.z-BOUNDS.z0,BOUNDS.z1-n.z);const sc=Math.min(di,35)-dm*0.25-near+n.y*(hard?0.2:0.1)-(edge<10?(10-edge)*1.2:0)+Math.random()*3;if(sc>bs){bs=sc;best=j}}
+      if(best!==null){b.goal=best;b.goalT=hard?3:5;b.flee=hard?1.2:2}
     }
     if(!goal&&b.goal!=null)goal=b.goal;
   }
+  b.chase=chase;
   if(goal==null)return;
+  if(goal===b.pgoal&&b.path&&b.pi<b.path.length&&b.stuckT<1)return;
   const s=nearestNode(p.x,p.y,p.z);
-  const path=astar(s,goal);
-  b.path=path||[goal];b.pi=path&&path.length>1?1:0;b.chase=chase;b.prog=1e9;b.stuckT=0;
+  const path=astar(s,goal);b.pgoal=goal;
+  b.path=path||[goal];b.pi=0;
+  if(b.path.length>1){const a=L.nav[b.path[0]],c=L.nav[b.path[1]];if(Math.hypot(c.x-p.x,c.z-p.z)<Math.hypot(c.x-a.x,c.z-a.z)+0.3&&Math.abs(a.y-p.y)<1)b.pi=1}
+  b.prog=1e9;b.stuckT=0;
 }
+function smoothIn(p,ox,oz,dt){const k=Math.min(1,dt*9);p.in.wx=ox+(p.in.wx-ox)*k;p.in.wz=oz+(p.in.wz-oz)*k;const m=Math.hypot(p.in.wx,p.in.wz);if(m>0.05&&m<0.6){p.in.wx/=m/0.6;p.in.wz/=m/0.6}}
 function botDrive(p,dt){
   const b=p.bot,hard=b.diff==='hard';
-  b.timer-=dt;b.goalT-=dt;
+  b.timer-=dt;b.goalT-=dt;b.flee=(b.flee||0)-dt;const tw=p.in.wx||0,tz=p.in.wz||0;
   if(b.timer<=0){b.timer=hard?0.35:0.8;botThink(p)}
-  p.in.jh=false;
+  p.in.jh=false;p.in.down=false;
   // nakazený blízko cieľa: priamo za ním
   if(p.inf&&b.chase&&!b.chase.inf&&Math.hypot(b.chase.x-p.x,b.chase.z-p.z)<4&&Math.abs(b.chase.y-p.y)<1.5){
-    const dx=b.chase.x-p.x,dz=b.chase.z-p.z,d=Math.hypot(dx,dz)||1;p.in.wx=dx/d;p.in.wz=dz/d;return}
+    const dx=b.chase.x-p.x,dz=b.chase.z-p.z,d=Math.hypot(dx,dz)||1;p.in.wx=dx/d;p.in.wz=dz/d;smoothIn(p,tw,tz,dt);return}
   const path=b.path;if(!path||!path.length){p.in.wx=p.in.wz=0;return}
   let n=L.nav[path[Math.min(b.pi,path.length-1)]];
   let dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz);
   if(d<1.1&&Math.abs(n.y-p.y)<1.4&&b.pi<path.length-1){b.pi++;b.prog=1e9;n=L.nav[path[b.pi]];dx=n.x-p.x;dz=n.z-p.z;d=Math.hypot(dx,dz)}
+  if(n.tag==='ladder'&&Math.hypot(n.x-p.x,n.z-p.z)<2.2&&(b.desc||(p.onGround&&p.y>n.y+1.5))){b.desc=p.y>n.y+0.3;p.in.down=b.desc;if(d>0.3){p.in.wx=dx/d*0.6;p.in.wz=dz/d*0.6}else p.in.wx=p.in.wz=0;return}
+  b.desc=false;
   if(n.tag==='ladtop'&&insideLadder(p)){p.in.jh=true;p.in.wx=dx*0.3;p.in.wz=dz*0.3;return}
-  if(d<0.4){p.in.wx=p.in.wz=0}else{p.in.wx=dx/d;p.in.wz=dz/d}
+  if(n.tag==='ladder'&&d<1.2&&insideLadder(p)&&b.pi<path.length-1&&L.nav[path[b.pi+1]].tag==='ladtop'){b.pi++;p.in.jh=true;return}
+  if(d<0.4){p.in.wx=p.in.wz=0}else{p.in.wx=dx/d;p.in.wz=dz/d;smoothIn(p,tw,tz,dt)}
   if(p.onGround){
     if(n.y>p.y+0.7&&d<3.8&&n.tag!=='ladtop')p.jumpBuf=0.1;
     const ax=p.x+p.in.wx*1.3,az=p.z+p.in.wz*1.3,g=groundAt(L,ax,az,p.y+0.5);
     if(g<p.y-1.2&&n.y>p.y-1.2&&d>1.5)p.jumpBuf=0.1;
   }
-  if(d<b.prog-0.05){b.prog=d;b.stuckT=0}else{b.stuckT+=dt;if(b.stuckT>1.2&&p.onGround)p.jumpBuf=0.1;if(b.stuckT>2.6){b.goal=null;b.timer=0;b.stuckT=0}}
+  if(d<b.prog-0.05){b.prog=d;b.stuckT=0}else{b.stuckT+=dt;if(b.stuckT>1.2&&p.onGround)p.jumpBuf=0.1;if(b.stuckT>2.6){b.goal=null;b.pgoal=null;b.timer=0;b.stuckT=0}}
 }
 
 // ---------------- stav hry ----------------
@@ -448,4 +458,4 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // na testovanie
-window.NAK={players,L,SET,command,startGame,get phase(){return phase},items,traps,sim(sec){let t=0;for(let i=0;i<sec*60;i++){t+=1/60;update(1/60,t)}}};
+window.NAK={astar,nearestNode,players,L,SET,command,startGame,get phase(){return phase},items,traps,sim(sec){let t=0;for(let i=0;i<sec*60;i++){t+=1/60;update(1/60,t)}}};

@@ -163,10 +163,11 @@ function buildNav(boxes,ramps,ladders){
   const cell=7,grid=new Map(),key=(x,z)=>Math.floor(x/cell)+','+Math.floor(z/cell);
   nodes.forEach((n,i)=>{const k=key(n.x,n.z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)});
   const link=(a,b,c)=>{if(!nodes[a].e.some(e=>e[0]===b))nodes[a].e.push([b,c])};
+  nodes.forEach(n=>{n.bad=n.tag!=='ladder'&&n.tag!=='ladtop'&&blockedAt(n.x,n.y+1.6,n.z)});
   nodes.forEach((n,i)=>{
-    const gx=Math.floor(n.x/cell),gz=Math.floor(n.z/cell);
+    if(n.bad)return;const gx=Math.floor(n.x/cell),gz=Math.floor(n.z/cell);
     for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const j of grid.get((gx+dx)+','+(gz+dz))||[]){
-      if(j===i)continue;const m=nodes[j];const h=Math.hypot(m.x-n.x,m.z-n.z),dy=m.y-n.y;
+      if(j===i)continue;const m=nodes[j];if(m.bad)continue;const h=Math.hypot(m.x-n.x,m.z-n.z),dy=m.y-n.y;
       if(h>6.2||h<0.2)continue;if(dy>2.3||dy<-13)continue;
       let ok=true;
       for(let s=1;s<8;s++){const t=s/8,y=n.y+dy*t+(dy>0?0.6:0)+1.6;if(blockedAt(n.x+(m.x-n.x)*t,y,n.z+(m.z-n.z)*t)){ok=false;break}}
@@ -176,5 +177,7 @@ function buildNav(boxes,ramps,ladders){
     }
   });
   for(const [a,b] of special){const d=Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y,nodes[a].z-nodes[b].z);link(a,b,d);link(b,a,d)}
-  return nodes;
+  const map=new Map(),out=[];nodes.forEach((n,i)=>{if(!n.bad&&n.e.length){map.set(i,out.length);out.push(n)}});
+  for(const n of out)n.e=n.e.filter(([j])=>map.has(j)).map(([j,c])=>[map.get(j),c]);
+  return out;
 }
