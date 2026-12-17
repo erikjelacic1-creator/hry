@@ -10,7 +10,7 @@ const mkCode=()=>{const a='ABCDEFGHJKLMNPRSTUVXYZ23456789';let s='';for(let i=0;
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 
 // ---------------- pravidlá ----------------
-const SPEED=7.5, INF_BONUS=1.02, GRAV=26, JUMP=12.2, PJUMP=JUMP*Math.SQRT2, R=0.6, H=3.3;
+const SPEED=7.5, INF_BONUS=1.02, GRAV=26, JUMP=13.2, PJUMP=JUMP*Math.SQRT2, R=0.6, H=3.3;
 const COUNTDOWN=20, PJ_TIME=5, SLOW_TIME=3, FREEZE_TIME=3, TRAP_TIME=2.5, BLAST_R=3.4;
 const SET={min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid'};
 
@@ -172,12 +172,19 @@ function spawnTrap(){
   traps.push({x:n.x,y:n.y,z:n.z,g,warn,t:0});
   feed('Na mape sa objavila pasca!','#ff5a5a');
 }
+function canTake(p,t){return t==='jump'||(t==='bomb'&&p.inf)||(t==='ice'&&!p.inf)}
+function useBtn(p){
+  if(p.item==='jump'){p.item=null;p.pj=PJ_TIME;evt(p,'pj');feed(p.name+' má dvojitý skok!','#7CFF4F');return}
+  if(p.item){throwItem(p);return}
+  let best=null,bd=9;for(const o of items){const d=Math.hypot(o.x-p.x,o.z-p.z);if(d<2.6&&Math.abs(o.y-p.y)<2.6&&canTake(p,o.type)&&d<bd){bd=d;best=o}}
+  if(best){p.item=best.type;evt(p,'item');removeObj(items,best)}
+}
 function removeObj(arr,o){scene.remove(o.g);arr.splice(arr.indexOf(o),1)}
 function throwItem(p,target){
   const type=p.item;p.item=null;
   let vx,vy,vz;
   if(target){const T=0.85,dx=target.x-p.x,dz=target.z-p.z,dy=(target.y+1)-(p.y+2.4);vx=dx/T;vz=dz/T;vy=(dy+0.5*GRAV*T*T)/T;const h=Math.hypot(vx,vz);if(h>26){vx*=26/h;vz*=26/h}}
-  else{vx=Math.sin(p.yaw)*17;vz=Math.cos(p.yaw)*17;vy=7}
+  else{const air=p.onGround?0:1,v=6.2+air*3;vx=Math.sin(p.yaw)*v;vz=Math.cos(p.yaw)*v;vy=4+Math.max(0,p.vy)*0.5}
   const col=type==='bomb'?'#ff7a1a':'#7fe3ff';
   const g=new THREE.Mesh(new THREE.SphereGeometry(0.4,14,10),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:0.6}));g.position.set(p.x,p.y+2.4,p.z);scene.add(g);
   shots.push({type,owner:p,x:p.x,y:p.y+2.4,z:p.z,vx:vx+p.vx*0.3,vy,vz:vz+p.vz*0.3,g,t:0});
@@ -213,6 +220,7 @@ function botThink(p,t){
   const infs=others.filter(q=>q.inf),heal=others.filter(q=>!q.inf);
   const dist=q=>Math.hypot(q.x-p.x,q.z-p.z)+Math.abs(q.y-p.y)*0.7;
   b.think-=1;
+  if(p.item==='jump'||(!p.item&&p.near))useBtn(p);
   // hádzanie
   if(p.item==='bomb'&&p.inf){const tq=heal.filter(q=>{const d=dist(q);return d>3&&d<16}).sort((a,c)=>dist(a)-dist(c))[0];
     if(tq&&Math.random()<(hard?0.9:0.35)){const n=hard?0:2.5;throwItem(p,{x:tq.x+tq.vx*0.5+(Math.random()-0.5)*n,y:tq.y,z:tq.z+tq.vz*0.5+(Math.random()-0.5)*n})}}
@@ -221,9 +229,15 @@ function botThink(p,t){
   let goal=null,chase=null;
   if(p.inf){
     const want=items.filter(o=>o.type==='bomb'||o.type==='jump').filter(o=>Math.hypot(o.x-p.x,o.z-p.z)<(hard?16:9)&&!p.item);
-    chase=heal.sort((a,c)=>dist(a)-dist(c))[0];
+    const hunters=others.filter(q=>q.inf&&q.bot);
+    chase=heal.map(q=>[q,dist(q)+hunters.filter(h=>h.bot.chase===q&&dist(h)<dist(q)+15).length*9+(q===b.chase?-4:0)]).sort((a,c)=>a[1]-c[1])[0]?.[0];
     if(want.length&&(!chase||dist(chase)>10))goal=nearestNode(want[0].x,want[0].y,want[0].z);
-    else if(chase)goal=nearestNode(chase.x,chase.y,chase.z);
+    else if(chase){
+      const d=dist(chase);let tx=chase.x+chase.vx*(hard?0.8:0.4),tz=chase.z+chase.vz*(hard?0.8:0.4);
+      const mates=hunters.filter(h=>h.bot.chase===chase).length;
+      if(d>9&&mates>0){const ang=Math.atan2(p.x-chase.x,p.z-chase.z)+(b.side||(b.side=Math.random()<0.5?-1:1))*0.9,r=Math.min(8,d*0.5);tx=chase.x+Math.sin(ang)*r;tz=chase.z+Math.cos(ang)*r}
+      goal=nearestNode(tx,chase.y,tz);
+    }
   }else{
     const threat=infs.length?Math.min(...infs.map(dist)):99;
     const want=items.filter(o=>(o.type==='jump'||(o.type==='ice'&&!p.item))&&Math.hypot(o.x-p.x,o.z-p.z)<12);
@@ -234,7 +248,8 @@ function botThink(p,t){
         const dm=Math.hypot(n.x-p.x,n.z-p.z);if(dm>45)continue;
         const di=infs.length?Math.min(...infs.map(q=>Math.hypot(q.x-n.x,q.z-n.z)+Math.abs(q.y-n.y)*0.6)):30;
         // cesta nesmie viesť cez nakazeného
-        let near=0;for(const q of infs){const ax=n.x-p.x,az=n.z-p.z,bx=q.x-p.x,bz=q.z-p.z;if(ax*bx+az*bz>0&&dist(q)<10)near+=6}
+        let near=0;for(const q of heal){const dq=Math.hypot(q.x-n.x,q.z-n.z);if(dq<12)near+=(12-dq)*0.6;if(q.bot&&q.bot.goal!=null){const gq=L.nav[q.bot.goal];if(gq&&Math.hypot(gq.x-n.x,gq.z-n.z)<10)near+=5}}
+        for(const q of infs){const ax=n.x-p.x,az=n.z-p.z,bx=q.x-p.x,bz=q.z-p.z;if(ax*bx+az*bz>0&&dist(q)<10)near+=6}
         const edge=Math.min(n.x-BOUNDS.x0,BOUNDS.x1-n.x,n.z-BOUNDS.z0,BOUNDS.z1-n.z);const sc=Math.min(di,35)-dm*0.25-near+n.y*(hard?0.2:0.1)-(edge<10?(10-edge)*1.2:0)+Math.random()*3;if(sc>bs){bs=sc;best=j}}
       if(best!==null){b.goal=best;b.goalT=hard?3:5;b.flee=hard?1.2:2}
     }
@@ -272,7 +287,7 @@ function botDrive(p,dt){
     const ax=p.x+p.in.wx*1.3,az=p.z+p.in.wz*1.3,g=groundAt(L,ax,az,p.y+0.5);
     if(g<p.y-1.2&&n.y>p.y-1.2&&d>1.5)p.jumpBuf=0.1;
   }
-  if(d<b.prog-0.05){b.prog=d;b.stuckT=0}else{b.stuckT+=dt;if(b.stuckT>1.2&&p.onGround)p.jumpBuf=0.1;if(b.stuckT>2.6){b.goal=null;b.pgoal=null;b.timer=0;b.stuckT=0}}
+  if(d<b.prog-0.05){b.prog=d;b.stuckT=0}else{b.stuckT+=dt;if(b.stuckT>1.2&&p.onGround)p.jumpBuf=0.1;if(b.stuckT>2.2){const c=L.nav[nearestNode(p.x,p.y,p.z)];const e=c.e[Math.floor(Math.random()*c.e.length)];if(e){b.path=[e[0]];b.pi=0;b.pgoal=null;b.prog=1e9;b.timer=hard?0.9:1.4}else{b.goal=null;b.pgoal=null;b.timer=0}b.stuckT=0}}
 }
 
 // ---------------- stav hry ----------------
@@ -308,11 +323,8 @@ function update(dt,t){
     nextItem-=dt;if(nextItem<=0){nextItem=6+Math.random()*4;if(items.length<5)spawnItem()}
     if(phase==='play'){nextTrap-=dt;if(nextTrap<=0){nextTrap=16+Math.random()*14;if(traps.length<3)spawnTrap()}}
     for(const p of players.values()){
-      if(p.in.uc!==p.ucSeen){p.ucSeen=p.in.uc;if(p.item&&p.frz<=0)throwItem(p)}
-      for(const o of [...items]){if(Math.hypot(o.x-p.x,o.z-p.z)>1.5||Math.abs(o.y-p.y)>2.5)continue;
-        if(o.type==='jump'){p.pj=PJ_TIME;evt(p,'pj');feed(p.name+' má dvojitý skok!','#7CFF4F');removeObj(items,o)}
-        else if(o.type==='bomb'&&p.inf&&!p.item){p.item='bomb';evt(p,'item');removeObj(items,o)}
-        else if(o.type==='ice'&&!p.inf&&!p.item){p.item='ice';evt(p,'item');removeObj(items,o)}}
+      p.near=null;if(!p.item)for(const o of items){if(Math.hypot(o.x-p.x,o.z-p.z)<2.6&&Math.abs(o.y-p.y)<2.6&&canTake(p,o.type)){p.near=o.type;break}}
+      if(p.in.uc!==p.ucSeen){p.ucSeen=p.in.uc;if(p.frz<=0&&p.trap<=0)useBtn(p)}
       for(const o of [...traps]){if(o.t<1)continue;if(Math.hypot(o.x-p.x,o.z-p.z)<1.2&&Math.abs(o.y-p.y)<0.8){p.trap=TRAP_TIME;p.vx=p.vz=0;evt(p,'trap');feed(p.name+' šliapol do pasce!','#ff5a5a');removeObj(traps,o)}}
     }
   }
@@ -375,7 +387,7 @@ function onPad(d){
 }
 const net=window.NakNet.host(code,onPad,st=>{$('net').textContent=(st.p2p||st.mqtt?'Pripojenie OK':'Pripájam…')+' · priame '+(st.p2p?'✓':'✗')+' · servery '+st.mqtt+'/2'});
 function sendState(){
-  const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,pj:+p.pj.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1)};
+  const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,nr:p.near,pj:+p.pj.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1)};
   const used=[...players.values()].map(p=>p.c);
   net.send({t:'st',s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner});
 }

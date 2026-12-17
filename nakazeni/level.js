@@ -41,14 +41,14 @@ export function buildLevel(scene){
     for(const i of [0,nx])for(const k of [0,nz])box(0.5,floors*FH,0.5,CONC,ox+i*bay,floors*FH/2,oz+k*bay,{walk:false,kind:'col'});
   }
   // drevená rampa s zábradlím; y1,y2 = výška povrchu na koncoch
-  function ramp(x1,y1,z1,x2,y2,z2,w=2.2){
+  function ramp(x1,y1,z1,x2,y2,z2,w=3.1){
     const len=Math.hypot(x2-x1,y2-y1,z2-z1),hl=Math.hypot(x2-x1,z2-z1);
     const m=vbox(w,0.25,len,PLANK,(x1+x2)/2,(y1+y2)/2-0.12,(z1+z2)/2);m.lookAt(x2,y2-0.12,z2);
     const grp=new THREE.Group();grp.position.copy(m.position);grp.quaternion.copy(m.quaternion);scene.add(grp);
     for(const s of [-1,1]){vbox(0.1,0.1,len,RAIL,s*w/2,1.0,0,grp);for(let t=-len/2;t<=len/2;t+=2)vbox(0.1,1.0,0.1,RAIL,s*w/2,0.5,t,grp)}
     ramps.push({ax:x1,ay:y1,az:z1,bx:x2,by:y2,bz:z2,w,dx:(x2-x1)/hl,dz:(z2-z1)/hl,hl});
   }
-  function landing(x,y,z,w=3,d=3){box(w,0.25,d,PLANK,x,y-0.125,z,{kind:'land'});cyl(0.12,y,RAIL,x,y/2,z)}
+  function landing(x,y,z,w=3,d=3){w+=0.9;d+=0.9;box(w,0.25,d,PLANK,x,y-0.125,z,{kind:'land'});cyl(0.12,y,RAIL,x,y/2,z)}
 
   building(-34,-30,6,4,6,[[1,2,3],[1,3,3],[2,5,3],[3,5,1],[3,5,2],[4,5,0],[5,3,0],[6,0,0],[3,0,1],[2,2,3],[4,5,3],[4,5,2]]);
   ramp(-31,0,-3.4,-18.5,Y(1),-3.4);landing(-16.5,Y(1),-4.2,3,3.6);
@@ -61,8 +61,8 @@ export function buildLevel(scene){
   ramp(7,0,18.4,19.5,Y(1),18.4);landing(21.5,Y(1),17.6,3,3.6);
   ramp(26.4,Y(1),15,26.4,Y(2),3.5);landing(25.8,Y(2),1.6,3.6,3);
   ramp(23,Y(2),1.6,11,Y(3),1.6);landing(9,Y(3),2.2,3,3.6);
-  ramp(2,Y(4),-6,9,Y(3),4.6,2.2);
-  ramp(-38.4,10.4,-24,-32.2,Y(3),-24,2.2);
+  ramp(2,Y(4),-6,9,Y(3),4.6,3.1);
+  ramp(-38.4,10.4,-24,-32.2,Y(3),-24,3.1);
 
   // kontajnery (len 0° alebo 90°)
   const CC=['#1e6fb8','#e0612b','#2e9e6b','#7d3c98','#c0392b'];
@@ -75,8 +75,8 @@ export function buildLevel(scene){
   let ci=0;
   for(const [x,z,r,n] of [[-20,18.5,0,3],[-58,-40,0,1],[-22,-41,0,2],[-6,-41,0,1],[8,-41,0,3],[24,-41,0,1],[38,-34,1,2],[-52,10,1,2],[-36,10,0,1],[-48,18.5,0,1],
     [-44,-24,0,4],[-44,-21,0,3],[-44,-18,0,2],[-44,-15,0,1],[-58,-28,1,2],[-61,-12,1,3],[-52,-2,0,1],[-42,-5.6,0,2],[-56,-37,0,1],[22,-30,1,1]])
-    for(let k=0;k<n;k++)container(x,k,z,r,CC[(ci++)%5]);
-  ramp(8,0,-33.6,8,7.8,-40,2.2);
+    for(let k=0;k<n;k++){const sh=(x===-44)?0:k*4.5;container(r?x:x+sh,k,r?z+sh:z,r,CC[(ci++)%5])}
+  ramp(8,0,-33.6,8,7.8,-40,3.1);
 
   // žeriavy: rebrík, plošinka hore a lávka po celom ramene
   const cranes=[];
@@ -96,17 +96,20 @@ export function buildLevel(scene){
     lbox(2.4,2.2,2.4,YEL,0,h+1.1,0);vbox(1.6,1.4,1.6,'#2f3b47',1.4,h+0.7,-1.2,G);
     lbox(arm,1.2,1.4,YEL,arm/2-6,h+2.8,0,{walk:false});
     lbox(8,1.6,2.2,'#7d7d7d',-9,h+2.6,0);
-    lbox(arm,0.15,1.8,PLANK,arm/2-6,h+3.475,0,{kind:'walk'});
+    lbox(arm,0.15,3.0,PLANK,arm/2-6,h+3.475,0,{kind:'walk'});
     vbox(arm,0.07,0.07,'#e8532b',arm/2-6,h+4.6,-0.9,G);
     lbox(0.3,5,0.3,YEL,0,h+6,0,{walk:false});
     // rebrík na lokálnej strane +z
     for(let y=0.6;y<h+3.4;y+=0.6)vbox(0.9,0.08,0.08,'#e8532b',0,y,1.6,G);
     for(const sx of [-0.45,0.45])vbox(0.08,h+3.5,0.08,'#e8532b',sx,(h+3.5)/2,1.6,G);
     for(let y=1.5;y<h;y+=3)vbox(0.08,0.08,0.75,'#e8532b',0,y,1.25,G);
-    lbox(1.3,0.15,1.9,PLANK,0,h+3.475,1.85,{kind:'walk'});
+    lbox(1.6,0.15,1.9,PLANK,0,h+3.475,1.85,{kind:'walk'});
     // zavesený náklad = ďalšia plošina
-    const dr=drop;vbox(0.06,dr,0.06,'#222',arm*0.6,h+2.2-dr/2,0,G);
-    lbox(9,0.5,1.4,RED,arm*0.6,h+2.2-dr,0,{kind:'load'});
+    const dr=drop,lx=arm*0.6,ly=h+2.2-dr;
+    for(const sx of [-4,4])vbox(0.06,dr-1.3,0.06,'#222',lx+sx*0.5,ly+1.3+(dr-1.3)/2,0,G);
+    const lc=CC[(ci++)%5],ld=new THREE.Color(lc).multiplyScalar(0.8).getStyle();
+    lbox(12,2.6,2.6,lc,lx,ly,0,{kind:'load'});
+    for(let i=-5;i<=5;i++)vbox(0.12,2.3,2.65,ld,lx+i*1.05,ly,0,G);
     const lp=W(0,2.1);
     const q0=W(-0.6,1.7),q1=W(0.6,2.6);ladders.push({x0:Math.min(q0[0],q1[0]),x1:Math.max(q0[0],q1[0]),z0:Math.min(q0[1],q1[1]),z1:Math.max(q0[1],q1[1]),top:h+3.55,bx:lp[0],bz:lp[1]});
     const tip=W(arm-6.6,0);cranes.push({x,z,h,top:h+3.55,tip,root:W(-1.2,0)});
@@ -116,7 +119,42 @@ export function buildLevel(scene){
   crane(10,-5,28,28,0,14);
 
   // ---------- body na navigáciu botov a rozmiestnenie predmetov ----------
-  const nav=buildNav(boxes,ramps,ladders);
+  // rebríky na plochy, kam sa nedá dostať
+  function addLadder(b,side,bot){
+    const top=b.y1;let x0,x1,z0,z1,bx,bz,rx,rz,along;
+    const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;
+    if(side==='x0'){x0=b.x0-0.25;x1=b.x0+0.6;z0=cz-0.6;z1=cz+0.6;bx=b.x0+1.0;bz=cz;rx=b.x0-0.15;rz=cz;along='z'}
+    if(side==='x1'){x0=b.x1-0.6;x1=b.x1+0.25;z0=cz-0.6;z1=cz+0.6;bx=b.x1-1.0;bz=cz;rx=b.x1+0.15;rz=cz;along='z'}
+    if(side==='z0'){z0=b.z0-0.25;z1=b.z0+0.6;x0=cx-0.6;x1=cx+0.6;bz=b.z0+1.0;bx=cx;rz=b.z0-0.15;rx=cx;along='x'}
+    if(side==='z1'){z0=b.z1-0.6;z1=b.z1+0.25;x0=cx-0.6;x1=cx+0.6;bz=b.z1-1.0;bx=cx;rz=b.z1+0.15;rx=cx;along='x'}
+    const hgt=top-bot;
+    for(const o of [-0.45,0.45])vbox(along==='x'?0.08:0.08,hgt+0.9,0.08,'#e8532b',rx+(along==='x'?o:0),bot+(hgt+0.9)/2,rz+(along==='z'?o:0));
+    for(let y=bot+0.5;y<top+0.8;y+=0.6)vbox(along==='x'?0.9:0.08,0.08,along==='z'?0.9:0.08,'#e8532b',rx,y,rz);
+    ladders.push({x0,x1,z0,z1,top:top+0.05,bot,bx,bz,auto:true});
+  }
+  let nav=buildNav(boxes,ramps,ladders);
+  for(let pass=0;pass<6;pass++){
+    const reach=new Set(),q=[];nav.forEach((n,i)=>{if(n.tag==='ground'){reach.add(i);q.push(i)}});
+    while(q.length){const i=q.pop();for(const [j] of nav[i].e)if(!reach.has(j)){reach.add(j);q.push(j)}}
+    const okBox=new Set(),all=new Set();nav.forEach((n,i)=>{if(!n.box)return;all.add(n.box);if(reach.has(i))okBox.add(n.box)});
+    const nearAccess=b=>ladders.some(l=>Math.abs(l.top-0.05-b.y1)<0.1&&l.bx>b.x0-1&&l.bx<b.x1+1&&l.bz>b.z0-1&&l.bz<b.z1+1)||ramps.some(r=>[[r.ax,r.ay,r.az],[r.bx,r.by,r.bz]].some(([x,y,z])=>Math.abs(y-b.y1)<0.3&&x>b.x0-3&&x<b.x1+3&&z>b.z0-3&&z<b.z1+3))||boxes.some(o=>o!==b&&o.kind==='land'&&Math.abs(o.y1-b.y1)<0.3&&o.x0<b.x1+2.5&&o.x1>b.x0-2.5&&o.z0<b.z1+2.5&&o.z1>b.z0-2.5);
+    const todo=[...all].filter(b=>(!okBox.has(b)||(b.kind==='slab'&&b.y1>3&&!nearAccess(b)))&&['slab','cont','land','box'].includes(b.kind)).sort((a,b)=>a.y1-b.y1);
+    let added=0;
+    for(const b of todo){
+      const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;
+      const sides=[['x0',b.x0+0.3,cz],['x1',b.x1-0.3,cz],['z0',cx,b.z0+0.3],['z1',cx,b.z1-0.3]].sort((a,c)=>Math.hypot(a[1]+10,a[2]+10)-Math.hypot(c[1]+10,c[2]+10));
+      for(const [side,px,pz] of sides){
+        if(px<BOUNDS.x0+1.5||px>BOUNDS.x1-1.5||pz<BOUNDS.z0+1.5||pz>BOUNDS.z1-1.5)continue;
+        const bot=groundAt({boxes,ramps:[]},px,pz,b.y0-0.05,0.1);
+        if(b.y1-bot<2.5)continue;
+        if(boxes.some(o=>!o.walk&&px>o.x0-0.7&&px<o.x1+0.7&&pz>o.z0-0.7&&pz<o.z1+0.7&&o.y1>bot+0.1&&o.y0<b.y1))continue;
+        if(bot>0.01){const under=[...okBox].some(o=>Math.abs(o.y1-bot)<0.02&&px>o.x0&&px<o.x1&&pz>o.z0&&pz<o.z1);if(!under)continue}
+        addLadder(b,side,bot);added++;break;
+      }
+    }
+    if(!added)break;
+    nav=buildNav(boxes,ramps,ladders);
+  }
   const spawns=[];for(let i=0;i<8;i++)spawns.push({x:-14+i*5,z:12+(i%2)*3});
   return {boxes,ramps,ladders,cranes,nav,spawns};
 }
@@ -142,10 +180,10 @@ function buildNav(boxes,ramps,ladders){
   for(const b of boxes){
     if(!b.walk||b.kind==='fence')continue;
     const w=b.x1-b.x0,d=b.z1-b.z0;if(w<0.9||d<0.9)continue;
-    const nx=Math.max(1,Math.round((w-1)/5)),nz=Math.max(1,Math.round((d-1)/5));
+    const nx=w<4?1:Math.ceil((w-1.4)/4.5)+1,nz=d<4?1:Math.ceil((d-1.4)/4.5)+1;
     for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){
       const x=nx===1?(b.x0+b.x1)/2:b.x0+0.7+(w-1.4)*i/(nx-1),z=nz===1?(b.z0+b.z1)/2:b.z0+0.7+(d-1.4)*k/(nz-1);
-      if(coveredAbove(x,z,b.y1))continue;add(x,b.y1,z,b.kind);
+      if(coveredAbove(x,z,b.y1))continue;nodes[add(x,b.y1,z,b.kind)].box=b;
     }
   }
   const B={x0:-64,x1:42,z0:-44,z1:20};
@@ -157,7 +195,7 @@ function buildNav(boxes,ramps,ladders){
   }
   for(const l of ladders){
     const cx=(l.x0+l.x1)/2,cz=(l.z0+l.z1)/2,ox=cx-l.bx,oz=cz-l.bz;
-    const a=add(cx+ox*0.2,0,cz+oz*0.2,'ladder'),b=add(l.bx,l.top,l.bz,'ladtop');nodes[a].lad=l;special.push([a,b]);
+    const a=add(cx+ox*0.2,l.bot||0,cz+oz*0.2,'ladder'),b=add(l.bx,l.top,l.bz,'ladtop');nodes[a].lad=l;special.push([a,b]);
   }
   // automatické hrany: chôdza / skok hore do 2.4 m / zoskok
   const cell=7,grid=new Map(),key=(x,z)=>Math.floor(x/cell)+','+Math.floor(z/cell);
@@ -168,7 +206,7 @@ function buildNav(boxes,ramps,ladders){
     if(n.bad)return;const gx=Math.floor(n.x/cell),gz=Math.floor(n.z/cell);
     for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const j of grid.get((gx+dx)+','+(gz+dz))||[]){
       if(j===i)continue;const m=nodes[j];if(m.bad)continue;const h=Math.hypot(m.x-n.x,m.z-n.z),dy=m.y-n.y;
-      if(h>6.2||h<0.2)continue;if(dy>2.3||dy<-13)continue;
+      if(h>6.2||h<0.2)continue;if(dy>2.8||dy<-13)continue;
       let ok=true;
       for(let s=1;s<8;s++){const t=s/8,y=n.y+dy*t+(dy>0?0.6:0)+1.6;if(blockedAt(n.x+(m.x-n.x)*t,y,n.z+(m.z-n.z)*t)){ok=false;break}}
       if(!ok)continue;
