@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#11141c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Nakazení</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#11141c;--pan:#1b1f2a;--line:#343b4e;--ink:#f4f6fb;--mut:#aab3c5;--yel:#ffc21a;--tox:#7cff4f;--pc:#ffc21a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;color:inherit}
+.disp{font-family:Bungee,Rubik,sans-serif}
+#H,#P{display:none}
+body[data-mode=host] #H{display:block}
+body[data-mode=pad] #P{display:block}
+
+/* ---------- veľká obrazovka ---------- */
+#view,#view canvas{position:fixed;inset:0;display:block}
+.hud{position:fixed;z-index:2;pointer-events:none}
+#timer{top:16px;left:50%;transform:translateX(-50%);background:var(--yel);color:#111;border:3px solid #111;box-shadow:0 5px 0 #111;border-radius:18px;padding:6px 26px 8px;text-align:center}
+#timer small{display:block;font-size:12px;font-weight:800;letter-spacing:1px}
+#tm{font:400 44px/1 Bungee,sans-serif}
+#side{top:16px;left:16px;width:300px;background:rgba(16,18,28,.82);border:2px solid rgba(255,255,255,.15);border-radius:16px;padding:12px}
+#cnt{font:400 13px Bungee,sans-serif;color:var(--yel);margin-bottom:8px}
+#pls{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#pls li{display:grid;grid-template-columns:20px 1fr;column-gap:8px;align-items:center;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.08);font-weight:800}
+#pls li i{width:18px;height:18px;border-radius:50%;border:2px solid #111;grid-row:span 2}
+#pls li small{font-weight:600;font-size:12px;color:#c9f0ff}
+#pls li.inf{background:var(--tox);color:#111}#pls li.inf small{color:#1b5e20}
+#feed{bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:6px}
+#feed div{background:rgba(16,18,28,.85);border:2px solid var(--yel);border-radius:999px;padding:8px 18px;font-weight:800;font-size:18px;white-space:nowrap}
+#big{top:22%;left:50%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .25s}
+#big.on{opacity:1}
+#big b{display:block;font:400 clamp(36px,6vw,84px)/1.05 Bungee,sans-serif;color:var(--yel);-webkit-text-stroke:3px #111;text-shadow:0 6px 0 #111}
+#big small{display:inline-block;margin-top:10px;font-size:22px;font-weight:800;background:rgba(16,18,28,.85);padding:8px 18px;border-radius:999px}
+#joinbox{top:16px;right:16px;background:rgba(16,18,28,.82);border:2px solid rgba(255,255,255,.15);border-radius:16px;padding:10px;text-align:center;width:204px}
+#qr{background:#fff;padding:8px;border-radius:10px;display:inline-block;line-height:0}
+#qr img,#qr canvas{width:168px;height:168px}
+#code{font:400 28px Bungee,sans-serif;color:var(--yel);margin-top:6px}
+#lnk,#net{font-size:11px;color:var(--mut);word-break:break-all}
+body[data-phase=play] #joinbox,body[data-phase=count] #joinbox{transform:scale(.6);transform-origin:top right;opacity:.85}
+body[data-phase=menu] #timer,body[data-phase=menu] #side{display:none}
+#menu{position:fixed;inset:0;z-index:3;display:none;align-items:center;justify-content:center;background:rgba(10,12,18,.55)}
+#menu.on{display:flex}
+#menu .card{background:var(--pan);border:2px solid var(--line);border-radius:22px;padding:28px 32px;width:min(760px,92vw);display:grid;gap:18px}
+#menu h1{margin:0;font:400 54px/1 Bungee,sans-serif;color:var(--tox)}
+#menu p{margin:0;color:var(--mut);line-height:1.5}
+#menu .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#menu .row>span:first-child{flex:1;font-weight:600;min-width:180px}
+#menu .row b{font:400 22px Bungee,sans-serif;min-width:110px;text-align:center}
+#menu .row button{min-width:48px;min-height:48px;background:var(--yel);color:#111;font-weight:800;font-size:22px;border:2px solid #111}
+#menu .row button.wide{min-width:140px;font-size:16px}
+#mPl{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#mPl li{display:flex;align-items:center;gap:8px;background:#262b3a;border-radius:999px;padding:6px 12px;font-weight:600}
+#mPl li i{width:16px;height:16px;border-radius:50%;border:2px solid #111}
+#mPl li.none{color:var(--mut)}
+#go{min-height:60px;background:var(--tox);color:#111;font:400 24px Bungee,sans-serif;border:3px solid #111;box-shadow:0 5px 0 #111}
+#keys{font-size:13px;color:var(--mut);line-height:1.6}
+kbd{background:#262b3a;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 6px;font-family:inherit}
+
+/* ---------- mobil: ovládač ---------- */
+#P{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;background:radial-gradient(circle at 50% 120%,#1f2533,#11141c 70%)}
+#top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(52px,env(safe-area-inset-left));pointer-events:none;z-index:2}
+#top i{width:20px;height:20px;border-radius:50%;background:var(--pc);border:2px solid #000;flex:none}
+#pName{font-weight:800}
+#role{font:400 13px Bungee,sans-serif;padding:4px 10px;border-radius:999px;background:#2b3245}
+#role.inf{background:var(--tox);color:#111}
+#fx{font-size:12px;color:var(--mut);flex:1}
+#pTime{font:400 22px Bungee,sans-serif;color:var(--yel)}
+#zones{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+#zones>div{position:relative}
+#zL::after,#zR::after{content:attr(data-h);position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;color:#6f7890;pointer-events:none}
+.stick{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:3px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);pointer-events:none;display:none}
+.stick b{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:var(--pc);border:3px solid #000;box-shadow:0 4px 0 #000}
+.stick.on{display:block}
+#sR b{background:var(--tox)}
+.ghost{position:absolute;width:120px;height:120px;border-radius:50%;border:3px dashed rgba(255,255,255,.14);left:50%;top:58%;transform:translate(-50%,-50%);display:grid;place-items:center;color:#6f7890;font:400 14px Bungee,sans-serif;pointer-events:none}
+#use{position:absolute;right:max(18px,env(safe-area-inset-right));top:max(52px,calc(env(safe-area-inset-top) + 44px));width:92px;height:92px;border-radius:50%;background:#2b3245;border:3px solid #000;box-shadow:0 4px 0 #000;font:400 13px/1.1 Bungee,sans-serif;color:#6f7890;z-index:3;touch-action:none}
+#use.has{color:#111}#use.bomb{background:#ff8a2a}#use.ice{background:#8fe9ff}
+#use.on{transform:translateY(3px);box-shadow:0 1px 0 #000}
+#tab{position:absolute;left:0;top:50%;transform:translateY(-50%);width:40px;height:84px;border-radius:0 14px 14px 0;background:var(--pan);border:2px solid var(--line);border-left:0;z-index:4;display:grid;place-items:center;font-size:24px;color:var(--yel)}
+#panel{position:absolute;inset:0 auto 0 0;width:min(440px,100vw);background:var(--pan);border-right:2px solid var(--line);z-index:5;transform:translateX(-102%);transition:transform .25s;overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px;touch-action:pan-y}
+#P.open #panel{transform:none}
+#P.open #tab{display:none}
+#panel h2{margin:0;font:400 22px Bungee,sans-serif;color:var(--yel)}
+#panel label{font-size:13px;color:var(--mut);display:grid;gap:6px}
+#panel input{min-height:46px;font:inherit;font-size:17px;border-radius:12px;border:2px solid var(--line);background:#151925;color:var(--ink);padding:0 12px}
+#chars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#chars button{background:#262b3a;padding:8px 4px;border:3px solid transparent;display:grid;justify-items:center;gap:2px;font-size:13px;font-weight:600}
+#chars button.sel{border-color:var(--yel)}
+#chars svg{width:54px;height:54px}
+#cols{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#cols button{aspect-ratio:1;border-radius:50%;border:3px solid #000;min-height:40px}
+#cols button.sel{outline:4px solid #fff;outline-offset:2px}
+#cols button.used{opacity:.25}
+#lead{display:none;gap:8px;background:#151925;border-radius:14px;padding:10px}
+#lead.on{display:grid}
+#lead .row{display:flex;align-items:center;gap:8px}
+#lead .row span{flex:1;font-size:14px}
+#lead .row b{min-width:64px;text-align:center;font:400 15px Bungee,sans-serif}
+#lead button{min-width:44px;min-height:44px;background:var(--yel);color:#111;font-weight:800;font-size:18px}
+#lead .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#lead .two button{font:400 15px Bungee,sans-serif}
+#ok{min-height:56px;background:var(--tox);color:#111;font:400 22px Bungee,sans-serif;border:3px solid #000;box-shadow:0 4px 0 #000}
+#pst{font-size:12px;color:var(--mut);text-align:center}
+#hit{position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .3s;background:radial-gradient(circle,transparent 40%,rgba(124,255,79,.55))}
+#hit.on{opacity:1}
+</style>
+</head>
+<body data-mode="host" data-phase="menu">
+
+<div id="H">
+  <div id="view"></div>
+  <div class="hud" id="timer"><small id="tml">DO KONCA</small><span id="tm">0:00</span></div>
+  <div class="hud" id="side"><div id="cnt"></div><ul id="pls"></ul></div>
+  <div class="hud" id="joinbox"><div id="qr"></div><div id="code">····</div><div id="lnk"></div><div id="net">Pripájam…</div></div>
+  <div class="hud" id="big"></div>
+  <div class="hud" id="feed"></div>
+  <div id="menu"><div class="card">
+    <div><h1>NAKAZENÍ</h1><p>Po 20 sekundách sa jeden hráč nakazí a loví ostatných. Koho trafí, je nakazený s ním. Ak niekto prežije do konca času, vyhrávajú zdraví.</p></div>
+    <ul id="mPl"></ul>
+    <div class="row"><span>Dĺžka hry</span><button data-c="min-" aria-label="Menej minút">–</button><b id="mMin"></b><button data-c="min+" aria-label="Viac minút">+</button></div>
+    <div class="row"><span>Boti</span><button data-c="bot-" aria-label="Menej botov">–</button><b id="mBots"></b><button data-c="bot+" aria-label="Viac botov">+</button></div>
+    <div class="row"><span>Obtiažnosť botov</span><button class="wide" data-c="diff" id="mDiff"></button></div>
+    <button id="go" data-c="start">ŠTART</button>
+    <div id="keys">Hlavný hráč to ovláda z mobilu. Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>H</kbd> obtiažnosť, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby. Hrať na klávesnici: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> hod.</div>
+  </div></div>
+</div>
+
+<div id="P">
+  <div id="zones"><div id="zL" data-h="Ťahaj: beh"><div class="ghost">BEH</div></div><div id="zR" data-h="Ťuk alebo hore: skok"><div class="ghost">SKOK</div></div></div>
+  <div class="stick" id="sL"><b></b></div><div class="stick" id="sR"><b></b></div>
+  <div id="top"><i></i><span id="pName">Hráč</span><span id="role">ČAKÁM</span><span id="fx"></span><span id="pTime"></span></div>
+  <button id="use" aria-label="Použiť predmet">NIČ</button>
+  <button id="tab" aria-label="Zmeniť postavičku a farbu">›</button>
+  <div id="panel">
+    <h2>NAKAZENÍ</h2>
+    <label>Meno<input id="nm" maxlength="14" autocomplete="nickname" placeholder="Tvoje meno"></label>
+    <div><label>Postavička</label><div id="chars"></div></div>
+    <div><label>Farba</label><div id="cols"></div></div>
+    <div id="lead">
+      <div class="row"><span>Dĺžka hry</span><button data-c="min-">–</button><b id="lMin"></b><button data-c="min+">+</button></div>
+      <div class="row"><span>Boti</span><button data-c="bot-">–</button><b id="lBots"></b><button data-c="bot+">+</button></div>
+      <div class="row"><span>Obtiažnosť</span><button data-c="diff" id="lDiff" style="min-width:120px;font-size:14px"></button></div>
+      <div class="two"><button data-c="start">ŠTART</button><button data-c="lobby">LOBBY</button></div>
+    </div>
+    <button id="ok">OK</button>
+    <div id="pst">Pripájam sa…</div>
+  </div>
+  <div id="hit"></div>
+</div>
+
+<script>
+window.NAK_COLS=[['#ffd60a','Žltá'],['#ff3b30','Červená'],['#22b845','Zelená'],['#1478ff','Modrá'],['#ff8c00','Oranžová'],['#a03cff','Fialová'],['#6fd6ff','Bledomodrá'],['#ff3fc8','Ružová'],['#f2f2f7','Biela'],['#b8ff2e','Limetková'],['#00b8a0','Tyrkysová'],['#ffb3a1','Broskyňová']];
+window.NAK_CHARS=['Stavbár','Šofér','Pankáč'];
+document.body.dataset.mode=new URLSearchParams(location.search).has('r')?'pad':'host';
+</script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="net.js"></script>
+<script>
+if(document.body.dataset.mode==='host'){
+  const q=document.createElement('script');q.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';document.head.append(q);
+  const s=document.createElement('script');s.type='module';s.src='game.js';q.onload=q.onerror=()=>document.body.append(s);
+}else{const s=document.createElement('script');s.src='pad.js';document.body.append(s)}
+</script>
+</body>
+</html>
