@@ -79,7 +79,7 @@ function render(){
   const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený '+me.sl+' s');if(me.pj>0)fx.push('skok ×2 '+me.pj+' s')}
   $('fx').textContent=fx.join(' · ');
   const tl=st.ph==='count'?st.cd:st.tl;$('pTime').textContent=st.ph==='play'||st.ph==='count'?Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'):'';
-  const u=$('use'),it=me&&me.it;u.className=it?'has '+it:'';u.textContent=it==='bomb'?'HOĎ GUĽU':it==='ice'?'HOĎ ĽAD':'NIČ';
+  const u=$('use'),it=me&&me.it,nr=me&&me.nr;u.className=it?'has '+it:nr?'has near':'';u.textContent=it==='bomb'?'HOĎ GUĽU':it==='ice'?'HOĎ ĽAD':it==='jump'?'SKOK ×2':nr?'ZOBER':'—';
 }
 setInterval(render,500);
 
