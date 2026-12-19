@@ -16,10 +16,8 @@ const inp={mx:0,my:0,jh:false,jc:0,uc:0,cmd:null,cn:0};
 
 // ---------- panel: meno, postavička, farba ----------
 const svg=i=>{
-  const hat=i===0?'<path d="M14 26 Q30 4 46 26 Z" fill="currentColor" stroke="#000" stroke-width="2"/><rect x="10" y="24" width="40" height="5" rx="2" fill="currentColor" stroke="#000" stroke-width="2"/>'
-   :i===1?'<path d="M15 26 Q30 8 45 26 Z" fill="currentColor" stroke="#000" stroke-width="2"/><rect x="38" y="23" width="16" height="5" rx="2" fill="currentColor" stroke="#000" stroke-width="2"/>'
-   :'<path d="M24 22 L27 6 L30 20 L33 4 L36 22 Z" fill="currentColor" stroke="#000" stroke-width="2"/>';
-  return '<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="34" r="14" fill="#f1c7a1" stroke="#000" stroke-width="2"/><circle cx="25" cy="34" r="2"/><circle cx="35" cy="34" r="2"/>'+hat+'</svg>';
+  const sx=[1,1.25,0.82][i],sy=[1,0.92,1.12][i];
+  return '<svg viewBox="0 0 60 60" aria-hidden="true"><g transform="translate(30 58) scale('+sx+' '+sy+') translate(-30 -58)" fill="currentColor" stroke="#000" stroke-width="2"><rect x="22" y="40" width="7" height="17" rx="3.5"/><rect x="31" y="40" width="7" height="17" rx="3.5"/><rect x="18" y="24" width="24" height="22" rx="11"/><rect x="12" y="26" width="7" height="15" rx="3.5"/><rect x="41" y="26" width="7" height="15" rx="3.5"/><circle cx="30" cy="15" r="10"/></g></svg>';
 };
 $('chars').innerHTML=CHARS.map((n,i)=>'<button data-i="'+i+'" aria-label="'+n+'">'+svg(i)+n+'</button>').join('');
 $('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" style="background:'+c[0]+'"></button>').join('');
@@ -71,7 +69,7 @@ function render(){
   drawPanel();
   const isLead=st.lead===pid&&(st.ph==='menu'||st.ph==='end');
   $('lead').classList.toggle('on',isLead);
-  if(isLead){$('lMin').textContent=st.set.min+' min';$('lBots').textContent=st.set.bots;$('lDiff').textContent=st.set.diff==='hard'?'Náročná':'Stredná'}
+  if(isLead){$('lMin').textContent=st.set.min+' min';$('lBots').textContent=st.set.bots;$('lDiff').textContent=st.set.diff==='hard'?'Náročná':'Stredná';$('lMap').textContent=(window.NAK_MAPS||{})[st.set.map]||st.set.map||''}
   const r=$('role');
   if(st.ph==='menu'){r.textContent=isLead?'TY SPÚŠŤAŠ HRU':'ČAKÁ SA NA ŠTART';r.className=''}
   else if(st.ph==='end'){r.textContent=st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ';r.className=''}

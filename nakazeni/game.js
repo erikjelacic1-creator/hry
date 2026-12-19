@@ -1,6 +1,10 @@
 // NAKAZENÍ – veľká obrazovka: 3D svet, simulácia, boti a sieť.
 import * as THREE from './vendor/three.module.min.js';
-import {buildLevel,groundAt,BOUNDS,Y} from './level.js';
+import {buildLevel,groundAt,MAPS} from './level.js';
+import {EffectComposer} from './vendor/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from './vendor/jsm/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from './vendor/jsm/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from './vendor/jsm/postprocessing/OutputPass.js';
 
 const $=id=>document.getElementById(id);
 const COLS=window.NAK_COLS, CHARS=window.NAK_CHARS;
@@ -12,7 +16,7 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 // ---------------- pravidlá ----------------
 const SPEED=7.5, INF_BONUS=1.02, GRAV=26, JUMP=13.2, PJUMP=JUMP*Math.sqrt(3), R=0.6, H=3.3;
 const COUNTDOWN=20, PJ_TIME=5, SPD_TIME=5, SLOW_TIME=3, FREEZE_TIME=3, TRAP_TIME=2.5, BLAST_R=3.4;
-const SET={min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid'};
+const SET={min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid',map:store.get('nak-map')||'lab'};
 
 // ---------------- scéna ----------------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -21,18 +25,33 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 $('view').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-{const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#0d0b22');gr.addColorStop(0.55,'#2a1d5c');gr.addColorStop(1,'#6a2f7a');x.fillStyle=gr;x.fillRect(0,0,2,256);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;scene.background=t}
-scene.fog=new THREE.Fog('#2a1d4a',150,330);
-scene.add(new THREE.HemisphereLight('#a9a4ff','#3a2c4a',0.9));
-scene.add(new THREE.AmbientLight('#ffffff',0.25));
-for(const [c,x,z] of [['#ff3fc8',-50,-40],['#36e0ff',30,15],['#a03cff',-10,10],['#36e0ff',-40,0]]){const l=new THREE.PointLight(c,260,60,1.6);l.position.set(x,14,z);scene.add(l)}
+const hemi=new THREE.HemisphereLight('#a9a4ff','#3a2c4a',0.9);scene.add(hemi);
+scene.add(new THREE.AmbientLight('#ffffff',0.22));
 const sun=new THREE.DirectionalLight('#e4e2ff',2.2);sun.position.set(-70,120,60);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:10,far:300});
 sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.04;scene.add(sun);sun.target.position.set(-10,0,-10);scene.add(sun.target);
 const camera=new THREE.PerspectiveCamera(50,1,0.5,900);
-const L=buildLevel(scene);
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+let world=null,L=null;
+function applyTheme(){
+  const th=L.theme;const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,th.sky[0]);gr.addColorStop(0.55,th.sky[1]);gr.addColorStop(1,th.sky[2]);x.fillStyle=gr;x.fillRect(0,0,2,256);
+  if(scene.background&&scene.background.dispose)scene.background.dispose();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;scene.background=t;
+  scene.fog=new THREE.Fog(th.fog[0],th.fog[1],th.fog[2]);
+  hemi.color.set(th.hemi[0]);hemi.groundColor.set(th.hemi[1]);hemi.intensity=th.hemi[2];sun.color.set(th.sun[0]);sun.intensity=th.sun[1];
+  renderer.toneMappingExposure=th.exposure||1;
+  const cx=(L.B.x0+L.B.x1)/2,cz=(L.B.z0+L.B.z1)/2,r=Math.max(L.B.x1-L.B.x0,L.B.z1-L.B.z0)*0.62+8;
+  sun.target.position.set(cx,0,cz);sun.position.set(cx-70,120,cz+60);Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r});sun.shadow.camera.updateProjectionMatrix();
+}
+function loadMap(id){
+  if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose()})}
+  world=new THREE.Group();scene.add(world);L=buildLevel(world,id);SET.map=L.map;applyTheme();
+}
+loadMap(SET.map);
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),0.5,0.4,0.92);composer.addPass(bloom);composer.addPass(new OutputPass());
+let useBloom=store.get('nak-bloom')!=='0';
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
 // ---------------- postavičky ----------------
@@ -85,14 +104,12 @@ function makeChar(p){
   const M=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:0.28,clearcoat:1,clearcoatRoughness:0.15,...o});
   const body=M(col),skin=body,dark=body,hat=M('#f4f4f8',{roughness:0.35});
   const mesh=(geo,m,x,y,z,par=G)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o};
-  const hip=[0,1].map(i=>{const g=new THREE.Group();g.position.set(i?0.17:-0.17,0.85,0);G.add(g);mesh(new THREE.CapsuleGeometry(0.14,0.5,4,8),dark,0,-0.4,0,g);return g});
-  mesh(new THREE.CapsuleGeometry(0.36,0.5,6,14),body,0,1.25,0);
-  const sh=[0,1].map(i=>{const g=new THREE.Group();g.position.set(i?0.47:-0.47,1.55,0);G.add(g);mesh(new THREE.CapsuleGeometry(0.11,0.45,4,8),body,0,-0.3,0,g);return g});
-  mesh(new THREE.SphereGeometry(0.4,24,18),skin,0,2.0,0.02);
-  const eyeM=new THREE.MeshBasicMaterial({color:'#ffffff'});const eyes=[mesh(new THREE.SphereGeometry(0.06,10,8),eyeM,-0.13,2.06,0.36),mesh(new THREE.SphereGeometry(0.06,10,8),eyeM,0.13,2.06,0.36)];eyes.forEach(e=>e.castShadow=false);
-  if(p.ch===0){mesh(new THREE.SphereGeometry(0.43,20,10,0,Math.PI*2,0,Math.PI/2),hat,0,2.12,0);mesh(new THREE.CylinderGeometry(0.55,0.55,0.06,20),hat,0,2.14,0.06)}
-  else if(p.ch===1){mesh(new THREE.SphereGeometry(0.42,20,10,0,Math.PI*2,0,Math.PI/2),hat,0,2.1,0);mesh(new THREE.BoxGeometry(0.56,0.05,0.38),hat,0,2.12,0.46)}
-  else{for(let i=0;i<5;i++){const s=mesh(new THREE.ConeGeometry(0.1,0.38,8),hat,0,2.46-Math.abs(i-2)*0.05,-0.28+i*0.14);s.rotation.x=(i-2)*0.25}}
+  const hip=[0,1].map(i=>{const g=new THREE.Group();g.position.set(i?0.19:-0.19,0.88,0);G.add(g);mesh(new THREE.CapsuleGeometry(0.17,0.48,6,12),dark,0,-0.42,0,g);return g});
+  mesh(new THREE.CapsuleGeometry(0.4,0.42,8,18),body,0,1.3,0);
+  const sh=[0,1].map(i=>{const g=new THREE.Group();g.position.set(i?0.5:-0.5,1.58,0);G.add(g);mesh(new THREE.CapsuleGeometry(0.13,0.44,6,12),body,0,-0.3,0,g);return g});
+  mesh(new THREE.SphereGeometry(0.42,28,20),skin,0,2.08,0);
+  const eyeM=new THREE.MeshBasicMaterial({color:'#ffffff'});
+  if(p.ch===1)G.scale.set(1.75,1.55,1.75);else if(p.ch===2)G.scale.set(1.42,1.72,1.42);
   const aura=new THREE.Mesh(new THREE.SphereGeometry(1.1,18,14),new THREE.MeshBasicMaterial({color:TOX,transparent:true,opacity:0.18,depthWrite:false,blending:THREE.AdditiveBlending}));aura.position.y=1.3;aura.visible=false;G.add(aura);
   const ice=new THREE.Mesh(new THREE.BoxGeometry(1.3,2.6,1.3),new THREE.MeshStandardMaterial({color:'#9fe8ff',transparent:true,opacity:0.45,roughness:0.1}));ice.position.y=1.3;ice.visible=false;G.add(ice);
   const ring=new THREE.Mesh(new THREE.RingGeometry(0.75,0.95,28),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.9,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.06;G.add(ring);
@@ -171,7 +188,7 @@ function step(p,dt){
     nx=cx+dx/d*R;nz=cz+dz/d*R;
   }
   const cl=p.climb?lad:desc;if(cl){const cx=(cl.x0+cl.x1)/2,cz=(cl.z0+cl.z1)/2;nx=p.x+(cx-p.x)*Math.min(1,dt*8);nz=p.z+(cz-p.z)*Math.min(1,dt*8)}
-  nx=Math.max(BOUNDS.x0+0.8,Math.min(BOUNDS.x1-0.8,nx));nz=Math.max(BOUNDS.z0+0.8,Math.min(BOUNDS.z1-0.8,nz));
+  nx=Math.max(L.B.x0+0.8,Math.min(L.B.x1-0.8,nx));nz=Math.max(L.B.z0+0.8,Math.min(L.B.z1-0.8,nz));
   // zvisle
   let ny=p.y+p.vy*dt;
   if(p.vy>0){for(const b of L.boxes){if(nx+R*0.7<b.x0||nx-R*0.7>b.x1||nz+R*0.7<b.z0||nz-R*0.7>b.z1)continue;if(p.climb&&lad&&b.y1<=lad.top+0.05)continue;if(b.y0>=p.y+H-0.05&&b.y0<ny+H){ny=b.y0-H;p.vy=0}}}
@@ -186,7 +203,7 @@ function step(p,dt){
 const items=[],traps=[],shots=[],blasts=[];
 const itemGeo=new THREE.SphereGeometry(0.55,18,14);
 function spawnSpot(filter){
-  for(let i=0;i<40;i++){const n=L.nav[Math.floor(Math.random()*L.nav.length)];if(n.y>32||n.tag==='ladder'||n.tag==='ramp'||n.tag==='mast')continue;if(filter&&!filter(n))continue;
+  for(let i=0;i<40;i++){const n=L.nav[Math.floor(Math.random()*L.nav.length)];if(n.y>32||!n.reach||n.tag==='ladder'||n.tag==='ramp'||n.tag==='mast')continue;if(filter&&!filter(n))continue;
     if(items.some(o=>Math.hypot(o.x-n.x,o.z-n.z)<4)||traps.some(o=>Math.hypot(o.x-n.x,o.z-n.z)<4))continue;return n}
   return null;
 }
@@ -290,7 +307,7 @@ function botThink(p,t){
         // cesta nesmie viesť cez nakazeného
         let near=0;for(const q of heal){const dq=Math.hypot(q.x-n.x,q.z-n.z);if(dq<12)near+=(12-dq)*0.6;if(q.bot&&q.bot.goal!=null){const gq=L.nav[q.bot.goal];if(gq&&Math.hypot(gq.x-n.x,gq.z-n.z)<10)near+=5}}
         for(const q of infs){const ax=n.x-p.x,az=n.z-p.z,bx=q.x-p.x,bz=q.z-p.z;if(ax*bx+az*bz>0&&dist(q)<10)near+=6}
-        const edge=Math.min(n.x-BOUNDS.x0,BOUNDS.x1-n.x,n.z-BOUNDS.z0,BOUNDS.z1-n.z);const sc=Math.min(di,35)-dm*0.25-near+n.y*(hard?0.06:0.02)-(n.tag==='ladtop'||n.tag==='ladder'?6:0)-(edge<10?(10-edge)*1.2:0)+Math.random()*3;if(sc>bs){bs=sc;best=j}}
+        const edge=Math.min(n.x-L.B.x0,L.B.x1-n.x,n.z-L.B.z0,L.B.z1-n.z);const sc=Math.min(di,35)-dm*0.25-near+n.y*(hard?0.06:0.02)-(n.tag==='ladtop'||n.tag==='ladder'?6:0)-(edge<10?(10-edge)*1.2:0)+Math.random()*3;if(sc>bs){bs=sc;best=j}}
       if(best!==null){b.goal=best;b.goalT=hard?3:5;b.flee=hard?1.2:2}
     }
     if(!goal&&b.goal!=null)goal=b.goal;
@@ -387,7 +404,7 @@ function endGame(who,surv){
 const camTarget=new THREE.Vector3(-10,6,-10),camPos=new THREE.Vector3(-60,50,50);let camDist=60;
 const CAM_DIR=new THREE.Vector3(-0.62,0.62,0.48).normalize();
 function updateCamera(dt){
-  const list=[...players.values()];let tx=-10,ty=4,tz=-12,spread=70;
+  const list=[...players.values()];let tx=(L.B.x0+L.B.x1)/2,ty=4,tz=(L.B.z0+L.B.z1)/2,spread=Math.max(L.B.x1-L.B.x0,L.B.z1-L.B.z0)*0.8;
   if(phase!=='menu'&&list.length){
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
     for(const p of list){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
@@ -436,6 +453,7 @@ function command(c){
     if(c==='min-')SET.min=Math.max(1,SET.min-1);if(c==='min+')SET.min=Math.min(10,SET.min+1);
     if(c==='bot-'){SET.bots=Math.max(0,SET.bots-1);rebuildBots()}if(c==='bot+'){SET.bots=Math.min(4,SET.bots+1);rebuildBots()}
     if(c==='diff'){SET.diff=SET.diff==='mid'?'hard':'mid';rebuildBots()}
+    if(c==='map'||c==='map-'){const i=MAPS.findIndex(m=>m.id===SET.map),n=MAPS.length;SET.map=MAPS[(i+(c==='map'?1:n-1))%n].id;store.set('nak-map',SET.map);loadMap(SET.map);for(const o of [...items])removeObj(items,o);for(const o of [...traps])removeObj(traps,o)}
     if(c==='start')startGame();
     store.set('nak-min',SET.min);store.set('nak-bots',SET.bots);store.set('nak-diff',SET.diff);
   }
@@ -454,7 +472,8 @@ addEventListener('keydown',e=>{
     if(!keyboard&&(phase==='menu'||phase==='end')){keyboard=newPlayer('kb','kb','Počítač',freeCol(),0);drawMenu()}
     if(keyboard&&k===' '&&!e.repeat)keyboard.in.jc++;if(keyboard&&k==='e'&&!e.repeat)keyboard.in.uc++;return}
   if(phase==='menu'||phase==='end'){
-    const m={'arrowleft':'min-','arrowright':'min+','arrowdown':'bot-','arrowup':'bot+','enter':'start'}[k];if(m){e.preventDefault();command(m)}
+    if(k==='b'){useBloom=!useBloom;store.set('nak-bloom',useBloom?'1':'0')}
+    const m={'arrowleft':'min-','arrowright':'min+','arrowdown':'bot-','arrowup':'bot+','enter':'start','m':'map'}[k];if(m){e.preventDefault();command(m)}
     if(k==='h')command('diff');if(k==='escape')command('lobby');
   }else if(k==='escape')command('menu');
 });
@@ -463,7 +482,7 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b
 
 // ---------------- menu a HUD ----------------
 function drawMenu(){
-  $('mMin').textContent=SET.min+' min';$('mBots').textContent=SET.bots;$('mDiff').textContent=SET.diff==='hard'?'Náročná':'Stredná';
+  $('mMin').textContent=SET.min+' min';$('mBots').textContent=SET.bots;$('mDiff').textContent=SET.diff==='hard'?'Náročná':'Stredná';$('mMap').textContent=MAPS.find(m=>m.id===SET.map).name;
   const ul=$('mPl');ul.innerHTML='';
   for(const p of players.values()){const li=document.createElement('li'),i=document.createElement('i');i.style.background=COLS[p.c][0];li.append(i,document.createTextNode(p.name+(p.kind==='bot'?' · '+(SET.diff==='hard'?'náročný':'stredný'):p.kind==='kb'?' · klávesnica':'')+(p.id===lead?' · hlavný hráč':'')));ul.append(li)}
   if(!players.size)ul.innerHTML='<li class="none">Pripoj sa mobilom alebo pridaj botov</li>';
@@ -503,7 +522,7 @@ function frame(now){
   if(phase==='end'){phaseT-=dt;if(phaseT<=0)toMenu()}
   for(const p of players.values()){if(!p.view)p.view=makeChar(p);p.view.sync(t);p.view.G.visible=p.view.tag.visible=phase!=='menu'}
   updateCamera(dt);
-  renderer.render(scene,camera);
+  if(useBloom)composer.render();else renderer.render(scene,camera);
   sendT-=dt;if(sendT<=0){sendT=0.2;sendState()}
   hudT-=dt;if(hudT<=0){hudT=0.25;hud();if(phase==='menu'){menuT-=1;if(menuT<=0){menuT=4;drawMenu()}}}
   document.body.dataset.phase=phase;

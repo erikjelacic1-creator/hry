@@ -124,11 +124,12 @@ kbd{background:#262b3a;border:1px solid var(--line);border-bottom-width:3px;bord
   <div id="menu"><div class="card">
     <div><h1>NAKAZENÍ</h1><p>Po 20 sekundách sa jeden hráč nakazí a loví ostatných. Koho trafí, je nakazený s ním. Ak niekto prežije do konca času, vyhrávajú zdraví.</p></div>
     <ul id="mPl"></ul>
+    <div class="row"><span>Mapa</span><button data-c="map-" aria-label="Predošlá mapa">‹</button><b id="mMap"></b><button data-c="map" aria-label="Ďalšia mapa">›</button></div>
     <div class="row"><span>Dĺžka hry</span><button data-c="min-" aria-label="Menej minút">–</button><b id="mMin"></b><button data-c="min+" aria-label="Viac minút">+</button></div>
     <div class="row"><span>Boti</span><button data-c="bot-" aria-label="Menej botov">–</button><b id="mBots"></b><button data-c="bot+" aria-label="Viac botov">+</button></div>
     <div class="row"><span>Obtiažnosť botov</span><button class="wide" data-c="diff" id="mDiff"></button></div>
     <button id="go" data-c="start">ŠTART</button>
-    <div id="keys">Hlavný hráč to ovláda z mobilu. Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>H</kbd> obtiažnosť, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby. Hrať na klávesnici: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> hod.</div>
+    <div id="keys">Hlavný hráč to ovláda z mobilu. Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby. Hrať na klávesnici: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> hod.</div>
   </div></div>
 </div>
 
@@ -144,6 +145,7 @@ kbd{background:#262b3a;border:1px solid var(--line);border-bottom-width:3px;bord
     <div><label>Postavička</label><div id="chars"></div></div>
     <div><label>Farba</label><div id="cols"></div></div>
     <div id="lead">
+      <div class="row"><span>Mapa</span><button data-c="map-">‹</button><b id="lMap"></b><button data-c="map">›</button></div>
       <div class="row"><span>Dĺžka hry</span><button data-c="min-">–</button><b id="lMin"></b><button data-c="min+">+</button></div>
       <div class="row"><span>Boti</span><button data-c="bot-">–</button><b id="lBots"></b><button data-c="bot+">+</button></div>
       <div class="row"><span>Obtiažnosť</span><button data-c="diff" id="lDiff" style="min-width:120px;font-size:14px"></button></div>
@@ -157,7 +159,8 @@ kbd{background:#262b3a;border:1px solid var(--line);border-bottom-width:3px;bord
 
 <script>
 window.NAK_COLS=[['#ffd60a','Žltá'],['#ff3b30','Červená'],['#22b845','Zelená'],['#1478ff','Modrá'],['#ff8c00','Oranžová'],['#a03cff','Fialová'],['#6fd6ff','Bledomodrá'],['#ff3fc8','Ružová'],['#f2f2f7','Biela'],['#b8ff2e','Limetková'],['#00b8a0','Tyrkysová'],['#ffb3a1','Broskyňová']];
-window.NAK_CHARS=['Stavbár','Šofér','Pankáč'];
+window.NAK_CHARS=['Klasik','Bucľatý','Štíhly'];
+window.NAK_MAPS={lab:'Laboratórium',sklenik:'Skleník',strecha:'Strecha',stavba:'Stavenisko'};
 document.body.dataset.mode=new URLSearchParams(location.search).has('r')?'pad':'host';
 </script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
