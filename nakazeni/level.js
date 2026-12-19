@@ -19,26 +19,41 @@ export function buildLevel(scene){
   }
   function cyl(r,h,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),mat(c));m.position.set(x,y,z);m.castShadow=true;(parent||scene).add(m);return m}
 
-  const CONC='#bdb7ac',SLAB='#cfc8bb',PLANK='#c98d4f',YEL='#f5b700',RED='#c9442f',RAIL='#8a5a2b';
+  const CONC='#3b4050',SLAB='#6c7384',PLANK='#5d6474',YEL='#f5b700',RED='#d8324a',RAIL='#ffc61a';
+  const neon=(c,i=1.6)=>M['n'+c+i]||=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i,roughness:0.4});
+  function nbox(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(geoBox,neon(c));m.scale.set(w,h,d);m.position.set(x,y,z);(parent||scene).add(m);return m}
   const {x0:PX0,x1:PX1,z0:PZ0,z1:PZ1}=BOUNDS;
 
   // zem
-  const g=new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat('#a88660'));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);
-  for(let i=0;i<60;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(2+rnd()*6,16),mat(rnd()<0.5?'#94744f':'#b8966b'));p.rotation.x=-Math.PI/2;p.position.set((rnd()-0.5)*260,0.02,(rnd()-0.5)*220);p.receiveShadow=true;scene.add(p)}
+  const tc=document.createElement('canvas');tc.width=tc.height=256;const tx=tc.getContext('2d');tx.fillStyle='#3a3d4a';tx.fillRect(0,0,256,256);
+  for(let i=0;i<4;i++)for(let k=0;k<4;k++){const v=50+Math.floor(rnd()*14);tx.fillStyle='rgb('+v+','+(v+2)+','+(v+12)+')';tx.fillRect(i*64+2,k*64+2,60,60)}
+  const tt=new THREE.CanvasTexture(tc);tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.repeat.set(220/8,220/8);tt.colorSpace=THREE.SRGBColorSpace;tt.anisotropy=4;
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshStandardMaterial({map:tt,roughness:0.55,metalness:0.15}));g.rotation.x=-Math.PI/2;g.position.set(-11,0,-12);g.receiveShadow=true;scene.add(g);
+  const og=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),mat('#15131f'));og.rotation.x=-Math.PI/2;og.position.y=-0.05;scene.add(og);
+  for(let i=0;i<26;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(1.2+rnd()*3,18),new THREE.MeshStandardMaterial({color:'#1d1f2a',roughness:0.05,metalness:0.4}));p.scale.y=0.6+rnd()*0.6;p.rotation.x=-Math.PI/2;p.position.set(PX0+rnd()*(PX1-PX0),0.02,PZ0+rnd()*(PZ1-PZ0));p.receiveShadow=true;scene.add(p)}
+  // mesto v pozadí
+  for(let i=0;i<70;i++){const a=rnd()*Math.PI*2,r=150+rnd()*120,w=12+rnd()*20,h=25+rnd()*90;const x=-11+Math.cos(a)*r,z=-12+Math.sin(a)*r;
+    vbox(w,h,w,rnd()<0.5?'#1c1a2e':'#231f38',x,h/2,z);for(let k=0;k<5;k++)nbox(1.4,1,0.2,['#ff3fc8','#6fd6ff','#ffd60a','#a03cff'][Math.floor(rnd()*4)],x+(rnd()-0.5)*w*0.7,4+rnd()*(h-6),z+(Math.sin(a)>0?-1:1)*w/2)}
   // plot
-  for(let x=PX0;x<PX1;x+=4){const c=(Math.round(x/4)%2)?'#f08a24':'#f2f2f2';box(4,2.2,0.2,c,x+2,1.1,PZ0,{walk:false,kind:'fence'});box(4,2.2,0.2,c,x+2,1.1,PZ1,{walk:false,kind:'fence'})}
-  for(let z=PZ0;z<PZ1;z+=4){const c=(Math.round(z/4)%2)?'#f08a24':'#f2f2f2';box(0.2,2.2,4,c,PX0,1.1,z+2,{walk:false,kind:'fence'});box(0.2,2.2,4,c,PX1,1.1,z+2,{walk:false,kind:'fence'})}
+  const fence=(x,z,alongX)=>{box(alongX?4:0.2,2.2,alongX?0.2:4,'#2a2e3c',x,1.1,z,{walk:false,kind:'fence'});
+    vbox(alongX?4:0.26,0.22,alongX?0.26:4,(Math.round((x+z)/4)%2)?'#ffc61a':'#16161c',x,2.25,z);
+    nbox(alongX?3.2:0.24,0.12,alongX?0.24:3.2,'#36e0ff',x,0.7,z);
+    vbox(0.3,2.7,0.3,'#1c1f29',x+(alongX?2:0),1.35,z+(alongX?0:2));nbox(0.26,0.26,0.26,'#ff2a3a',x+(alongX?2:0),2.8,z+(alongX?0:2))};
+  for(let x=PX0;x<PX1;x+=4){fence(x+2,PZ0,true);fence(x+2,PZ1,true)}
+  for(let z=PZ0;z<PZ1;z+=4){fence(PX0,z+2,false);fence(PX1,z+2,false)}
 
   // budovy: pár betónových plošín na poschodie, stĺpy len v rohoch
   function building(ox,oz,nx,nz,floors,force){
     const bay=6,F=new Set(force.map(a=>a.join(',')));
-    box(nx*bay,0.35,nz*bay,'#b0aa9f',ox+nx*bay/2,0.175,oz+nz*bay/2,{kind:'slab'});
+    box(nx*bay,0.35,nz*bay,'#3e4352',ox+nx*bay/2,0.175,oz+nz*bay/2,{kind:'slab'});
     for(let f=1;f<=floors;f++)for(let i=0;i<nx;i++)for(let k=0;k<nz;k++){
       const forced=F.has([f,i,k].join(','));const r=rnd(),glass=rnd()<0.7;
       if(!forced){if(r>=0.3)continue;if(glass&&rnd()>=0.3)continue}
-      box(bay-0.1,0.35,bay-0.1,SLAB,ox+i*bay+bay/2,f*FH+0.175,oz+k*bay+bay/2,{kind:'slab'});
+      const sx=ox+i*bay+bay/2,sz=oz+k*bay+bay/2,sy=f*FH;box(bay-0.1,0.35,bay-0.1,SLAB,sx,sy+0.175,sz,{kind:'slab'});
+      for(const [a,b2,w,d] of [[0,-(bay-0.1)/2,bay-0.1,0.12],[0,(bay-0.1)/2,bay-0.1,0.12],[-(bay-0.1)/2,0,0.12,bay-0.1],[(bay-0.1)/2,0,0.12,bay-0.1]])vbox(w,0.08,d,'#ffc61a',sx+a,sy+0.39,sz+b2);
+      nbox(bay-0.6,0.06,0.1,'#36e0ff',sx,sy-0.03,sz+(bay-0.1)/2);
     }
-    for(const i of [0,nx])for(const k of [0,nz])box(0.5,floors*FH,0.5,CONC,ox+i*bay,floors*FH/2,oz+k*bay,{walk:false,kind:'col'});
+    for(const i of [0,nx])for(const k of [0,nz]){box(0.5,floors*FH,0.5,CONC,ox+i*bay,floors*FH/2,oz+k*bay,{walk:false,kind:'col'});nbox(0.08,floors*FH-1,0.52,'#36e0ff',ox+i*bay,floors*FH/2,oz+k*bay)}
   }
   // drevená rampa s zábradlím; y1,y2 = výška povrchu na koncoch
   function ramp(x1,y1,z1,x2,y2,z2,w=3.1){
@@ -46,9 +61,10 @@ export function buildLevel(scene){
     const m=vbox(w,0.25,len,PLANK,(x1+x2)/2,(y1+y2)/2-0.12,(z1+z2)/2);m.lookAt(x2,y2-0.12,z2);
     const grp=new THREE.Group();grp.position.copy(m.position);grp.quaternion.copy(m.quaternion);scene.add(grp);
     for(const s of [-1,1]){vbox(0.1,0.1,len,RAIL,s*w/2,1.0,0,grp);for(let t=-len/2;t<=len/2;t+=2)vbox(0.1,1.0,0.1,RAIL,s*w/2,0.5,t,grp)}
+    if(Math.abs(y2-y1)>0.5)for(let t=-len/2+0.3;t<len/2;t+=0.55)vbox(w-0.1,0.05,0.07,'#555b69',0,0.03,t,grp);
     ramps.push({ax:x1,ay:y1,az:z1,bx:x2,by:y2,bz:z2,w,dx:(x2-x1)/hl,dz:(z2-z1)/hl,hl});
   }
-  function landing(x,y,z,w=3,d=3){w+=0.9;d+=0.9;box(w,0.25,d,PLANK,x,y-0.125,z,{kind:'land'});cyl(0.12,y,RAIL,x,y/2,z)}
+  function landing(x,y,z,w=3,d=3){w+=0.9;d+=0.9;box(w,0.25,d,PLANK,x,y-0.125,z,{kind:'land'});cyl(0.14,y,'#2a2e3c',x,y/2,z);nbox(w-0.3,0.06,0.1,'#36e0ff',x,y-0.28,z+d/2)}
 
   building(-34,-30,6,4,6,[[1,2,3],[1,3,3],[2,5,3],[3,5,1],[3,5,2],[4,5,0],[5,3,0],[6,0,0],[3,0,1],[2,2,3],[4,5,3],[4,5,2]]);
   ramp(-31,0,-3.4,-18.5,Y(1),-3.4);landing(-16.5,Y(1),-4.2,3,3.6);
@@ -65,7 +81,7 @@ export function buildLevel(scene){
   ramp(-38.4,10.4,-24,-32.2,Y(3),-24,3.1);
 
   // kontajnery (len 0° alebo 90°)
-  const CC=['#1e6fb8','#e0612b','#2e9e6b','#7d3c98','#c0392b'];
+  const CC=['#2457c9','#d8324a','#7b3fd1','#1e8fbf','#e8a21a'];
   function container(x,lvl,z,rot,c){
     const along=rot?'z':'x',w=along==='x'?12:2.45,d=along==='x'?2.45:12,y=lvl*2.6+1.3;
     box(w,2.6,d,c,x,y,z,{kind:'cont'});

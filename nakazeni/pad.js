@@ -76,10 +76,10 @@ function render(){
   if(st.ph==='menu'){r.textContent=isLead?'TY SPÚŠŤAŠ HRU':'ČAKÁ SA NA ŠTART';r.className=''}
   else if(st.ph==='end'){r.textContent=st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ';r.className=''}
   else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!':st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
-  const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený '+me.sl+' s');if(me.pj>0)fx.push('skok ×2 '+me.pj+' s')}
+  const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený '+me.sl+' s');if(me.pj>0)fx.push('skok ×3 '+me.pj+' s');if(me.sp>0)fx.push('rýchlosť ×2 '+me.sp+' s')}
   $('fx').textContent=fx.join(' · ');
   const tl=st.ph==='count'?st.cd:st.tl;$('pTime').textContent=st.ph==='play'||st.ph==='count'?Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'):'';
-  const u=$('use'),it=me&&me.it,nr=me&&me.nr;u.className=it?'has '+it:nr?'has near':'';u.textContent=it==='bomb'?'HOĎ GUĽU':it==='ice'?'HOĎ ĽAD':it==='jump'?'SKOK ×2':nr?'ZOBER':'—';
+  const u=$('use'),it=me&&me.it,nr=me&&me.nr;u.className=it?'has '+it:nr?'has near':'';u.textContent=it==='bomb'?'HOĎ ELIXÍR':it==='ice'?'HOĎ VLOČKU':it==='jump'?'SKOK ×3':it==='speed'?'RÝCHLO ×2':nr?'ZOBER':'—';
 }
 setInterval(render,500);
 
