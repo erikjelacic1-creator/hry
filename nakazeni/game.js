@@ -100,16 +100,17 @@ function itemModel(type){
 }
 function makeChar(p){
   const col=COLS[p.c][0];
-  const G=new THREE.Group();scene.add(G);G.scale.setScalar(1.6);
+  const G=new THREE.Group();scene.add(G);G.scale.setScalar(1.75);
   const M=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:0.28,clearcoat:1,clearcoatRoughness:0.15,...o});
   const body=M(col),skin=body,dark=body,hat=M('#f4f4f8',{roughness:0.35});
   const mesh=(geo,m,x,y,z,par=G)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o};
-  const hip=[0,1].map(i=>{const g=new THREE.Group();g.position.set(i?0.19:-0.19,0.88,0);G.add(g);mesh(new THREE.CapsuleGeometry(0.17,0.48,6,12),dark,0,-0.42,0,g);return g});
-  mesh(new THREE.CapsuleGeometry(0.4,0.42,8,18),body,0,1.3,0);
-  const sh=[0,1].map(i=>{const g=new THREE.Group();g.position.set(i?0.5:-0.5,1.58,0);G.add(g);mesh(new THREE.CapsuleGeometry(0.13,0.44,6,12),body,0,-0.3,0,g);return g});
-  mesh(new THREE.SphereGeometry(0.42,28,20),skin,0,2.08,0);
+  const V=[{tr:0.32,tl:0.42,lr:0.125,ll:0.5,ar:0.095,al:0.46,hr:0.39},{tr:0.4,tl:0.34,lr:0.14,ll:0.44,ar:0.11,al:0.42,hr:0.41},{tr:0.27,tl:0.52,lr:0.11,ll:0.6,ar:0.085,al:0.52,hr:0.36}][p.ch||0];
+  const legTop=V.ll+V.lr*2+0.05,trY=legTop+V.tl/2+V.tr-0.08,shY=trY+V.tl/2+V.tr*0.35,hdY=trY+V.tl/2+V.tr+V.hr*0.82;
+  const hip=[0,1].map(i=>{const g=new THREE.Group();g.position.set((i?1:-1)*V.tr*0.5,legTop,0);G.add(g);mesh(new THREE.CapsuleGeometry(V.lr,V.ll,8,14),dark,0,-(V.ll/2+V.lr),0,g);return g});
+  const torso=mesh(new THREE.CapsuleGeometry(V.tr,V.tl,10,20),body,0,trY,0);
+  const sh=[0,1].map(i=>{const g=new THREE.Group();g.position.set((i?1:-1)*(V.tr+V.ar*0.6),shY,0);G.add(g);mesh(new THREE.CapsuleGeometry(V.ar,V.al,8,12),body,0,-(V.al/2+V.ar)*0.95,0,g);mesh(new THREE.SphereGeometry(V.ar*1.35,14,10),body,0,-(V.al+V.ar*1.6),0,g);return g});
+  mesh(new THREE.SphereGeometry(V.hr,32,24),skin,0,hdY,0);
   const eyeM=new THREE.MeshBasicMaterial({color:'#ffffff'});
-  if(p.ch===1)G.scale.set(1.75,1.55,1.75);else if(p.ch===2)G.scale.set(1.42,1.72,1.42);
   const aura=new THREE.Mesh(new THREE.SphereGeometry(1.1,18,14),new THREE.MeshBasicMaterial({color:TOX,transparent:true,opacity:0.18,depthWrite:false,blending:THREE.AdditiveBlending}));aura.position.y=1.3;aura.visible=false;G.add(aura);
   const ice=new THREE.Mesh(new THREE.BoxGeometry(1.3,2.6,1.3),new THREE.MeshStandardMaterial({color:'#9fe8ff',transparent:true,opacity:0.45,roughness:0.1}));ice.position.y=1.3;ice.visible=false;G.add(ice);
   const ring=new THREE.Mesh(new THREE.RingGeometry(0.75,0.95,28),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.9,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.06;G.add(ring);
@@ -404,6 +405,7 @@ function endGame(who,surv){
 const camTarget=new THREE.Vector3(-10,6,-10),camPos=new THREE.Vector3(-60,50,50);let camDist=60;
 const CAM_DIR=new THREE.Vector3(-0.62,0.62,0.48).normalize();
 function updateCamera(dt){
+  const co=window.NAK&&window.NAK.camOverride;if(co){camera.position.set(...co.pos);camera.lookAt(...co.target);return}
   const list=[...players.values()];let tx=(L.B.x0+L.B.x1)/2,ty=4,tz=(L.B.z0+L.B.z1)/2,spread=Math.max(L.B.x1-L.B.x0,L.B.z1-L.B.z0)*0.8;
   if(phase!=='menu'&&list.length){
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
@@ -520,7 +522,7 @@ function frame(now){
   for(const [id,p] of players)if(p.kind==='pad'&&now-p.seen>8000){p.view&&p.view.dispose();players.delete(id);if(lead===id)lead=[...players.values()].find(q=>q.kind==='pad')?.id||null;drawMenu()}
   acc+=dt;while(acc>=1/60){update(1/60,t);acc-=1/60}
   if(phase==='end'){phaseT-=dt;if(phaseT<=0)toMenu()}
-  for(const p of players.values()){if(!p.view)p.view=makeChar(p);p.view.sync(t);p.view.G.visible=p.view.tag.visible=phase!=='menu'}
+  for(const p of players.values()){if(!p.view)p.view=makeChar(p);p.view.sync(t);p.view.G.visible=p.view.tag.visible=phase!=='menu';if(window.NAK.camOverride)p.view.tag.visible=false}
   updateCamera(dt);
   if(useBloom)composer.render();else renderer.render(scene,camera);
   sendT-=dt;if(sendT<=0){sendT=0.2;sendState()}

@@ -133,6 +133,18 @@ export function buildLevel(scene,mapId){
       const b=box(6,2.6,2.6,lc,hangX,hangY,z,{kind:'load',m:M['c'+lc]||=new THREE.MeshStandardMaterial({color:lc,roughness:0.45,metalness:0.35})});
       for(let i=-2;i<=2;i++)vbox(0.12,2.3,2.65,new THREE.Color(lc).multiplyScalar(0.72).getStyle(),hangX+i*1.1,hangY,z)}
   }
+  // bedňa / blok na skákanie (y = spodok)
+  function crate(x,z,h,sz=2.4,style='metal',y=0){
+    const c=style==='wood'?'#9a6436':style==='stone'?'#a8917a':style==='concrete'?'#7a778c':'#3c4252';
+    box(sz,h,sz,c,x,y+h/2,z,{kind:'box'});
+    if(style==='wood'){for(const o of [-1,1]){vbox(sz+0.04,0.16,0.16,'#6e4524',x,y+h/2+o*(h/2-0.1),z+sz/2);vbox(sz+0.04,0.16,0.16,'#6e4524',x,y+h/2+o*(h/2-0.1),z-sz/2);vbox(0.16,0.16,sz+0.04,'#6e4524',x+sz/2,y+h/2+o*(h/2-0.1),z);vbox(0.16,0.16,sz+0.04,'#6e4524',x-sz/2,y+h/2+o*(h/2-0.1),z)}
+      const d=vbox(0.14,h*1.2,0.05,'#6e4524',x,y+h/2,z+sz/2+0.02);d.rotation.z=0.7}
+    else if(style==='metal'){vbox(sz+0.05,0.12,sz+0.05,'#ffc61a',x,y+h-0.06,z);nbox(sz*0.6,0.08,0.05,T.strip,x,y+h*0.5,z+sz/2+0.02,null,1.6)}
+    else if(style==='stone'){vbox(sz+0.1,0.15,sz+0.1,'#8f7a66',x,y+h-0.07,z);vbox(0.5,0.4,0.12,'#5d8a2e',x-0.4,y+h-0.3,z+sz/2+0.05)}
+    else{vbox(sz+0.1,0.12,sz+0.1,'#5f5c70',x,y+h-0.06,z)}
+  }
+  // nízka bariéra na preskočenie
+  function barrier(x,z,len,alongX,col='#ffc61a'){box(alongX?len:0.5,1.1,alongX?0.5:len,'#2a2e3c',x,0.55,z,{kind:'box'});for(let i=-len/2+0.5;i<len/2;i+=1){vbox(alongX?0.5:0.52,0.3,alongX?0.52:0.5,(Math.round(i)%2)?col:'#16161c',x+(alongX?i:0),0.85,z+(alongX?0:i))}}
   function fence(alongX,x,z,o={}){
     box(alongX?4:0.2,2.2,alongX?0.2:4,o.col||'#252a37',x,1.1,z,{walk:false,kind:'fence'});
     vbox(alongX?4:0.26,0.2,alongX?0.26:4,(Math.round((x+z)/4)%2)?(o.a||'#ffc61a'):(o.b||'#16161c'),x,2.25,z);
@@ -184,6 +196,14 @@ export function buildLevel(scene,mapId){
     ramp(17,8.4,-17,22.5,8.4,-18,2.6,{col:'#3a4050'}); // most Q3 -> Q4
     ramp(-17.5,4.2,-2,-20.3,4.2,-2,2.6);           // P2 -> P1 lávka
     gantry(-30,8,-21.5,14,-2,10.6);
+    // schody z bední k plošinám + prekážky
+    crate(-14,5.6,1.4);crate(-14,3.2,2.8);
+    crate(11.6,8.5,1.4);crate(11.6,6,2.8);
+    crate(26,1.8,1.4);crate(26,-0.7,2.8,2.2);
+    crate(-31,-14,1.4);crate(-31,-11.6,2.8);crate(-28.6,-14,1.4);
+    crate(-8,12,1.4);crate(18,-18,1.4);crate(20.4,-18,2.8);crate(-10,-20,1.4);crate(-26,2,1.4);
+    barrier(4,11,6,true);barrier(-30,6,6,false);barrier(31,8,5,false);barrier(-8,-4,4,false);
+    for(const [x,z] of [[-2,-12.5],[10,-17],[-22,-17]]){const pp=cyl(0.45,9,'#2b303b',x,1.4,z);pp.rotation.z=Math.PI/2;boxes.push({x0:x-4.5,x1:x+4.5,y0:0.95,y1:1.85,z0:z-0.45,z1:z+0.45,walk:true,kind:'box'})}
     // kontajnery v radoch
     const rowC=[['#d8324a',0],['#2457c9',0],['#2457c9',1],['#d8324a',0]];
     [[-30,15,1],[-25.5,15,1],[-21,15,1],[-16.5,16,1]].forEach(([x,z,r],i)=>container(x,0,z,r,rowC[i][0],10));
@@ -246,6 +266,13 @@ export function buildLevel(scene,mapId){
     ramp(13,3,-9,20,6,-9);                                        // T3 -> U3
     ramp(9,6,-18,13,9,-18,2.4);                                   // U2 -> V1
     ramp(-6,0,-1,-6,3,-8);                                        // zem -> T2
+    // kamenné bloky a bedne na skákanie
+    crate(31,8,1.5,2.2,'stone');crate(30.2,5.4,2.4,2.2,'stone');
+    crate(-3.2,-14.5,1.5,2,'stone',3);
+    crate(-31,-8,1.4,2.2,'stone');crate(-31,-10.4,2.6,2.2,'stone');
+    crate(0,15,1.3,2.2,'wood');crate(2.4,15,2.6,2.2,'wood');crate(16,15,1.3,2.2,'wood');crate(-12,3,1.3,2.2,'wood');crate(-30,14,1.3,2.2,'wood');crate(18,-1,1.3,2,'wood');
+    for(const [x,z,h] of [[-10,-2,1.6],[-14,-1,2.4],[4,-4,1.6],[20,-4,2.2],[-4,18,1.8]]){cyl(0.9,h,'#a8917a',x,h/2,z,null,null,14);boxes.push({x0:x-0.75,x1:x+0.75,y0:0,y1:h,z0:z-0.75,z1:z+0.75,walk:true,kind:'box'});vbox(0.9,0.3,0.2,'#5d8a2e',x,h-0.2,z+0.85)}
+    for(const [x,z,h] of [[-2,4.5,0.6],[0.5,6.5,1.0],[3,8.3,0.6],[23,-17,0.7],[21,-15,1.2]]){cyl(0.8,h,'#9c8670',x,h/2,z,null,null,12);boxes.push({x0:x-0.65,x1:x+0.65,y0:0,y1:h,z0:z-0.65,z1:z+0.65,walk:true,kind:'box'})}
     // kvetináče s fialovými kvetmi (dá sa na ne vyskočiť)
     for(const [x,y,z] of [[-24,3,-8],[8,3,-4],[24,3,8],[2,6,-19],[-20,3,11]]){box(2.4,0.9,1.6,'#7a4f2a',x,y+0.45,z,{kind:'box'});for(let i=0;i<7;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6),neon(['#b36bff','#d78cff','#8f5bff'][i%3],0.9));f.position.set(x-0.9+rnd()*1.8,y+1.05,z-0.6+rnd()*1.2);scene.add(f)}}
     // svietiace huby
@@ -297,6 +324,12 @@ export function buildLevel(scene,mapId){
     ramp(14,0,2,14,6,-7);                   // zem -> C
     ramp(25,3,3,25,6,11);                     // D -> G
     ramp(-4,3,9,-19.5,3,9,2.6,{col:'#4d4b60'}); // F -> E lávka
+    crate(-17,0.6,1.6,2.4,'concrete');crate(-17,-2,3.2,2.4,'concrete');
+    crate(5,-2,1.4,2.4,'concrete');crate(5,0.6,2.8,2.2,'concrete');
+    crate(-31,-3,1.5,2.2,'concrete');crate(20,-21,1.4,2.2,'concrete');crate(31,8,1.5,2.2,'concrete');
+    for(const [x,y,z] of [[-22,6,-14],[12,6,-16],[-2,9,-11],[-30,3,8],[8,3,5]]){box(1.4,1.1,1.4,'#55536a',x,y+0.55,z,{kind:'box'});vbox(1.6,0.1,1.6,'#2a2733',x,y+1.12,z)}
+    barrier(-4,-1.5,6,true,'#ff3fc8');barrier(20,-3,6,false,'#ff3fc8');
+    ac(-8,0,-3,1);ac(16,0,3);ac(-30,0,-10,1);
     ac(-28,6,-15);ac(-20,6,-8,1);ac(16,6,-15);ac(10,6,-9,1);ac(26,6,16);ac(-28,3,12,1);ac(6,3,10);ac(30,3,-6,1);
     // vodná veža na budove B
     const wt=new THREE.Group();wt.position.set(-6,9,-16);scene.add(wt);
