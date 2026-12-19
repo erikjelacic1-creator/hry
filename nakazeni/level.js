@@ -13,11 +13,11 @@ export const MAPS=[
 export function buildLevel(scene,mapId){
   if(!MAPS.some(m=>m.id===mapId))mapId=MAPS[0].id;
   let seed=42; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const boxes=[], ramps=[], ladders=[], cranes=[];
+  const boxes=[], ramps=[], ladders=[], cranes=[], hazards=[];
   const M={};
   const mat=(c,o={})=>M[c+JSON.stringify(o)]||=new THREE.MeshStandardMaterial({color:c,roughness:0.75,...o});
   const neon=(c,i=2.2)=>M['n'+c+i]||=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i,roughness:0.4});
-  const glassM=(c)=>M['g'+c]||=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:0.12,transparent:true,opacity:0.5,roughness:0.05,metalness:0.2,depthWrite:false});
+  const glassM=(c)=>M['g'+c]||=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:0.12,transparent:true,opacity:0.5,roughness:0.35,metalness:0.1,depthWrite:false});
   const geoBox=new THREE.BoxGeometry(1,1,1);
   function vbox(w,h,d,c,x,y,z,parent,m){const o=new THREE.Mesh(geoBox,m||mat(c));o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=!m||!m.transparent;o.receiveShadow=true;(parent||scene).add(o);return o}
   function nbox(w,h,d,c,x,y,z,parent,i){const o=new THREE.Mesh(geoBox,neon(c,i));o.scale.set(w,h,d);o.position.set(x,y,z);(parent||scene).add(o);return o}
@@ -42,10 +42,10 @@ export function buildLevel(scene,mapId){
   // plošina na nohách; rails = reťazec strán: n (z0), s (z1), w (x0), e (x1); o.glass = sklenená
   function platform(x,z,w,d,y,o={}){
     const th=o.th||0.4,c=o.col||T.deck;
-    const b=box(w,th,d,c,x,y-th/2,z,{kind:o.kind||'slab',m:o.glass?glassM(o.glass):o.tex?o.tex(w,d):o.m});
+    const b=box(w,th,d,c,x,y-th/2,z,{kind:o.kind||'slab',m:o.glass?glassM(o.glass):(o.tex||T.tex)?(o.tex||T.tex)(w,d):o.m});
     if(o.glass){for(const [a,bb,ww,dd] of [[0,-d/2,w,0.18],[0,d/2,w,0.18],[-w/2,0,0.18,d],[w/2,0,0.18,d]])vbox(ww,th+0.06,dd,'#3a4050',x+a,y-th/2,z+bb)}
     else if(o.trim!==false)for(const [a,bb,ww,dd] of [[0,-d/2,w,0.12],[0,d/2,w,0.12],[-w/2,0,0.12,d],[w/2,0,0.12,d]])vbox(ww,0.07,dd,T.trim,x+a,y+0.03,z+bb);
-    if(o.legs!==false&&y>0.6){const lw=o.legW||0.45,lx=w/2-lw/2-0.1,lz=d/2-lw/2-0.1;for(const [a,bb] of [[-lx,-lz],[lx,-lz],[-lx,lz],[lx,lz]]){vbox(lw,y-th,lw,o.legCol||T.pillar,x+a,(y-th)/2,z+bb);if(o.strip!==false)nbox(0.06,Math.max(0.5,y-th-0.8),0.47,T.strip,x+a,(y-th)/2,z+bb,null,1.6)}
+    if(o.legs!==false&&y>0.6){const lw=o.legW||T.legW||0.45,lx=w/2-lw/2-0.1,lz=d/2-lw/2-0.1;for(const [a,bb] of [[-lx,-lz],[lx,-lz],[-lx,lz],[lx,lz]]){vbox(lw,y-th,lw,o.legCol||T.pillar,x+a,(y-th)/2,z+bb);if(o.strip!==false)nbox(0.06,Math.max(0.5,y-th-0.8),0.47,T.strip,x+a,(y-th)/2,z+bb,null,1.6)}
       boxes.push(...[[-lx,-lz],[lx,-lz],[-lx,lz],[lx,lz]].map(([a,bb])=>({x0:x+a-lw/2,x1:x+a+lw/2,y0:0,y1:y-th,z0:z+bb-lw/2,z1:z+bb+lw/2,walk:false,kind:'col'})))}
     const rs=o.rails||'';
     if(rs.includes('n'))rail(x-w/2,z-d/2+0.1,x+w/2,z-d/2+0.1,y);if(rs.includes('s'))rail(x-w/2,z+d/2-0.1,x+w/2,z+d/2-0.1,y);
@@ -133,6 +133,18 @@ export function buildLevel(scene,mapId){
       const b=box(6,2.6,2.6,lc,hangX,hangY,z,{kind:'load',m:M['c'+lc]||=new THREE.MeshStandardMaterial({color:lc,roughness:0.45,metalness:0.35})});
       for(let i=-2;i<=2;i++)vbox(0.12,2.3,2.65,new THREE.Color(lc).multiplyScalar(0.72).getStyle(),hangX+i*1.1,hangY,z)}
   }
+  // bedňa / blok na skákanie (y = spodok)
+  function crate(x,z,h,sz=2.4,style='metal',y=0){
+    const c=style==='wood'?'#9a6436':style==='stone'?'#a8917a':style==='concrete'?'#7a778c':'#3c4252';
+    box(sz,h,sz,c,x,y+h/2,z,{kind:'box'});
+    if(style==='wood'){for(const o of [-1,1]){vbox(sz+0.04,0.16,0.16,'#6e4524',x,y+h/2+o*(h/2-0.1),z+sz/2);vbox(sz+0.04,0.16,0.16,'#6e4524',x,y+h/2+o*(h/2-0.1),z-sz/2);vbox(0.16,0.16,sz+0.04,'#6e4524',x+sz/2,y+h/2+o*(h/2-0.1),z);vbox(0.16,0.16,sz+0.04,'#6e4524',x-sz/2,y+h/2+o*(h/2-0.1),z)}
+      const d=vbox(0.14,h*1.2,0.05,'#6e4524',x,y+h/2,z+sz/2+0.02);d.rotation.z=0.7}
+    else if(style==='metal'){vbox(sz+0.05,0.12,sz+0.05,'#ffc61a',x,y+h-0.06,z);nbox(sz*0.6,0.08,0.05,T.strip,x,y+h*0.5,z+sz/2+0.02,null,1.6)}
+    else if(style==='stone'){vbox(sz+0.1,0.15,sz+0.1,'#8f7a66',x,y+h-0.07,z);vbox(0.5,0.4,0.12,'#5d8a2e',x-0.4,y+h-0.3,z+sz/2+0.05)}
+    else{vbox(sz+0.1,0.12,sz+0.1,'#5f5c70',x,y+h-0.06,z)}
+  }
+  // nízka bariéra na preskočenie
+  function barrier(x,z,len,alongX,col='#ffc61a'){box(alongX?len:0.5,1.1,alongX?0.5:len,'#2a2e3c',x,0.55,z,{kind:'box'});for(let i=-len/2+0.5;i<len/2;i+=1){vbox(alongX?0.5:0.52,0.3,alongX?0.52:0.5,(Math.round(i)%2)?col:'#16161c',x+(alongX?i:0),0.85,z+(alongX?0:i))}}
   function fence(alongX,x,z,o={}){
     box(alongX?4:0.2,2.2,alongX?0.2:4,o.col||'#252a37',x,1.1,z,{walk:false,kind:'fence'});
     vbox(alongX?4:0.26,0.2,alongX?0.26:4,(Math.round((x+z)/4)%2)?(o.a||'#ffc61a'):(o.b||'#16161c'),x,2.25,z);
@@ -156,6 +168,33 @@ export function buildLevel(scene,mapId){
   function sign(tex,x,y,z,w,h,ry=0,glow='#ff3fc8'){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:glow,emissiveIntensity:2,transparent:true}));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
   function point(c,x,y,z,i=300,d=60){const l=new THREE.PointLight(c,i,d,1.6);l.position.set(x,y,z);scene.add(l)}
 
+  // ---------- nebezpečenstvá ----------
+  function toxPool(x,z,w,d){
+    box(w+0.6,0.12,d+0.6,'#1b1e26',x,0.06,z,{noCol:true});
+    for(const [a,bb,ww,dd] of [[0,-d/2-0.15,w+0.6,0.3],[0,d/2+0.15,w+0.6,0.3],[-w/2-0.15,0,0.3,d],[w/2+0.15,0,0.3,d]])for(let i=0;i<Math.max(ww,dd);i+=0.8){const al=ww>dd;vbox(al?0.4:0.3,0.14,al?0.3:0.4,(Math.round(i/0.8)%2)?'#ffc61a':'#16161c',x+a+(al?-ww/2+i+0.2:0),0.07,z+bb+(al?0:-dd/2+i+0.2))}
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:'#3fd61a',emissive:'#2bd010',emissiveIntensity:0.55,roughness:0.1,metalness:0.1}));m.rotation.x=-Math.PI/2;m.position.set(x,0.13,z);scene.add(m);
+    for(let i=0;i<6;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(0.12+rnd()*0.12,8,6),neon('#b4ff7a',0.9));b.position.set(x+(rnd()-0.5)*w*0.8,0.16,z+(rnd()-0.5)*d*0.8);scene.add(b)}
+    hazards.push({type:'tox',x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});
+  }
+  let arrowTex=null;
+  function boostPad(x,z,dx,dz,y=0){
+    arrowTex||=signTex((c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='#5ef0ff';c.lineWidth=22;c.lineCap='round';c.lineJoin='round';c.shadowColor='#5ef0ff';c.shadowBlur=18;for(const o of [40,110,180]){c.beginPath();c.moveTo(o,40);c.lineTo(o+50,128);c.lineTo(o,216);c.stroke()}},256,256);
+    const base=new THREE.Mesh(new THREE.PlaneGeometry(4,3.2),mat('#141821',{roughness:0.4}));base.rotation.x=-Math.PI/2;base.position.set(x,y+0.03,z);scene.add(base);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(3.6,3),new THREE.MeshStandardMaterial({map:arrowTex,emissiveMap:arrowTex,emissive:'#ffffff',emissiveIntensity:1.6,transparent:true,depthWrite:false}));
+    m.rotation.order='YXZ';m.rotation.y=Math.atan2(dx,dz)-Math.PI/2;m.rotation.x=-Math.PI/2;m.position.set(x,y+0.05,z);scene.add(m);
+    hazards.push({type:'boost',x,z,y,r:1.5,dx,dz});
+  }
+  function hammer(x,z,len,ang=0){
+    const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    cyl(1.2,0.5,'#3a3f4c',0,0.25,0,g,mat('#3a3f4c',{metalness:0.7,roughness:0.35}),20);
+    cyl(0.55,1.6,'#9aa3b5',0,1.0,0,g,mat('#9aa3b5',{metalness:0.8,roughness:0.25}),16);
+    const arm=new THREE.Group();arm.position.y=1.15;g.add(arm);
+    const rot=new THREE.Group();g.add(rot);rot.add(arm);
+    for(const s of [-1,1]){const n=Math.round(len/0.9);for(let i=0;i<n;i++){const c=cyl(0.55,0.9,(i%2)?'#f2f2f2':'#e0283c',s*(0.7+i*0.9+0.45),0,0,arm,mat((i%2)?'#f2f2f2':'#e0283c',{roughness:0.3,metalness:0.2}),14);c.rotation.z=Math.PI/2}
+      const cap=cyl(0.5,0.25,'#3a3f4c',s*(0.7+n*0.9+0.1),0,0,arm,null,14);cap.rotation.z=Math.PI/2}
+    box(1.6,1.8,1.6,'#000',x,0.9,z,{hidden:true,walk:false,kind:'col'});
+    hazards.push({type:'hammer',x,z,len:0.7+len,ang:0,spin:ang||1.3,obj:rot});
+  }
   let theme={sky:['#0d0b22','#2a1d5c','#6a2f7a'],fog:['#2a1d4a',150,330],hemi:['#a9a4ff','#3a2c4a',0.9],sun:['#e4e2ff',2.2],exposure:1};
   let spawns=[];
 
@@ -164,6 +203,15 @@ export function buildLevel(scene,mapId){
     B={x0:-36,x1:36,z0:-24,z1:24};
     theme={sky:['#05060c','#0b1220','#101a2a'],fog:['#0a1018',90,220],hemi:['#7f9cff','#1a1c26',0.75],sun:['#bcd6ff',1.6],exposure:1.05};
     tiles('#2b2f3b','#353a48','#14161d',0.35);puddles(18,'#0e1016');
+    // kovové plechy na plošinách (panely, nity, vzor)
+    const plCv=document.createElement('canvas');plCv.width=plCv.height=256;{const x=plCv.getContext('2d');x.fillStyle='#454b59';x.fillRect(0,0,256,256);
+      for(let i=0;i<900;i++){x.fillStyle=`rgba(${rnd()<0.5?255:0},${rnd()<0.5?255:0},255,${0.03*rnd()})`;x.fillRect(rnd()*256,rnd()*256,2,2)}
+      x.strokeStyle='rgba(255,255,255,.07)';x.lineWidth=2;for(let i=8;i<256;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i+8,256);x.stroke()}
+      x.strokeStyle='#23272f';x.lineWidth=5;x.strokeRect(2,2,252,252);x.beginPath();x.moveTo(128,0);x.lineTo(128,256);x.moveTo(0,128);x.lineTo(256,128);x.stroke();
+      x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1.5;x.strokeRect(6,6,244,244);
+      x.fillStyle='#8a92a3';for(const a of [12,116,140,244])for(const b of [12,116,140,244]){x.beginPath();x.arc(a,b,3,0,7);x.fill()}}
+    T.tex=(w,d)=>{const t=new THREE.CanvasTexture(plCv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(Math.max(1,Math.round(w/3)),Math.max(1,Math.round(d/3)));t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:t,roughness:0.45,metalness:0.55})};
+    T.legW=0.85;T.pillar='#22262f';
     perimeter({strip:'#36e0ff',lamp:'#ff2a3a'});
     // úroveň 1 (4.2) a 2 (8.4)
     const P1=platform(-24,-6,8,8,4.2,{rails:'nw'});
@@ -184,6 +232,10 @@ export function buildLevel(scene,mapId){
     ramp(17,8.4,-17,22.5,8.4,-18,2.6,{col:'#3a4050'}); // most Q3 -> Q4
     ramp(-17.5,4.2,-2,-20.3,4.2,-2,2.6);           // P2 -> P1 lávka
     gantry(-30,8,-21.5,14,-2,10.6);
+    // nebezpečenstvá: toxické jazierka, šípkové rampy (výstrel), rotujúce kladivo
+    toxPool(-12,6,6,4);toxPool(14,-10,5,4);toxPool(2,-20,6,3.5);toxPool(-28,-2,4,5);
+    boostPad(-24,10.5,0,-1);boostPad(-4,5,0,-1);boostPad(25,-1.5,-1,0);boostPad(6,9,1,0);
+    hammer(-6,12,5.2);hammer(20,12,4.6,-1.2);
     // kontajnery v radoch
     const rowC=[['#d8324a',0],['#2457c9',0],['#2457c9',1],['#d8324a',0]];
     [[-30,15,1],[-25.5,15,1],[-21,15,1],[-16.5,16,1]].forEach(([x,z,r],i)=>container(x,0,z,r,rowC[i][0],10));
@@ -211,9 +263,9 @@ export function buildLevel(scene,mapId){
     B={x0:-34,x1:34,z0:-22,z1:22};
     theme={sky:['#0f2b2a','#2d5a4a','#d9a35a'],fog:['#2c4a3e',90,240],hemi:['#ffe2b0','#1d3b2c',1.15],sun:['#ffd59a',2.6],exposure:1.05};
     Object.assign(T,{deck:'#b79e84',step:'#a48c72',rail:'#7a4f2a',trim:'#7c9a3a',ladder:'#b3542e',pillar:'#8d7a66',strip:'#4dffc3'});
-    tiles('#6f6152','#82705e','#4b4036',0.85);
+    tiles('#5a5f4c','#666b55','#3d4234',0.85);
     // bazény s vodou a leknami
-    for(const [x,z,w,d] of [[-2,6,10,7],[22,-16,9,6],[-26,-2,6,6]]){
+    for(const [x,z,w,d] of [[-2,6,10,7],[22,-16,9,6],[-26,-2,6,6],[-8,-4,6,5],[30,-2,5,8],[-14,18,8,4]]){
       const wat=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:'#1fae9a',emissive:'#0d8a7a',emissiveIntensity:0.6,roughness:0.05,metalness:0.3,transparent:true,opacity:0.9}));wat.rotation.x=-Math.PI/2;wat.position.set(x,0.04,z);scene.add(wat);
       for(const [a,b2,ww,dd] of [[0,-d/2,w+0.6,0.3],[0,d/2,w+0.6,0.3],[-w/2,0,0.3,d],[w/2,0,0.3,d]])vbox(ww,0.3,dd,'#7d6a57',x+a,0.15,z+b2);
       for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.CircleGeometry(0.5+rnd()*0.4,12,0.3,5.8),mat('#3c9b3a'));l.rotation.x=-Math.PI/2;l.position.set(x+(rnd()-0.5)*w*0.7,0.06,z+(rnd()-0.5)*d*0.7);scene.add(l);
@@ -246,6 +298,13 @@ export function buildLevel(scene,mapId){
     ramp(13,3,-9,20,6,-9);                                        // T3 -> U3
     ramp(9,6,-18,13,9,-18,2.4);                                   // U2 -> V1
     ramp(-6,0,-1,-6,3,-8);                                        // zem -> T2
+    // kamenné bloky a bedne na skákanie
+    crate(31,8,1.5,2.2,'stone');crate(30.2,5.4,2.4,2.2,'stone');
+    crate(-3.2,-14.5,1.5,2,'stone',3);
+    crate(-31,-8,1.4,2.2,'stone');crate(-31,-10.4,2.6,2.2,'stone');
+    crate(0,15,1.3,2.2,'wood');crate(2.4,15,2.6,2.2,'wood');crate(16,15,1.3,2.2,'wood');crate(-12,3,1.3,2.2,'wood');crate(-30,14,1.3,2.2,'wood');crate(18,-1,1.3,2,'wood');
+    for(const [x,z,h] of [[-10,-2,1.6],[-14,-1,2.4],[4,-4,1.6],[20,-4,2.2],[-4,18,1.8]]){cyl(0.9,h,'#a8917a',x,h/2,z,null,null,14);boxes.push({x0:x-0.75,x1:x+0.75,y0:0,y1:h,z0:z-0.75,z1:z+0.75,walk:true,kind:'box'});vbox(0.9,0.3,0.2,'#5d8a2e',x,h-0.2,z+0.85)}
+    for(const [x,z,h] of [[-2,4.5,0.6],[0.5,6.5,1.0],[3,8.3,0.6],[23,-17,0.7],[21,-15,1.2]]){cyl(0.8,h,'#9c8670',x,h/2,z,null,null,12);boxes.push({x0:x-0.65,x1:x+0.65,y0:0,y1:h,z0:z-0.65,z1:z+0.65,walk:true,kind:'box'})}
     // kvetináče s fialovými kvetmi (dá sa na ne vyskočiť)
     for(const [x,y,z] of [[-24,3,-8],[8,3,-4],[24,3,8],[2,6,-19],[-20,3,11]]){box(2.4,0.9,1.6,'#7a4f2a',x,y+0.45,z,{kind:'box'});for(let i=0;i<7;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(0.22,8,6),neon(['#b36bff','#d78cff','#8f5bff'][i%3],0.9));f.position.set(x-0.9+rnd()*1.8,y+1.05,z-0.6+rnd()*1.2);scene.add(f)}}
     // svietiace huby
@@ -256,13 +315,21 @@ export function buildLevel(scene,mapId){
     const leafG=new THREE.SphereGeometry(1,12,8);
     const plant=(x,z,s,c)=>{for(let i=0;i<9;i++){const l=new THREE.Mesh(leafG,mat(c,{roughness:0.5,emissive:c,emissiveIntensity:0.15}));l.scale.set(0.7*s,0.12*s,3*s);const a=i/9*Math.PI*2;l.position.set(x+Math.cos(a)*1.8*s,2.4*s,z+Math.sin(a)*1.8*s);l.rotation.y=-a+Math.PI/2;l.rotation.x=0.5;scene.add(l)}
       const core=new THREE.Mesh(new THREE.SphereGeometry(0.6*s,10,8),neon(c,1.5));core.position.set(x,2.6*s,z);scene.add(core)};
-    for(const [x,z,s,c] of [[-44,-30,3,'#e0397a'],[42,-28,2.6,'#2fd3a0'],[46,10,3,'#e0397a'],[-46,14,2.4,'#2fd3a0'],[0,-38,3.4,'#a45cff'],[-20,-36,2,'#2fd3a0'],[24,-36,2.2,'#e0397a']])plant(x,z,s,c);
+    for(const [x,z,s,c] of [[-48,-32,2.6,'#e0397a'],[46,-30,2.4,'#2fd3a0'],[52,4,2.4,'#e0397a'],[-52,6,2.2,'#2fd3a0'],[0,-40,3.4,'#a45cff'],[-22,-38,2,'#2fd3a0'],[24,-38,2.2,'#e0397a']])plant(x,z,s,c);
+    // sklenená kupola vzadu a po bokoch: oblúky s tabuľami skla
+    const frM=mat('#6d8a74',{metalness:0.5,roughness:0.4}),paneM=new THREE.MeshStandardMaterial({color:'#9fd8e0',transparent:true,opacity:0.18,roughness:0.1,metalness:0.3,side:THREE.DoubleSide,depthWrite:false});
+    for(let x=B.x0-6;x<=B.x1+6;x+=12){const a=new THREE.Mesh(new THREE.TorusGeometry(9,0.35,6,24,Math.PI),frM);a.position.set(x,0,B.z0-7);scene.add(a);
+      const pn=new THREE.Mesh(new THREE.CircleGeometry(9,24,0,Math.PI),paneM);pn.position.copy(a.position);scene.add(pn);
+      const v=new THREE.Mesh(new THREE.TorusGeometry(9,0.12,4,24,Math.PI),frM);v.scale.set(0.55,1,1);v.position.copy(a.position);scene.add(v);
+      for(let k=1;k<4;k++){const h=k*2.4;vbox(Math.sqrt(81-h*h)*2,0.2,0.2,'#3a4a40',x,h,B.z0-7)}}
+    for(const sx of [B.x0-8,B.x1+8])for(let z=B.z0;z<=B.z1;z+=11){const a=new THREE.Mesh(new THREE.TorusGeometry(7,0.3,6,20,Math.PI),frM);a.rotation.y=Math.PI/2;a.position.set(sx,0,z);scene.add(a);const pn=new THREE.Mesh(new THREE.CircleGeometry(7,20,0,Math.PI),paneM);pn.rotation.y=Math.PI/2;pn.position.copy(a.position);scene.add(pn)}
+    // visiace liany a popínavé rastliny na oblúkoch
+    for(let i=0;i<40;i++){const x=B.x0-6+rnd()*(B.x1-B.x0+12),h=2+rnd()*6;vbox(0.25+rnd()*0.4,h,0.25,['#6f8f2a','#86a832','#4f7a26'][i%3],x,9-h/2+rnd()*3,B.z0-6.6)}
     // nízky kamenný múrik okolo
     for(let x=B.x0;x<B.x1;x+=4){box(4,1.4,0.8,'#7d6a57',x+2,0.7,B.z0,{walk:false,kind:'fence'});box(4,1.4,0.8,'#7d6a57',x+2,0.7,B.z1,{walk:false,kind:'fence'})}
     for(let z=B.z0;z<B.z1;z+=4){box(0.8,1.4,4,'#7d6a57',B.x0,0.7,z+2,{walk:false,kind:'fence'});box(0.8,1.4,4,'#7d6a57',B.x1,0.7,z+2,{walk:false,kind:'fence'})}
     // sklenená kupola: oblúky a rebrá
     const ribM=mat('#2b3a34',{metalness:0.6,roughness:0.4});
-    for(let i=-3;i<=3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(62,0.5,6,48,Math.PI),ribM);t.position.set(i*18,-8,-30);scene.add(t)}
     spawns=[[-10,14],[-2,16],[6,14],[14,12],[-14,0],[0,1],[16,16],[-30,6]];
   }
   // =====================================================================
@@ -297,6 +364,12 @@ export function buildLevel(scene,mapId){
     ramp(14,0,2,14,6,-7);                   // zem -> C
     ramp(25,3,3,25,6,11);                     // D -> G
     ramp(-4,3,9,-19.5,3,9,2.6,{col:'#4d4b60'}); // F -> E lávka
+    crate(-17,0.6,1.6,2.4,'concrete');crate(-17,-2,3.2,2.4,'concrete');
+    crate(5,-2,1.4,2.4,'concrete');crate(5,0.6,2.8,2.2,'concrete');
+    crate(-31,-3,1.5,2.2,'concrete');crate(20,-21,1.4,2.2,'concrete');crate(31,8,1.5,2.2,'concrete');
+    for(const [x,y,z] of [[-22,6,-14],[12,6,-16],[-2,9,-11],[-30,3,8],[8,3,5]]){box(1.4,1.1,1.4,'#55536a',x,y+0.55,z,{kind:'box'});vbox(1.6,0.1,1.6,'#2a2733',x,y+1.12,z)}
+    barrier(-4,-1.5,6,true,'#ff3fc8');barrier(20,-3,6,false,'#ff3fc8');
+    ac(-8,0,-3,1);ac(16,0,3);ac(-30,0,-10,1);
     ac(-28,6,-15);ac(-20,6,-8,1);ac(16,6,-15);ac(10,6,-9,1);ac(26,6,16);ac(-28,3,12,1);ac(6,3,10);ac(30,3,-6,1);
     // vodná veža na budove B
     const wt=new THREE.Group();wt.position.set(-6,9,-16);scene.add(wt);
@@ -388,7 +461,7 @@ export function buildLevel(scene,mapId){
     nav=buildNav(boxes,ramps,ladders,B);
   }
   {const reach=new Set(),q=[];nav.forEach((n,i)=>{if(n.tag==='ground'){reach.add(i);q.push(i)}});while(q.length){const i=q.pop();for(const [j] of nav[i].e)if(!reach.has(j)){reach.add(j);q.push(j)}}nav.forEach((n,i)=>n.reach=reach.has(i))}
-  return {boxes,ramps,ladders,cranes,nav,spawns:spawns.map(([x,z])=>({x,z})),B,theme,map:mapId};
+  return {boxes,ramps,ladders,cranes,hazards,nav,spawns:spawns.map(([x,z])=>({x,z})),B,theme,map:mapId};
 }
 
 // výška povrchu pod bodom (x,z), ktorý nie je vyššie než maxY

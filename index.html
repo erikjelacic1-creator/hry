@@ -20,20 +20,32 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- veľká obrazovka ---------- */
-#H{grid-template-columns:minmax(0,1fr) 320px;background:radial-gradient(circle at 35% 30%,#18203a,#07080c 75%)}
+#H{grid-template-columns:minmax(0,1fr) 320px;background:radial-gradient(ellipse at 60% 10%,rgba(255,40,60,.18),transparent 45%),radial-gradient(circle at 35% 30%,#16213e,#05070d 75%)}
 #main{display:flex;flex-direction:column;gap:22px;padding:clamp(18px,3vw,40px);overflow:auto}
 #main>header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 #main h1{font-size:clamp(40px,5vw,64px);color:var(--acc)}
+#main h1.logo{display:flex;align-items:center;gap:14px;font-style:italic}
+#main h1.logo .bio{width:1.25em;height:1.25em;color:#ff2a3a;filter:drop-shadow(0 0 10px rgba(255,42,58,.7));flex:none}
+#main h1.logo span{background:linear-gradient(90deg,#ff3a4a 0 52%,#fff 52%);padding-right:.18em;-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.01em}
+#main h1.logo small{display:block;font:400 18px "Russo One",sans-serif;letter-spacing:.3em;color:#e8ecff;-webkit-text-fill-color:#e8ecff;margin:6px 0 0 4px;font-style:normal}
+.row{display:flex;gap:26px;align-items:flex-start}
+#nav{display:grid;gap:12px;width:230px;flex:none}
+#nav button{min-height:52px;text-align:left;padding:0 20px;background:#141b2e;box-shadow:0 0 0 1px rgba(110,170,255,.25);font:400 18px "Russo One",sans-serif;color:#e6ecff}
+#nav button.y{background:linear-gradient(#ffd84a,#ffb200);color:#1a1200;box-shadow:0 4px 0 #a86a00,0 0 22px rgba(255,190,0,.4);font-size:22px}
+#tip{margin:0;color:var(--mut)}
 #main h1 small{display:block;font:500 18px Rubik,sans-serif;color:var(--mut);margin-top:8px}
 #hint{color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border-radius:7px;background:#262d40;color:var(--ink);font:700 14px Rubik,sans-serif;border-bottom:3px solid #12151f}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px;align-content:start}
+#grid{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-content:start;max-width:760px}
 .g{position:relative;display:flex;flex-direction:column;text-align:left;padding:0;border-radius:20px;background:var(--pan);overflow:hidden;min-height:0;border:4px solid transparent;transition:transform .15s,border-color .15s,box-shadow .15s}
 .g svg{display:block;width:100%;height:auto;aspect-ratio:16/10}
 .g div{padding:14px 18px 18px;display:grid;gap:4px}
 .g h2{font-size:28px}
 .g p{margin:0;color:var(--mut);font-weight:400;line-height:1.4}
 .g span{font-size:14px;color:var(--gc,var(--acc));font-weight:700}
+.g{background:linear-gradient(#141b30,#0c1222);box-shadow:0 0 0 1px rgba(110,170,255,.25)}
+.g img,.g svg{display:block;width:100%;aspect-ratio:4/3!important;object-fit:cover}
+.g h2{font-size:24px;text-transform:uppercase}
 .g.sel{border-color:var(--gc,var(--acc));transform:translateY(-6px) scale(1.02);box-shadow:0 18px 50px #000b,0 0 0 8px color-mix(in srgb,var(--gc,var(--acc)) 22%,transparent)}
 .g.soon{opacity:.55}
 .g.soon.sel{opacity:.85}
@@ -89,10 +101,14 @@ kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 
 <div id="H">
   <main id="main">
     <header>
-      <h1>Hry<small>Vyber hru šípkami na mobile a potvrď tlačidlom OK</small></h1>
-      <div id="hint"><span>Na klávesnici:</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd><kbd>Enter</kbd></div>
+      <h1 class="logo"><svg class="bio" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="bm"><rect width="100" height="100" fill="#fff"/><g fill="#000"><circle cx="50.0" cy="31.0" r="13.5"/><circle cx="69.9" cy="65.5" r="13.5"/><circle cx="30.1" cy="65.5" r="13.5"/><circle cx="50" cy="54" r="6"/></g><circle cx="50" cy="54" r="12" fill="none" stroke="#000" stroke-width="2.5"/></mask></defs><g mask="url(#bm)" fill="currentColor"><g><circle cx="50.0" cy="39.0" r="21"/><circle cx="63.0" cy="61.5" r="21"/><circle cx="37.0" cy="61.5" r="21"/></g><circle cx="50" cy="54" r="21" fill="none" stroke="currentColor" stroke-width="5"/></g></svg><span>VIRAL RUN<small>PARTY GAMES</small></span></h1>
+      <div id="hint"><span>Na klávesnici:</span><kbd>←</kbd><kbd>→</kbd><kbd>Enter</kbd></div>
     </header>
-    <div id="grid" role="listbox" aria-label="Hry"></div>
+    <div class="row">
+      <nav id="nav"><button id="play" class="y">▶ HRAŤ</button><button id="navg">🎮 HRY</button><button id="navs">⚙ NASTAVENIA</button><button id="navi">ⓘ O HRE</button></nav>
+      <div id="grid" role="listbox" aria-label="Hry"></div>
+    </div>
+    <p id="tip">Vyber hru šípkami na mobile a potvrď tlačidlom OK.</p>
   </main>
   <aside id="side">
     <h2>Pripoj sa mobilom</h2>
@@ -139,12 +155,15 @@ kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 
 // ===== Zoznam hier. Novú hru pridáš tak, že sem doplníš záznam a jej priečinok. =====
 // Hra dostane pri spustení: veľká obrazovka  <url>?room=KÓD,  mobily  <url>?r=KÓD&auto=1
 const GAMES=[
-  {id:'nakazeni',name:'Nakazení',url:'nakazeni/',players:'2–6 hráčov + boti',col:'#7bd23a',
-   desc:'3D naháňačka na stavenisku. Nakazený nakazí každého, koho chytí – posledný zdravý vyhráva.',
-   art:'<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#6b4a2e"/><rect x="0" y="150" width="320" height="50" fill="#5a3d25"/><rect x="40" y="110" width="70" height="40" fill="#2f6fb5"/><rect x="200" y="120" width="80" height="30" fill="#c0392b"/><path d="M250 150V30M250 34h-110M250 34h30" stroke="#f2c230" stroke-width="7"/><rect x="236" y="30" width="28" height="18" fill="#f2c230"/><circle cx="130" cy="96" r="14" fill="#7bd23a"/><rect x="118" y="110" width="24" height="34" rx="8" fill="#4caf2a"/><circle cx="185" cy="80" r="13" fill="#ffd60a"/><rect x="174" y="93" width="22" height="32" rx="8" fill="#1478ff"/></svg>'},
-  {id:'soon',name:'Ďalšia hra',url:null,players:'Pripravujeme',col:'#8d93a5',
-   desc:'Sem pribudnú ďalšie hry, ktoré spolu vytvoríme.',
-   art:'<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#10131c"/><rect x="20" y="20" width="280" height="160" rx="14" fill="none" stroke="#3a4360" stroke-width="4" stroke-dasharray="14 10"/><path d="M160 70v60M130 100h60" stroke="#3a4360" stroke-width="10" stroke-linecap="round"/></svg>'}
+  {id:'nakazeni',name:'Nakazení',url:'nakazeni/',players:'2–6 hráčov + boti',col:'#ff2a3a',
+   desc:'Jeden sa nakazí a šíri infekciu ďalej. Posledný zdravý vyhráva.',
+   art:'<img src="nakazeni/card.jpg" alt="">'},
+  {id:'arena',name:'Arena Battle',url:null,players:'Pripravujeme',col:'#2fa8ff',
+   desc:'Súboj v aréne.',
+   art:'<svg viewBox="0 0 320 240" aria-hidden="true"><defs><radialGradient id="ga"><stop offset="0" stop-color="#3a7bff"/><stop offset="1" stop-color="#0b1230"/></radialGradient></defs><rect width="320" height="240" fill="url(#ga)"/><path d="M160 40 210 70v50c0 40-25 60-50 75-25-15-50-35-50-75V70z" fill="none" stroke="#9fd0ff" stroke-width="10"/><path d="M130 150l60-60M190 150l-60-60" stroke="#ffd84a" stroke-width="10" stroke-linecap="round"/></svg>'},
+  {id:'body',name:'Zber bodov',url:null,players:'Pripravujeme',col:'#b05cff',
+   desc:'Zbieraj body rýchlejšie ako ostatní.',
+   art:'<svg viewBox="0 0 320 240" aria-hidden="true"><defs><radialGradient id="gb"><stop offset="0" stop-color="#7a3aff"/><stop offset="1" stop-color="#160a30"/></radialGradient></defs><rect width="320" height="240" fill="url(#gb)"/><path d="M160 50 215 100 160 190 105 100z" fill="#c07bff" stroke="#f0d8ff" stroke-width="6"/><path d="M105 100h110M160 50l-20 50 20 90 20-90z" fill="none" stroke="#f0d8ff" stroke-width="4"/></svg>'},
 ];
 const COLS=[['#ffd60a','Žltá'],['#ff3b30','Červená'],['#22b845','Zelená'],['#1478ff','Modrá'],['#ff8c00','Oranžová'],['#a03cff','Fialová'],['#6fd6ff','Bledomodrá'],['#ff3fc8','Ružová'],['#f2f2f7','Biela'],['#b8ff2e','Limetková'],['#00b8a0','Tyrkysová'],['#ffb3a1','Broskyňová']];
 const PREFIX='hry-lobby-sk-',TOPIC='hry-lobby-sk/';
@@ -168,6 +187,10 @@ function initHost(){
   const tiles=[...$('grid').children];
   tiles.forEach((t,i)=>t.addEventListener('click',()=>{t.blur();sel=i;draw();launch()}));
   $('fs').addEventListener('click',toggleFS);
+  $('play').addEventListener('click',()=>launch());
+  $('navg').addEventListener('click',()=>{try{tiles[sel].focus()}catch(e){}});
+  $('navs').addEventListener('click',toggleFS);
+  $('navi').addEventListener('click',()=>{ov('Party hry','Pripoj sa mobilom cez QR kód, vyber hru a hraj s kamarátmi.');clearTimeout(soonT);soonT=setTimeout(()=>ov(),2600)});
 
   function draw(){
     tiles.forEach((t,i)=>{t.classList.toggle('sel',i===sel);t.setAttribute('aria-selected',i===sel)});

@@ -1,4 +1,4 @@
-// NAKAZENÍ – ovládač v mobile: dva joysticky, tlačidlo predmetu a výsuvný panel.
+// NAKAZENÍ – ovládač v mobile: joystick, skok, schopnosť a obrazovka pripojenia.
 (function(){
 const $=id=>document.getElementById(id);
 const COLS=window.NAK_COLS,CHARS=window.NAK_CHARS;
@@ -9,27 +9,20 @@ const P=$('P'),code=clean(qs.get('r'));
 let pid=store.get('hry-pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,12);store.set('hry-pid',pid)}
 let name=store.get('hry-name')||'';
 let col=Number(store.get('nak-col'));if(!Number.isInteger(col)||col<0||col>=COLS.length){const l=Number(store.get('hry-col'));col=Number.isInteger(l)&&l>=0&&l<COLS.length?l:Math.floor(Math.random()*COLS.length)}
-let ch=Number(store.get('nak-ch'))||0;if(ch<0||ch>=CHARS.length)ch=0;
+let ch=0;
 const SID=Math.random().toString(36).slice(2,9);
 let seq=0,st=null,stAt=0,hs=null,stN=-1,ready=false,leaving=false;
 const inp={mx:0,my:0,jh:false,jc:0,uc:0,cmd:null,cn:0};
 
-// ---------- panel: meno, postavička, farba ----------
-const svg=i=>{
-  const sx=[1,1.25,0.82][i],sy=[1,0.92,1.12][i];
-  return '<svg viewBox="0 0 60 60" aria-hidden="true"><g transform="translate(30 58) scale('+sx+' '+sy+') translate(-30 -58)" fill="currentColor" stroke="#000" stroke-width="2"><rect x="22" y="40" width="7" height="17" rx="3.5"/><rect x="31" y="40" width="7" height="17" rx="3.5"/><rect x="18" y="24" width="24" height="22" rx="11"/><rect x="12" y="26" width="7" height="15" rx="3.5"/><rect x="41" y="26" width="7" height="15" rx="3.5"/><circle cx="30" cy="15" r="10"/></g></svg>';
-};
-$('chars').innerHTML=CHARS.map((n,i)=>'<button data-i="'+i+'" aria-label="'+n+'">'+svg(i)+n+'</button>').join('');
+// ---------- panel: meno a farba ----------
 $('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" style="background:'+c[0]+'"></button>').join('');
 $('nm').value=name;
 function drawPanel(){
   document.documentElement.style.setProperty('--pc',COLS[col][0]);
-  for(const b of $('chars').children){b.classList.toggle('sel',+b.dataset.i===ch);b.style.color=COLS[col][0]}
   const used=new Set((st&&st.used)||[]);const mine=st&&st.pl&&st.pl[pid];
   for(const b of $('cols').children){const i=+b.dataset.i;b.classList.toggle('sel',i===col);b.classList.toggle('used',used.has(i)&&!(mine&&mine.c===i))}
   $('pName').textContent=name||'Hráč';
 }
-$('chars').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ch=+b.dataset.i;store.set('nak-ch',ch);drawPanel();send(true)});
 $('cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('used'))return;col=+b.dataset.i;store.set('nak-col',col);drawPanel();send(true)});
 $('nm').addEventListener('input',()=>{name=$('nm').value.trim().slice(0,14);drawPanel()});
 $('ok').addEventListener('click',()=>{
@@ -40,7 +33,8 @@ $('ok').addEventListener('click',()=>{
   drawPanel();send(true);
 });
 $('tab').addEventListener('click',()=>{P.classList.add('open')});
-$('lead').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;inp.cmd=b.dataset.c;inp.cn++;send(true);if(b.dataset.c==='start'){ready=true;P.classList.remove('open')}});
+const cmd=e=>{const b=e.target.closest('[data-c]');if(!b)return;inp.cmd=b.dataset.c;inp.cn++;send(true);if(b.dataset.c==='start'){ready=true;P.classList.remove('open')}};
+$('lead').addEventListener('click',cmd);$('lstart').addEventListener('click',cmd);
 
 // ---------- sieť ----------
 const net=window.NakNet.pad(code,onSt);
@@ -74,28 +68,33 @@ function render(){
   if(st.ph==='menu'){r.textContent=isLead?'TY SPÚŠŤAŠ HRU':'ČAKÁ SA NA ŠTART';r.className=''}
   else if(st.ph==='end'){r.textContent=st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ';r.className=''}
   else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!':st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
-  const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený '+me.sl+' s');if(me.pj>0)fx.push('skok ×3 '+me.pj+' s');if(me.sp>0)fx.push('rýchlosť ×2 '+me.sp+' s')}
+  $('lstart').classList.toggle('on',isLead);
+  P.classList.toggle('inf',!!(me&&me.inf));
+  const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený');if(me.sh>0)fx.push('štít '+me.sh+' s');if(me.dj>0)fx.push('dvojitý skok '+me.dj+' s');if(me.sp>0)fx.push('šprint '+me.sp+' s')}
   $('fx').textContent=fx.join(' · ');
-  const tl=st.ph==='count'?st.cd:st.tl;$('pTime').textContent=st.ph==='play'||st.ph==='count'?Math.floor(tl/60)+':'+String(tl%60).padStart(2,'0'):'';
-  const u=$('use'),it=me&&me.it,nr=me&&me.nr;u.className=it?'has '+it:nr?'has near':'';u.textContent=it==='bomb'?'HOĎ ELIXÍR':it==='ice'?'HOĎ VLOČKU':it==='jump'?'SKOK ×3':it==='speed'?'RÝCHLO ×2':nr?'ZOBER':'—';
+  const tl=st.ph==='count'?st.cd:st.tl;$('pTime').textContent=st.ph==='play'||st.ph==='count'?String(Math.floor(tl/60)).padStart(2,'0')+':'+String(tl%60).padStart(2,'0'):'';
+  // tlačidlo schopnosti: predmet, inak výpad (nakazený) / blesk (zdravý, prázdne)
+  const u=$('use'),it=me&&me.it,inf=!!(me&&me.inf);const k=it||(inf?'lunge':'sprint');
+  if(u.dataset.k!==k){u.dataset.k=k;$('useImg').src=window.NakIcons.url(k,168,false)}
+  u.className='rbtn'+(inf?' inf':'')+(!it&&!inf?' empty':'')+(!it&&inf&&me.lc>0?' cd':'');u.dataset.cd=me&&me.lc>0?Math.ceil(me.lc):'';
+  $('itn').textContent=it?window.NakIcons.AB[it].name:inf?'VÝPAD':'ZBER KOCKY';
 }
 setInterval(render,500);
 
-// ---------- joysticky ----------
-const R=62;
-function stick(zone,el,onMove,onEnd,onTap){
-  let id=null,ox=0,oy=0,t0=0,moved=0;
-  zone.addEventListener('pointerdown',e=>{if(id!==null||P.classList.contains('open'))return;e.preventDefault();id=e.pointerId;try{zone.setPointerCapture(id)}catch(x){}
-    ox=e.clientX;oy=e.clientY;t0=performance.now();moved=0;el.style.left=ox+'px';el.style.top=oy+'px';el.classList.add('on');el.firstChild.style.transform='';onMove(0,0)});
-  zone.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;e.preventDefault();
-    let dx=e.clientX-ox,dy=e.clientY-oy;const d=Math.hypot(dx,dy);moved=Math.max(moved,d);if(d>R){dx*=R/d;dy*=R/d}
-    el.firstChild.style.transform='translate('+dx+'px,'+dy+'px)';onMove(dx/R,-dy/R)});
-  const end=e=>{if(e.pointerId!==id)return;id=null;el.classList.remove('on');if(moved<14&&performance.now()-t0<300&&onTap)onTap();onEnd()};
-  zone.addEventListener('pointerup',end);zone.addEventListener('pointercancel',end);
-}
-stick($('zL'),$('sL'),(x,y)=>{const d=Math.hypot(x,y);if(d<0.15){x=y=0}inp.mx=x;inp.my=y;dirty=true},()=>{inp.mx=inp.my=0;dirty=true});
-let upNow=false;
-stick($('zR'),$('sR'),(x,y)=>{const up=y>0.45;if(up&&!upNow){inp.jc++;buzz(12)}upNow=up;inp.jh=up;dirty=true},()=>{upNow=false;inp.jh=false;dirty=true},()=>{inp.jc++;buzz(12);dirty=true});
+// ---------- joystick (vľavo) a tlačidlá (vpravo) ----------
+const R=64,base=$('base'),knob=base.lastElementChild;
+let sid=null,ox=0,oy=0;
+function home(){base.style.left='';base.style.top='';knob.style.transform=''}
+$('zL').addEventListener('pointerdown',e=>{if(sid!==null||P.classList.contains('open'))return;e.preventDefault();sid=e.pointerId;try{$('zL').setPointerCapture(sid)}catch(x){}
+  ox=e.clientX;oy=e.clientY;base.style.left=ox+'px';base.style.top=oy+'px';knob.style.transform='';inp.mx=inp.my=0;dirty=true});
+$('zL').addEventListener('pointermove',e=>{if(e.pointerId!==sid)return;e.preventDefault();
+  let dx=e.clientX-ox,dy=e.clientY-oy;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}
+  knob.style.transform='translate('+dx+'px,'+dy+'px)';let x=dx/R,y=-dy/R;if(Math.hypot(x,y)<0.15)x=y=0;inp.mx=x;inp.my=y;dirty=true});
+const endL=e=>{if(e.pointerId!==sid)return;sid=null;home();inp.mx=inp.my=0;dirty=true};
+$('zL').addEventListener('pointerup',endL);$('zL').addEventListener('pointercancel',endL);
+const J=$('jump');
+J.addEventListener('pointerdown',e=>{e.preventDefault();try{J.setPointerCapture(e.pointerId)}catch(x){}J.classList.add('on');inp.jc++;inp.jh=true;buzz(12);send(true)});
+for(const ev of ['pointerup','pointercancel'])J.addEventListener(ev,()=>{J.classList.remove('on');inp.jh=false;dirty=true});
 $('use').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('use').classList.add('on');inp.uc++;buzz(25);send(true)});
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('use').addEventListener(ev,()=>$('use').classList.remove('on'));
 
