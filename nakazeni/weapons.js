@@ -3,7 +3,8 @@ import * as THREE from './vendor/three.module.min.js';
 
 export const WEAPONS={
   noz:{name:'Nôž',col:'#c8ccd8'},pistol:{name:'Pištoľ',col:'#3a8ad8'},smg:{name:'Samopal',col:'#a04ad8'},rifle:{name:'Útočná puška',col:'#f0a020'},
-  shotgun:{name:'Brokovnica',col:'#b0603a'},sniper:{name:'Ostreľovačka',col:'#2aa8b8'},bazuka:{name:'Bazuka',col:'#5ab04a'},plasma:{name:'Plazmová puška',col:'#c060ff'}};
+  shotgun:{name:'Brokovnica',col:'#b0603a'},sniper:{name:'Ostreľovačka',col:'#2aa8b8'},bazuka:{name:'Bazuka',col:'#5ab04a'},plasma:{name:'Plazmová puška',col:'#c060ff'},
+  granat:{name:'Granátomet',col:'#7a9a3a'},pulse:{name:'Pulzné delo',col:'#3ac8ff'},laser:{name:'Laserové delo',col:'#ff2a6a'},grenade:{name:'Granáty',col:'#ff7a2a'}};
 const MS={};const m=(c,o={})=>MS[c+JSON.stringify(o)]||=new THREE.MeshStandardMaterial({color:c,roughness:0.38,metalness:0.25,...o});
 const GUN=()=>m('#2e3138',{metalness:0.65,roughness:0.32}),DARK=()=>m('#17181c',{metalness:0.5,roughness:0.45}),WOOD=()=>m('#8a4a22',{roughness:0.6,metalness:0});
 function bx(g,w,h,d,mt,x,y,z,r){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);o.position.set(x,y,z);if(r)o.rotation.set(...r);o.castShadow=true;g.add(o);return o}
@@ -19,7 +20,16 @@ export function weaponModel(kind){
   if(kind==='bazuka'){cy(g,0.3,0.3,2.4,A,0,0.3,0.2,20);cy(g,0.36,0.36,0.3,D,0,0.3,1.35,20);cy(g,0.38,0.3,0.4,D,0,0.3,-1.05,20);bx(g,0.18,0.5,0.28,D,0,-0.15,0.25);bx(g,0.12,0.25,0.45,D,0,0.68,0.3);const rk=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.5,14),m('#e8402a'));rk.rotation.x=Math.PI/2;rk.position.set(0,0.3,1.7);g.add(rk)}
   if(kind==='plasma'){bx(g,0.3,0.4,1.3,m('#e8e8f4',{metalness:0.4,roughness:0.25}),0,0.12,0.2);const core=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.9,14),new THREE.MeshBasicMaterial({color:new THREE.Color('#d080ff').multiplyScalar(2.2)}));core.rotation.x=Math.PI/2;core.position.set(0,0.36,0.25);g.add(core);
     for(const z of [-0.1,0.25,0.6])cy(g,0.16,0.16,0.08,A,0,0.36,z);cy(g,0.12,0.18,0.5,A,0,0.14,1.05);bx(g,0.2,0.5,0.24,D,0,-0.2,-0.1,[0.3,0,0]);bx(g,0.22,0.36,0.6,A,0,0.05,-0.65)}
-  g.userData.muzzle=kind==='bazuka'?1.9:kind==='sniper'?2.3:kind==='shotgun'?1.45:kind==='rifle'?1.8:kind==='smg'?1.5:kind==='plasma'?1.3:kind==='noz'?0:0.9;
+  if(kind==='granat'){cy(g,0.24,0.24,1.1,G,0,0.25,0.65,18);cy(g,0.28,0.28,0.12,A,0,0.25,1.2,18);cy(g,0.36,0.36,0.5,A,0,0.22,0.0,8);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;cy(g,0.08,0.08,0.52,D,Math.cos(a)*0.24,0.22+Math.sin(a)*0.24,0.0,8)}
+    bx(g,0.2,0.5,0.24,D,0,-0.2,-0.3,[0.3,0,0]);bx(g,0.22,0.36,0.7,WOOD(),0,0.08,-0.8);bx(g,0.18,0.4,0.2,D,0,-0.05,0.55,[0.1,0,0])}
+  if(kind==='pulse'){bx(g,0.36,0.44,1.2,m('#2a3a5a',{metalness:0.6,roughness:0.3}),0,0.15,0.1);const core=new THREE.MeshBasicMaterial({color:new THREE.Color('#5ae0ff').multiplyScalar(2.4)});
+    for(const z of [0.55,0.8,1.05,1.3]){const r=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.06,8,20),A);r.position.set(0,0.2,z);g.add(r)}const c=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.95,12),core);c.rotation.x=Math.PI/2;c.position.set(0,0.2,0.95);g.add(c);
+    bx(g,0.2,0.5,0.24,D,0,-0.2,-0.1,[0.3,0,0]);bx(g,0.24,0.38,0.6,A,0,0.08,-0.75)}
+  if(kind==='laser'){const W=m('#f4f4fa',{metalness:0.3,roughness:0.2});cy(g,0.22,0.3,1.7,W,0,0.22,0.45,20);cy(g,0.32,0.32,0.18,A,0,0.22,1.3,20);
+    const lens=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.05,20),new THREE.MeshBasicMaterial({color:new THREE.Color('#ff3a6a').multiplyScalar(2.5)}));lens.rotation.x=Math.PI/2;lens.position.set(0,0.22,1.4);g.add(lens);
+    for(const z of [-0.1,0.3,0.7])cy(g,0.33,0.33,0.06,A,0,0.22,z,20);bx(g,0.2,0.5,0.24,D,0,-0.2,-0.05,[0.3,0,0]);bx(g,0.12,0.28,0.5,D,0,0.6,0.3);bx(g,0.24,0.4,0.6,A,0,0.08,-0.75)}
+  if(kind==='grenade'){const b=new THREE.Mesh(new THREE.SphereGeometry(0.32,14,10),m('#3a6a2a',{roughness:0.5}));b.scale.y=1.2;b.position.y=0.2;g.add(b);cy(g,0.12,0.12,0.18,m('#c8c8d0',{metalness:0.7}),0,0.62,0,8,'y');bx(g,0.06,0.3,0.12,m('#c8c8d0',{metalness:0.7}),0.18,0.5,0)}
+  g.userData.muzzle=kind==='bazuka'?1.9:kind==='sniper'?2.3:kind==='shotgun'?1.45:kind==='rifle'?1.8:kind==='smg'?1.5:kind==='plasma'?1.3:kind==='noz'||kind==='grenade'?0:kind==='granat'?1.3:kind==='pulse'?1.45:kind==='laser'?1.45:0.9;
   return g;
 }
 // tajomná truhla (spawn náhodnej zbrane)

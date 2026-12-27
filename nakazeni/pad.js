@@ -56,6 +56,8 @@ function onSt(d){
   render();
 }
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+const WPN={noz:['🔪','Nôž',0],pistol:['🔫','Pištoľ',5],smg:['💨','Samopal',5],rifle:['🪖','Puška',5],shotgun:['💥','Brokovnica',3],sniper:['🎯','Ostreľovačka',5],bazuka:['🚀','Bazuka',1],plasma:['🔮','Plazma',5],granat:['💣','Granátomet',2],pulse:['⚡','Pulzné delo',1],laser:['🔦','Laser',1],grenade:['🧨','Granáty',1]};
+const hearts=n=>{const m=(st&&st.set&&st.set.lives)||3;return m>5?'♥ '+n+' / '+m:'♥'.repeat(Math.max(0,n))+'♡'.repeat(Math.max(0,m-n))};
 function render(){
   const ok=st&&performance.now()-stAt<4000;
   $('pst').textContent=ok?'Pripojené k obrazovke'+(code?' · '+code:''):'Hľadám obrazovku '+code+'…';
@@ -68,11 +70,11 @@ function render(){
   const gm=(st.set&&st.set.mode)||'nakaza';P.dataset.gm=gm;const shoot=gm==='ffa'||gm==='tim';
   $('teams').classList.toggle('on',gm==='tim');for(const b of $('teams').querySelectorAll('[data-t]'))b.classList.toggle('sel',+b.dataset.t===team);
   if(isLead)$('lMode').textContent={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý',tim:'Strieľačka – tímy'}[gm];
-  if(isLead){$('lMin').textContent=st.set.min+' min';$('lBots').textContent=st.set.bots;$('lDiff').textContent=st.set.diff==='hard'?'Náročná':'Stredná';$('lMap').textContent=(window.NAK_MAPS||{})[st.set.map]||st.set.map||''}
+  if(isLead){$('lMin').textContent=st.set.min+' min';$('lLiv').textContent=(st.set.lives||3)+' ♥';$('lBots').textContent=st.set.bots;$('lDiff').textContent=st.set.diff==='hard'?'Náročná':'Stredná';$('lMap').textContent=(window.NAK_MAPS||{})[st.set.map]||st.set.map||''}
   const r=$('role');
   if(st.ph==='menu'){r.textContent=isLead?'TY SPÚŠŤAŠ HRU':'ČAKÁ SA NA ŠTART';r.className=''}
   else if(st.ph==='end'){r.textContent=st.wn||(st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ');r.className=''}
-  else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+'♥'.repeat(me.lv)+'♡'.repeat(Math.max(0,3-me.lv)):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+'♥'.repeat(me.lv)+'♡'.repeat(Math.max(0,3-me.lv))+(me.dd?' · K.O.':'');r.className=me.out||me.dd?'inf':''}
+  else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+hearts(me.lv):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+hearts(me.lv)+(me.dd?' · K.O.':'');r.className=me.out||me.dd?'inf':''}
   else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!':st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
   $('lstart').classList.toggle('on',isLead);
   P.classList.toggle('inf',!!(me&&me.inf));
@@ -80,9 +82,11 @@ function render(){
   $('fx').textContent=fx.join(' · ');
   const tl=st.ph==='count'?st.cd:st.tl;$('pTime').textContent=st.ph==='play'||st.ph==='count'?String(Math.floor(tl/60)).padStart(2,'0')+':'+String(tl%60).padStart(2,'0'):'';
   if(gm!=='nakaza'){$('fx').textContent=shoot&&me?'❤ '+me.hp+'  🛡 '+me.ar:'';$('pTime').textContent='';P.classList.remove('inf');P.classList.toggle('out',!!(me&&me.out));
-    if(shoot&&me){const W={noz:'Nôž',pistol:'Pištoľ',smg:'Samopal',rifle:'Útočná puška',shotgun:'Brokovnica',sniper:'Ostreľovačka',bazuka:'Bazuka',plasma:'Plazmová puška'};
-      $('useT').textContent=me.w==='noz'||(me.mg+me.rs<=0&&me.w)?'🔪 ÚDER':'🔫 STRIEĽAJ';$('hitI').textContent='🔄';$('hitL').textContent='PREBIŤ';
-      $('itn').textContent=!me.w?'':me.w==='noz'?'NÔŽ':me.rl?'PREBÍJAM…':me.mg+me.rs<=0?(W[me.w]||'').toUpperCase()+' · PRÁZDNA':(W[me.w]||'').toUpperCase()+'  '+me.mg+' / '+me.rs}
+    if(shoot&&me){const w=me.w,W=WPN[w];
+      $('useT').textContent=!w?'👊 ÚDER':w==='noz'?'🔪 ÚDER':w==='grenade'?'🧨 HOĎ':W[0]+' STRIEĽAJ';
+      $('ammoW').textContent=!w?'BEZ ZBRANE':(W[0]+' '+W[1]).toUpperCase();
+      $('ammoN').textContent=!w?'nájdi zbraň':w==='noz'?'∞':w==='laser'?String(me.mg.toFixed(1)).replace('.',',')+' s':String(me.mg);
+      $('ammoN').style.fontSize=!w?'16px':'';$('ammo').classList.toggle('low',!!w&&w!=='noz'&&me.mg<=(w==='laser'?1.5:W[2]))}
     $('pushb').classList.toggle('cd',!!(me&&me.pd>0));return}
   $('hitI').textContent='👊';$('hitL').textContent='ÚDER';P.classList.remove('out');
   // tlačidlo schopnosti: predmet, inak výpad (nakazený) / blesk (zdravý, prázdne)

@@ -21,7 +21,7 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 const SPEED=8.66, INF_BONUS=1.02, GRAV=26, JUMP=13.2, R=0.6, H=3.3;
 const COUNTDOWN=20, SPRINT_T=4, SHIELD_T=5, DJ_T=10, SLOW_TIME=3, FREEZE_TIME=2, ZONE_T=10, ZONE_R=3.4, HIT_R=2.5, HIT_CD=0.55, PUSH_R=2.6, PUSH_CD=1.1, TRAP_TIME=2.5, BLAST_R=3.6, LUNGE_CD=4, PULSE_R=3.8, PULL_R=15, SMOKE_T=6, SMOKE_R=4.5;
 const MODES=['nakaza','lava','ffa','tim'],MODE_N={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý proti každému',tim:'Strieľačka – tímy'};
-const SET={mode:MODES.includes(store.get('nak-mode'))?store.get('nak-mode'):'nakaza',min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid',map:store.get('nak-map')||'lab'};
+const SET={mode:MODES.includes(store.get('nak-mode'))?store.get('nak-mode'):'nakaza',min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid',map:store.get('nak-map')||'lab',lives:Math.max(1,Math.min(10,Number(store.get('nak-lives'))||3))};
 
 // ---------------- scéna ----------------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -144,13 +144,14 @@ function makeChar(p){
         T.s0=S*0.85*r;T.s1=-S*0.85*r;T.e0=-0.35-0.8*r;T.e1=-0.35-0.8*r;T.sz=0.12;
         T.lean=0.08+0.2*r+Math.max(-0.15,Math.min(0.2,accF*0.012));T.bob=Math.abs(C)*0.07*r+(r<0.05?Math.sin(t*2.2)*0.008:0);T.tilt=Math.max(-0.25,Math.min(0.25,-yawRate*0.03*r))}
       if(p.inf&&!p.climb){T.s0=-1.45+S*0.15*r;T.s1=-1.45-S*0.15*r;T.e0=-0.1;T.e1=-0.1;T.sz=0.05}
-      if(p.hitA>0&&p.pushA>0){const k2=p.hitA/0.3;T.s0=T.s1=-1.6+(1-k2)*0.2-k2*0.6;T.e0=T.e1=-0.1-k2*0.9;T.lean+=0.3*(1-k2)}
+      if(p.pushA>0){const g=1-p.pushA/PUSH_A;// sotenie: ruky k hrudi (nápriahnutie) → prudko natiahnuť obe dlane dopredu → pomaly späť
+        if(g<0.18){T.s0=T.s1=-0.7;T.e0=T.e1=-2.0;T.sz=0.32;T.lean-=0.12}else if(g<0.75){T.s0=T.s1=-1.62;T.e0=T.e1=-0.02;T.sz=-0.08;T.lean+=0.42;T.h0=-0.5;T.k0=0.5}else{const r2=(g-0.75)/0.25;T.s0=T.s1=-1.62+r2*0.9;T.e0=T.e1=-0.02-r2*0.5;T.sz=0.1;T.lean+=0.42*(1-r2)}}
       else if(p.hitA>0){const k2=p.hitA/0.3;T.s1=-3.0+(1-k2)*2.6;T.e1=-0.2;T.lean+=0.25*(1-k2);T.sz=0.05}
-      const gun=wk&&wk!=='noz'&&!p.climb&&!p.dead;
+      const gun=wk&&wk!=='noz'&&!p.climb&&!p.dead&&!(p.pushA>0);
       if(gun&&!(p.hitA>0)){T.s1=-1.5-(p.fireA>0?0.25:0);T.e1=-0.05;T.s0=-1.3;T.e0=-0.35}
       if(p.ko>0&&!p.dead){T.lean=-0.5;T.s0=T.s1=-2.4;T.sz=1}
       if(p.dead){T.lean=0;T.s0=T.s1=-0.4;T.sz=1.2;T.h0=T.h1=0.5;T.k0=T.k1=0.2}
-      const k=frozen?0:Math.min(1,dt*16),L2=(o,ax,v)=>{o.rotation[ax]+=(v-o.rotation[ax])*k};
+      const k=frozen?0:Math.min(1,dt*(p.pushA>0?30:16)),L2=(o,ax,v)=>{o.rotation[ax]+=(v-o.rotation[ax])*k};
       L2(hip[0],'x',T.h0);L2(hip[1],'x',T.h1);L2(knee[0],'x',T.k0);L2(knee[1],'x',T.k1);
       L2(sh[0],'x',T.s0);L2(sh[1],'x',T.s1);L2(elb[0],'x',T.e0);L2(elb[1],'x',T.e1);L2(sh[0],'z',-T.sz);L2(sh[1],'z',T.sz);
       if(gun&&!(p.hitA>0)){sh[0].rotation.z+=(0.75-sh[0].rotation.z)*k;sh[1].rotation.z+=(0-sh[1].rotation.z)*k}
@@ -177,7 +178,7 @@ function makeChar(p){
 const players=new Map(); // id -> hráč
 function newPlayer(id,kind,name,c,ch){
   const p={id,kind,name,c,ch,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,onGround:true,climb:false,anim:0,
-    inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,pcd:0,item:null,hp:100,ar:0,lives:3,w:null,mag:0,res:0,rl:0,fcd:0,fbuf:0,flashT:0,fireA:0,hurt:0,inv:0,burnT:0,zapT:0,dead:false,deadT:0,out:false,team:null,in:{wx:0,wz:0,mx:0,my:0,jh:false,fh:false,jc:0,uc:0,hc:0,pc:0},jcSeen:0,ucSeen:0,hcSeen:0,pcSeen:0,jumpBuf:0,
+    inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,pcd:0,item:null,hp:100,ar:0,lives:SET.lives,w:null,mag:0,res:0,rl:0,fcd:0,fbuf:0,flashT:0,fireA:0,hurt:0,inv:0,burnT:0,zapT:0,dead:false,deadT:0,out:false,team:null,in:{wx:0,wz:0,mx:0,my:0,jh:false,fh:false,jc:0,uc:0,hc:0,pc:0},jcSeen:0,ucSeen:0,hcSeen:0,pcSeen:0,jumpBuf:0,
     bot:null,score:0,seen:performance.now(),ready:false};
   players.set(id,p);return p;
 }
@@ -263,7 +264,7 @@ function tick(p,dt){
     else if(h.type==='hammer'){if(p.y<2.2&&p.ko<=0){const ca=Math.cos(h.ang),sa=Math.sin(h.ang),rx=p.x-h.x,rz=p.z-h.z,along=rx*ca+rz*sa,perp=-rx*sa+rz*ca;
       if(Math.abs(along)<h.len&&Math.abs(along)>0.9&&Math.abs(perp)<0.95){const sg=Math.sign(along)*Math.sign(h.spin);p.vx=-sa*sg*16+ca*Math.sign(along)*4;p.vz=ca*sg*16+sa*Math.sign(along)*4;p.vy=8;p.onGround=false;p.ko=0.6;evt(p,'hit')}}}
   }
-  for(const k of ['slow','frz','dj','spd','shd','ko','dash','lcd','trap','tox','hcd','hitA','pcd','fcd','fbuf','flashT','fireA','hurt','inv','burnT','zapT'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);
+  for(const k of ['slow','frz','dj','spd','shd','ko','dash','lcd','trap','tox','hcd','hitA','pushA','pcd','fcd','fbuf','flashT','fireA','hurt','inv','burnT','zapT'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);
 }
 
 // ---------------- predmety, pasce, strely ----------------
@@ -361,9 +362,10 @@ function zoneAt(type,x,y,z,owner){
   feed(fire?'Hnilý oheň horí 10 sekúnd!':'Ľadová plocha spomaľuje nakazených',col);
 }
 // sotenie: ktokoľvek strčí najbližšieho hráča pred sebou o kúsok (len na zlosť, nikoho nenakazí)
+const PUSH_A=0.5;
 function push(p){
   if(p.pcd>0||p.frz>0||p.trap>0||p.lad)return false;
-  p.pcd=PUSH_CD;p.hitA=0.3;p.pushA=0.3;evt(p,'swing');
+  p.pcd=PUSH_CD;p.hitA=0;p.pushA=PUSH_A;evt(p,'swing');
   let best=null,bd=1e9;
   for(const q of players.values()){if(q===p)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>PUSH_R||Math.abs(q.y-p.y)>2.2)continue;
     const front=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(d||1);if(d>1.3&&front<0.2)continue;if(d<bd){bd=d;best=q}}
@@ -405,21 +407,28 @@ function rayPlayer(q,ox,oy,oz,dx,dy,dz){const r=0.85;let t0=0,t1=1e9;const o=[ox
 function los(p,q){const ox=p.x,oy=p.y+2,oz=p.z,dx=q.x-ox,dy=q.y+1.6-oy,dz=q.z-oz,d=Math.hypot(dx,dy,dz)||1;return rayWorld(ox,oy,oz,dx/d,dy/d,dz/d,d)>=d-0.4}
 
 // ---------- strieľačka ----------
-const WD={noz:{melee:34,rate:0.42},pistol:{dmg:13,rate:0.3,mag:12,res:36,spr:0.03,rng:45},smg:{dmg:6,rate:0.09,auto:1,mag:30,res:90,spr:0.09,rng:32},
-  rifle:{dmg:9,rate:0.12,auto:1,mag:30,res:90,spr:0.045,rng:48},shotgun:{dmg:8,pel:8,rate:0.9,mag:6,res:18,spr:0.17,rng:20,rl:1.8},sniper:{dmg:70,rate:1.4,mag:5,res:10,spr:0,rng:95,rl:2},
-  bazuka:{dmg:80,rate:1.5,mag:1,res:4,proj:'rocket',splash:4.5,rng:60,rl:1.9},plasma:{dmg:17,rate:0.22,auto:1,mag:20,res:40,proj:'plasma',spr:0.03,rng:50}};
-const CHEST_W=[['pistol',2],['smg',3],['rifle',2.6],['shotgun',2.4],['sniper',1.4],['bazuka',1.1],['plasma',1.5],['noz',0.6]];
-const BUTT=14;const chests=[],pickups=[],projs=[];
-function giveW(p,w,first){const W=WD[w];if(p.w===w&&W.mag){p.res=Math.min(W.res*2,p.res+W.res);p.mag=W.mag}else{p.w=w;p.mag=W.mag||0;p.res=first?Math.round((W.res||0)/3):(W.res||0)}p.rl=0}
-function startReload(p){const W=WD[p.w];if(!W||!W.mag||p.rl>0||p.mag>=W.mag||p.res<=0)return;p.rl=W.rl||1.4;evt(p,'reload')}
+// žiadne prebíjanie: p.mag = zostávajúce náboje (pri laseri sekundy lúča); keď dôjdu, zbraň zmizne a hráč bojuje päsťami
+const WD={noz:{melee:34,rate:0.42},pistol:{dmg:13,rate:0.3,ammo:30,spr:0.03,rng:45},smg:{dmg:6,rate:0.09,auto:1,ammo:30,spr:0.09,rng:32},
+  rifle:{dmg:9,rate:0.12,auto:1,ammo:30,spr:0.045,rng:48},shotgun:{dmg:8,pel:8,rate:0.9,ammo:13,spr:0.17,rng:20},sniper:{dmg:70,rate:1.4,ammo:30,spr:0,rng:95},
+  bazuka:{dmg:80,rate:1.5,ammo:5,proj:'rocket',splash:4.5,rng:60},plasma:{dmg:17,rate:0.22,auto:1,ammo:30,proj:'plasma',spr:0.03,rng:50},
+  granat:{dmg:62,rate:0.75,ammo:7,proj:'gren',splash:4.2,rng:40},pulse:{dmg:70,rate:0.9,ammo:5,proj:'pulse',splash:3.4,rng:60},
+  laser:{dps:75,ammo:5,beam:1,auto:1,rng:70},grenade:{dmg:75,rate:0.8,ammo:3,proj:'hgren',splash:5,rng:30}};
+const W_EMO={noz:'🔪',pistol:'🔫',smg:'💨',rifle:'🪖',shotgun:'💥',sniper:'🎯',bazuka:'🚀',plasma:'🔮',granat:'💣',pulse:'⚡',laser:'🔦',grenade:'🧨'};
+const W_TIER={noz:0,pistol:1,grenade:1.5,smg:2,rifle:2,shotgun:2,sniper:2,plasma:2,granat:3,bazuka:3,pulse:4,laser:4};
+const GROUND_W=[['pistol',2.4],['smg',2.4],['rifle',2.2],['shotgun',2],['sniper',1.2],['noz',0.8],['bazuka',0.9],['granat',1.1],['grenade',1.6],['pulse',0.6],['laser',0.5]];
+const FIST=10,AIM_CONE=0.6,BOT_CONE=1.6,AIM_ERR=0.035;const chests=[],pickups=[],projs=[],beams=new Map();
+const ammoTxt=(w,n)=>!w?'':WD[w].melee?'∞':WD[w].beam?n.toFixed(1).replace('.',',')+' s':String(Math.ceil(n));
+function giveW(p,w){const W=WD[w];if(p.w===w&&W.ammo)p.mag=Math.min(W.ammo*2,p.mag+W.ammo);else{p.w=w;p.mag=W.ammo||0}p.res=0;p.rl=0}
+function canTakeW(p,w){if(!p.w||p.w===w)return true;const W=WD[p.w];if(!W.melee&&p.mag<=0)return true;return W_TIER[w]>W_TIER[p.w]}
+function emptyW(p){if(p.w&&!WD[p.w].melee&&p.mag<=0){feed(p.name+': '+WEAPONS[p.w].name+' – došli náboje','#8a8aa0');p.w=null;p.mag=0}}
 function aimTarget(p,rng,cone){let best=null,bs=1e9;for(const q of players.values()){if(!foeOf(p,q))continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>rng)continue;
-  let a=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-p.yaw),Math.cos(Math.atan2(dx,dz)-p.yaw)));if(d>4&&a>cone)continue;if(!los(p,q))continue;const sc=d+a*7;if(sc<bs){bs=sc;best=q}}return best}
+  let a=Math.abs(Math.atan2(Math.sin(Math.atan2(dx,dz)-p.yaw),Math.cos(Math.atan2(dx,dz)-p.yaw)));if(d>3&&a>cone)continue;if(!los(p,q))continue;const sc=d+a*7;if(sc<bs){bs=sc;best=q}}return best}
 function tracerFx(ax,ay,az,bx,by,bz,col,r=0.06){const dx=bx-ax,dy=by-ay,dz=bz-az,l=Math.hypot(dx,dy,dz);if(l<0.1)return;const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.4,l,5),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(2.4),transparent:true,opacity:0.9,depthWrite:false,blending:THREE.AdditiveBlending}));
   m.position.set(ax+dx/2,ay+dy/2,az+dz/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,dy/l,dz/l));scene.add(m);fxs.push({m,t:0,life:0.12,kind:'line'})}
 function sparkFx(x,y,z,col,n=6){const mt=new THREE.SpriteMaterial({map:dotTex(),color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});for(let i=0;i<n;i++){const s=new THREE.Sprite(mt.clone());s.position.set(x,y,z);s.scale.setScalar(0.5);scene.add(s);const a=Math.random()*7;fxs.push({m:s,t:0,life:0.3,kind:'dust',vx:Math.cos(a)*6,vz:Math.sin(a)*6,k:0.3})}}
-function dmgP(q,amt,dx,dz,a,kn){
+function dmgP(q,amt,dx,dz,a,kn,quiet){
   if(q.out||q.dead||q.inv>0||phase!=='play')return;if(a&&a!==q&&SET.mode==='tim'&&a.team===q.team)return;
-  let r=amt;if(q.ar>0){const u=Math.min(q.ar,r);q.ar-=u;r-=u}q.hp-=r;q.hurt=0.35;evt(q,'hit');
+  let r=amt;if(q.ar>0){const u=Math.min(q.ar,r);q.ar-=u;r-=u}q.hp-=r;q.hurt=0.35;if(!quiet)evt(q,'hit');
   const k=kn??Math.min(13,2.5+amt*0.2),d=Math.hypot(dx,dz)||1;q.vx+=dx/d*k;q.vz+=dz/d*k;if(k>5){q.vy=Math.max(q.vy,3+k*0.35);q.onGround=false;q.lad=null}q.ko=Math.max(q.ko,Math.min(0.3,amt*0.005));
   if(q.hp<=0){q.hp=0;q.lives--;q.dead=true;q.deadT=2.8;q.vy=Math.max(q.vy,7);q.onGround=false;q.lad=null;q.rl=0;evt(q,'die');
     if(a&&a!==q)a.score++;feed((a&&a!==q?a.name+' zostrelil hráča '+q.name:q.name+' padol')+(q.lives<=0?' – vypadol!':''),q.lives<=0?'#ff4a4a':'#ffc21a')}
@@ -427,40 +436,85 @@ function dmgP(q,amt,dx,dz,a,kn){
 function melee(p,dmg){p.fcd=0.42;p.hitA=0.3;p.pushA=0;evt(p,'swing');let best=null,bd=1e9;
   for(const q of players.values()){if(!foeOf(p,q))continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>2.9||Math.abs(q.y-p.y)>2.2)continue;const f=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(d||1);if(d>1.3&&f<0.2)continue;if(d<bd){bd=d;best=q}}
   if(best){dmgP(best,dmg,best.x-p.x,best.z-p.z,p,8);sparkFx(best.x,best.y+1.8,best.z,'#ffffff',5)}}
-function fire(p){
-  const W=WD[p.w];if(!W||p.fcd>0||p.rl>0||p.dead||p.frz>0)return;
-  if(W.melee)return melee(p,W.melee);
-  if(p.mag<=0){if(p.res>0){startReload(p);return}return melee(p,BUTT)}
-  p.mag--;p.fcd=W.rate;p.flashT=0.07;p.fireA=0.1;evt(p,'shot');
-  const bot=p.bot,tg=aimTarget(p,W.rng,bot?3.2:1.2);if(tg)p.yaw=Math.atan2(tg.x-p.x,tg.z-p.z);
+// smer streľby: autoaim má polovičný uhol a nie je presný (malá náhodná chyba)
+function aimDir(p,W){const bot=p.bot,tg=aimTarget(p,W.rng,bot?BOT_CONE:AIM_CONE);if(tg)p.yaw=Math.atan2(tg.x-p.x,tg.z-p.z);
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),ox=p.x+fx*1.4,oy=p.y+1.95,oz=p.z+fz*1.4;
-  let bdx=fx,bdy=0,bdz=fz;if(tg){const dx=tg.x-ox,dy=tg.y+1.5-oy,dz=tg.z-oz,d=Math.hypot(dx,dy,dz);bdx=dx/d;bdy=dy/d;bdz=dz/d}
-  const spr=(W.spr||0)+(bot&&bot.diff==='mid'?0.09:bot?0.04:0);
-  if(W.proj){const sp=W.proj==='rocket'?30:40;const g=W.proj==='rocket'?rocketModel():plasmaModel();g.position.set(ox,oy,oz);scene.add(g);
-    projs.push({type:W.proj,owner:p,x:ox,y:oy,z:oz,vx:bdx*sp,vy:bdy*sp,vz:bdz*sp,g,t:0,dmg:W.dmg,splash:W.splash||0});g.lookAt(ox+bdx,oy+bdy,oz+bdz);
-    if(W.proj==='rocket'){p.vx-=fx*5;p.vz-=fz*5}}
-  else for(let i=0;i<(W.pel||1);i++){
+  let dx=fx,dy=0,dz=fz;if(tg){const ax=tg.x-ox,ay=tg.y+1.5-oy,az=tg.z-oz,d=Math.hypot(ax,ay,az);dx=ax/d;dy=ay/d;dz=az/d}
+  const e=tg?(bot?(bot.diff==='mid'?0.13:0.06):AIM_ERR):0;dx+=(Math.random()-0.5)*2*e;dy+=(Math.random()-0.5)*e;dz+=(Math.random()-0.5)*2*e;const l=Math.hypot(dx,dy,dz);
+  return {tg,ox,oy,oz,dx:dx/l,dy:dy/l,dz:dz/l,fx,fz}}
+function fire(p){
+  if(p.fcd>0||p.dead||p.frz>0)return;const W=WD[p.w];
+  if(!W)return melee(p,FIST);if(W.melee)return melee(p,W.melee);if(W.beam)return;
+  if(p.mag<=0){emptyW(p);return melee(p,FIST)}
+  p.mag--;p.fcd=W.rate;p.flashT=0.07;p.fireA=0.1;evt(p,'shot');
+  const A=aimDir(p,W),{ox,oy,oz,fx,fz}=A;let bdx=A.dx,bdy=A.dy,bdz=A.dz;
+  if(W.proj){
+    if(W.proj==='gren'||W.proj==='hgren'){// oblúk: granát dopadne zhruba na cieľ
+      const d=A.tg?Math.min(W.rng,Math.hypot(A.tg.x-ox,A.tg.z-oz)):(W.proj==='hgren'?13:20),sp=W.proj==='hgren'?15:21,hz=Math.hypot(bdx,bdz)||1,tt=Math.max(0.35,d/sp);
+      const vy=Math.min(16,(A.tg?A.tg.y+0.5-oy:-oy)/tt+0.5*GREN_G*tt);bdx=bdx/hz*sp;bdz=bdz/hz*sp;
+      const g=W.proj==='hgren'?grenadeModel():grenShellModel();g.position.set(ox,oy,oz);scene.add(g);
+      const s={type:W.proj,owner:p,x:ox,y:oy,z:oz,vx:bdx,vy,vz:bdz,g,t:0,dmg:W.dmg,splash:W.splash,fuse:W.proj==='hgren'?5:0};projs.push(s);
+      if(W.proj==='hgren'){s.tag=fuseTag();scene.add(s.tag);feed(p.name+' hodil granát!','#ff7a2a')}}
+    else{const sp=W.proj==='rocket'?30:W.proj==='pulse'?38:40;const g=W.proj==='rocket'?rocketModel():W.proj==='pulse'?pulseModel():plasmaModel();g.position.set(ox,oy,oz);scene.add(g);
+      projs.push({type:W.proj,owner:p,x:ox,y:oy,z:oz,vx:bdx*sp,vy:bdy*sp,vz:bdz*sp,g,t:0,dmg:W.dmg,splash:W.splash||0});g.lookAt(ox+bdx,oy+bdy,oz+bdz);
+      if(W.proj==='rocket'||W.proj==='pulse'){p.vx-=fx*5;p.vz-=fz*5}}}
+  else{const spr=(W.spr||0)*1.5;for(let i=0;i<(W.pel||1);i++){
     let dx=bdx+(Math.random()-0.5)*2*spr,dy=bdy+(Math.random()-0.5)*spr,dz=bdz+(Math.random()-0.5)*2*spr;const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
     let tw=rayWorld(ox,oy,oz,dx,dy,dz,W.rng),hitQ=null;
     for(const q of players.values()){if(!foeOf(p,q))continue;const t=rayPlayer(q,ox,oy,oz,dx,dy,dz);if(t<tw){tw=t;hitQ=q}}
     tracerFx(ox,oy,oz,ox+dx*tw,oy+dy*tw,oz+dz*tw,p.w==='sniper'?'#9ae8ff':'#ffe070',p.w==='sniper'?0.09:0.05);
-    if(hitQ){const fall=W.pel?Math.max(0.4,1-tw/W.rng):1;dmgP(hitQ,W.dmg*fall,dx,dz,p);sparkFx(ox+dx*tw,oy+dy*tw,oz+dz*tw,'#ff6a4a',4)}else if(tw<W.rng-0.1)sparkFx(ox+dx*tw,oy+dy*tw,oz+dz*tw,'#ffe8a0',3)}
-  if(p.mag<=0&&p.res>0)p.rlWait=0.25;
+    if(hitQ){const fall=W.pel?Math.max(0.4,1-tw/W.rng):1;dmgP(hitQ,W.dmg*fall,dx,dz,p);sparkFx(ox+dx*tw,oy+dy*tw,oz+dz*tw,'#ff6a4a',4)}else if(tw<W.rng-0.1)sparkFx(ox+dx*tw,oy+dy*tw,oz+dz*tw,'#ffe8a0',3)}}
+  if(p.mag<=0)emptyW(p);
 }
-let _rk=null,_pl=null;
+// laserové delo: kým držíš STRIEĽAJ, páli súvislý lúč (spolu 5 s)
+const _bm={};function beamMesh(){const g=new THREE.Group();_bm.c||=new THREE.MeshBasicMaterial({color:new THREE.Color('#ffd0e0').multiplyScalar(2.2),transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending});
+  _bm.o||=new THREE.MeshBasicMaterial({color:new THREE.Color('#ff2a6a').multiplyScalar(2),transparent:true,opacity:0.45,depthWrite:false,blending:THREE.AdditiveBlending});
+  const core=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,1,8),_bm.c),glow=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,1,10),_bm.o);g.add(core,glow);scene.add(g);return g}
+function laserTick(p,dt,on){let b=beams.get(p);
+  if(!on){if(b)b.g.visible=false;return}
+  if(!b){b={g:beamMesh(),acc:0};beams.set(p,b)}
+  const A=aimDir(p,WD.laser);let tw=rayWorld(A.ox,A.oy,A.oz,A.dx,A.dy,A.dz,WD.laser.rng),hq=null;
+  for(const q of players.values()){if(!foeOf(p,q))continue;const t=rayPlayer(q,A.ox,A.oy,A.oz,A.dx,A.dy,A.dz);if(t<tw){tw=t;hq=q}}
+  b.g.visible=true;b.g.position.set(A.ox+A.dx*tw/2,A.oy+A.dy*tw/2,A.oz+A.dz*tw/2);b.g.scale.set(1,tw,1);b.g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(A.dx,A.dy,A.dz));
+  b.g.children[1].scale.x=b.g.children[1].scale.z=0.85+Math.random()*0.3;p.flashT=0.05;p.fireA=0.05;
+  b.acc+=dt;if(b.acc>=0.1){if(hq)dmgP(hq,WD.laser.dps*b.acc,A.dx,A.dz,p,1.5,Math.random()<0.7);b.acc=0;sparkFx(A.ox+A.dx*tw,A.oy+A.dy*tw,A.oz+A.dz*tw,'#ff4a8a',3)}
+  p.mag=Math.max(0,p.mag-dt);if(p.mag<=0){b.g.visible=false;emptyW(p)}}
+let _rk=null,_pl=null,_pu=null,_gr=null;const GREN_G=22;
 function rocketModel(){const g=new THREE.Group();_rk||=[new THREE.MeshStandardMaterial({color:'#e8e8f0',metalness:0.4,roughness:0.3}),new THREE.MeshStandardMaterial({color:'#e8402a',roughness:0.4})];
   const b=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.9,10),_rk[0]);b.rotation.x=Math.PI/2;g.add(b);const n=new THREE.Mesh(new THREE.ConeGeometry(0.18,0.45,10),_rk[1]);n.rotation.x=Math.PI/2;n.position.z=0.65;g.add(n);
   const f=muzzleFlash();f.rotation.y=Math.PI;f.position.z=-0.55;g.add(f);return g}
 function plasmaModel(){_pl||=new THREE.MeshBasicMaterial({color:new THREE.Color('#d080ff').multiplyScalar(2.6)});const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(0.32,12,10),_pl));
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex(),color:'#c060ff',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(2,2,1);g.add(s);return g}
-function boom(x,y,z,owner,dmg,r){
-  const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:new THREE.Color('#ffa030').multiplyScalar(2),transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,y,z);scene.add(m);blasts.push({m,t:0,r});
-  sparkFx(x,y,z,'#ffb040',12);dust(x,y,z,1);
+function pulseModel(){_pu||=new THREE.MeshBasicMaterial({color:new THREE.Color('#7ae8ff').multiplyScalar(2.6)});const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(0.55,14,12),_pu));
+  for(const r of [0.9,1.25]){const t=new THREE.Mesh(new THREE.TorusGeometry(r,0.07,6,24),_pu);g.add(t)}
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex(),color:'#3ac8ff',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.scale.set(3.6,3.6,1);g.add(s);return g}
+function grenShellModel(){_gr||=new THREE.MeshStandardMaterial({color:'#5a7a2a',roughness:0.4,metalness:0.3});const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CapsuleGeometry(0.18,0.3,4,10),_gr);b.rotation.x=Math.PI/2;g.add(b);
+  const r=new THREE.Mesh(new THREE.TorusGeometry(0.19,0.04,6,14),new THREE.MeshBasicMaterial({color:new THREE.Color('#ffd23a').multiplyScalar(1.6)}));g.add(r);return g}
+function grenadeModel(){const g=weaponModel('grenade');g.scale.setScalar(0.8);return g}
+function fuseTag(){const c=document.createElement('canvas');c.width=c.height=64;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,fog:false,toneMapped:false,transparent:true}));s.scale.set(1.3,1.3,1);s.userData.c=c;s.userData.n=-1;s.renderOrder=20;return s}
+function drawFuse(s,n){if(s.userData.n===n)return;s.userData.n=n;const c=s.userData.c,x=c.getContext('2d');x.clearRect(0,0,64,64);x.fillStyle='#1a1030';x.strokeStyle='#ff7a2a';x.lineWidth=6;x.beginPath();x.arc(32,32,27,0,7);x.fill();x.stroke();
+  x.fillStyle='#fff';x.font='900 34px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(String(n),32,34);s.material.map.needsUpdate=true}
+function boom(x,y,z,owner,dmg,r,col='#ffa030'){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(2),transparent:true,opacity:0.8,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(x,y,z);scene.add(m);blasts.push({m,t:0,r});
+  sparkFx(x,y,z,col,12);dust(x,y,z,1);
   for(const q of players.values()){if(q.out||q.dead)continue;const dx=q.x-x,dz=q.z-z,d=Math.hypot(dx,q.y+1.4-y,dz);if(d>r)continue;const k=1-d/r;
-    if(q===owner){q.vx+=dx/(d||1)*14*k;q.vz+=dz/(d||1)*14*k;q.vy=Math.max(q.vy,13*k);q.onGround=false;continue}
+    if(q===owner){q.vx+=dx/(d||1)*14*k;q.vz+=dz/(d||1)*14*k;q.vy=Math.max(q.vy,13*k);q.onGround=false;if(q.inv<=0&&dmg>60)dmgP(q,dmg*0.25*k,dx||0.01,dz,null,0);continue}
     if(los({x,y:y-2+0.3,z},q)||d<1.8)dmgP(q,dmg*(0.35+0.65*k),dx||0.01,dz,owner,6+14*k)}
 }
-function spawnChest(){const n=spawnSpot(n=>n.tag!=='riser'&&!chests.some(c=>Math.hypot(c.x-n.x,c.z-n.z)<10));if(!n)return;const g=mysteryChest();g.scale.setScalar(0.75);g.position.set(n.x,n.y,n.z);g.rotation.y=Math.random()*6;scene.add(g);chests.push({x:n.x,y:n.y,z:n.z,g,t:0})}
+// zbrane ležia na zemi: model v bubline a nad ním emoji, názov a počet nábojov – hráč vidí, čo berie
+const _wb={};function wBadge(w){if(_wb[w])return _wb[w];const c=document.createElement('canvas');c.width=256;c.height=112;const x=c.getContext('2d'),col=WEAPONS[w].col;
+  x.fillStyle='#1a1030';x.strokeStyle=col;x.lineWidth=10;x.beginPath();x.roundRect(6,6,244,100,26);x.fill();x.stroke();
+  x.font='48px system-ui';x.textBaseline='middle';x.fillText(W_EMO[w],18,58);x.fillStyle='#fff';x.font='800 30px system-ui';x.fillText(WEAPONS[w].name.replace('Útočná puška','Puška').replace('Laserové delo','Laser').replace('Plazmová puška','Plazma'),80,40);
+  x.fillStyle='#ffd23a';x.font='900 30px system-ui';x.fillText(w==='noz'?'∞':w==='laser'?'5 s lúč':w==='grenade'?'3 · 5 s':String(WD[w].ammo),80,80);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return _wb[w]=t}
+function pickW(){let r=Math.random()*GROUND_W.reduce((a,c)=>a+c[1],0);for(const [k,v] of GROUND_W){r-=v;if(r<=0)return k}return 'pistol'}
+function spawnChest(w){const n=spawnSpot(n=>n.tag!=='riser'&&!chests.some(c=>Math.hypot(c.x-n.x,c.z-n.z)<8));if(!n)return;w||=pickW();const col=WEAPONS[w].col;
+  const g=new THREE.Group();g.position.set(n.x,n.y,n.z);scene.add(g);
+  const hold=new THREE.Group();hold.position.y=1.25;g.add(hold);const wm=weaponModel(w);wm.scale.setScalar(w==='bazuka'?0.75:w==='grenade'?1.4:1);wm.rotation.y=Math.PI/2;hold.add(wm);
+  const bub=new THREE.Mesh(new THREE.SphereGeometry(1.15,20,14),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.16,depthWrite:false}));hold.add(bub);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.95,1.2,32),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.8,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.06;g.add(ring);
+  const bd=new THREE.Sprite(new THREE.SpriteMaterial({map:wBadge(w),depthWrite:false,fog:false,toneMapped:false,transparent:true}));bd.scale.set(2.7,1.18,1);bd.position.y=3.15;g.add(bd);
+  chests.push({x:n.x,y:n.y,z:n.z,g,hold,ring,w,t:0})}
 function spawnPickup(){const n=spawnSpot(n=>!pickups.some(c=>Math.hypot(c.x-n.x,c.z-n.z)<8));if(!n)return;const type=Math.random()<0.5?'ar':'hp';const g=new THREE.Group();g.position.set(n.x,n.y+1.3,n.z);scene.add(g);
   if(type==='ar'){const h=hexShield();h.scale.setScalar(0.7);g.add(h)}else{const mt=new THREE.MeshStandardMaterial({color:'#ff3a5a',emissive:'#ff2a4a',emissiveIntensity:0.6,roughness:0.3});const a=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.35,0.35),mt),b=new THREE.Mesh(new THREE.BoxGeometry(0.35,1.1,0.35),mt);g.add(a,b);const w=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,0.3),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.4}));w.position.z=-0.05;g.add(w)}
   const ring=new THREE.Mesh(new THREE.RingGeometry(0.8,1.0,28),new THREE.MeshBasicMaterial({color:type==='ar'?'#4ab8ff':'#ff4a6a',transparent:true,opacity:0.8,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=-1.2;g.add(ring);
@@ -469,33 +523,43 @@ function spawnFar(p){let best=null,bs=-1e9;const foes=[...players.values()].filt
   for(let i=0;i<60;i++){const n=L.nav[Math.floor(Math.random()*L.nav.length)];if(!n.reach||n.y>12||n.tag==='ladder'||n.tag==='ladtop'||n.tag==='ramp')continue;
     let sc=foes.length?Math.min(...foes.map(q=>Math.hypot(q.x-n.x,q.z-n.z))):Math.random()*10;if(SET.mode==='tim')sc-=Math.abs(n.x-((p.team?1:0)?L.B.x1-10:L.B.x0+10))*0.5;sc=Math.min(sc,40)+Math.random()*4;if(sc>bs){bs=sc;best=n}}
   return best||L.spawns[0]}
+function projHit(s){if(s.y<0.05||s.x<L.B.x0||s.x>L.B.x1||s.z<L.B.z0||s.z>L.B.z1)return 'w';
+  for(const b of L.boxes){if(b.kind==='rail'||b.kind==='fence')continue;if(s.x>b.x0&&s.x<b.x1&&s.z>b.z0&&s.z<b.z1&&s.y>b.y0&&s.y<b.y1)return b}return null}
 function updateShoot(dt,t){
   if(phase==='play'){
-    const want=Math.max(3,Math.ceil(alive().length*0.8));nextItem-=dt;if(nextItem<=0){nextItem=4;if(chests.length<want)spawnChest()}
+    const want=Math.max(4,Math.ceil(alive().length*1.3));nextItem-=dt;if(nextItem<=0){nextItem=2.5;if(chests.length<want)spawnChest()}
     nextTrap-=dt;if(nextTrap<=0){nextTrap=9+Math.random()*5;if(pickups.length<3)spawnPickup()}
   }
   for(const p of players.values()){
-    if(p.out)continue;
-    if(p.dead){p.deadT-=dt;p.in.wx=p.in.wz=0;if(p.deadT<=0){if(p.lives<=0){p.out=true;p.dead=false}else{const n=spawnFar(p);Object.assign(p,{x:n.x,y:n.y||0,z:n.z,vx:0,vy:0,vz:0,dead:false,hp:100,ar:0,inv:2,ko:0,lad:null});giveW(p,'pistol',true);feed(p.name+' je späť ('+p.lives+' ♥)','#5ad0ff')}}continue}
-    if(phase!=='play')continue;
+    if(p.out){laserTick(p,dt,false);continue}
+    if(p.dead){laserTick(p,dt,false);p.deadT-=dt;p.in.wx=p.in.wz=0;if(p.deadT<=0){if(p.lives<=0){p.out=true;p.dead=false}else{const n=spawnFar(p);Object.assign(p,{x:n.x,y:n.y||0,z:n.z,vx:0,vy:0,vz:0,dead:false,hp:100,ar:0,inv:2,ko:0,lad:null,w:null,mag:0});feed(p.name+' je späť ('+p.lives+' ♥) – nájdi si zbraň','#5ad0ff')}}continue}
+    if(phase!=='play'){laserTick(p,dt,false);continue}
     if(p.in.uc!==p.ucSeen){p.ucSeen=p.in.uc;p.fbuf=0.22}
-    if(p.in.hc!==p.hcSeen){p.hcSeen=p.in.hc;startReload(p)}
+    p.hcSeen=p.in.hc;
     if(p.in.pc!==p.pcSeen){p.pcSeen=p.in.pc;push(p)}
-    if(p.rlWait>0){p.rlWait-=dt;if(p.rlWait<=0)startReload(p)}
-    if(p.rl>0){p.rl-=dt;if(p.rl<=0){p.rl=0;const W=WD[p.w],n=Math.min(W.mag-p.mag,p.res);p.mag+=n;p.res-=n}}
-    const W=WD[p.w];if(W&&(p.fbuf>0||(W.auto&&p.in.fh))&&p.fcd<=0&&p.rl<=0){p.fbuf=0;fire(p)}
-    for(const c of [...chests])if(c.t>0.5&&Math.hypot(c.x-p.x,c.z-p.z)<2&&Math.abs(c.y-p.y)<2.4){let r=Math.random()*CHEST_W.reduce((a,c)=>a+c[1],0),w='pistol';for(const [k,v] of CHEST_W){r-=v;if(r<=0){w=k;break}}
-      giveW(p,w);evt(p,'item');feed(p.name+': '+WEAPONS[w].name+'!',WEAPONS[w].col);ringFx(c.x,c.y,c.z,'#ffc040',2.5,0.5);removeObj(chests,c);nextItem=Math.max(nextItem,5)}
+    const W=WD[p.w];
+    if(W&&W.beam)laserTick(p,dt,(p.in.fh||p.fbuf>0)&&p.mag>0&&p.frz<=0);
+    else{laserTick(p,dt,false);if((p.fbuf>0||(W&&W.auto&&p.in.fh))&&p.fcd<=0){p.fbuf=0;fire(p)}}
+    for(const c of [...chests])if(c.t>0.5&&Math.hypot(c.x-p.x,c.z-p.z)<2&&Math.abs(c.y-p.y)<2.4&&canTakeW(p,c.w)){
+      giveW(p,c.w);evt(p,'item');feed(p.name+': '+W_EMO[c.w]+' '+WEAPONS[c.w].name+'!',WEAPONS[c.w].col);ringFx(c.x,c.y,c.z,WEAPONS[c.w].col,2.5,0.5);removeObj(chests,c);nextItem=Math.max(nextItem,1.5)}
     for(const c of [...pickups])if(Math.hypot(c.x-p.x,c.z-p.z)<1.8&&Math.abs(c.y-p.y)<2.4){if(c.type==='ar'){if(p.ar>=100)continue;p.ar=Math.min(100,p.ar+50)}else{if(p.hp>=100)continue;p.hp=Math.min(100,p.hp+40)}evt(p,'item');ringFx(c.x,c.y,c.z,c.type==='ar'?'#4ab8ff':'#ff4a6a',2,0.4);removeObj(pickups,c)}
   }
-  for(const c of chests){c.t+=dt;c.g.children[c.g.children.length-1].material.opacity=0.6+Math.sin(t*5)*0.25}
+  for(const c of chests){c.t+=dt;c.hold.rotation.y+=dt*1.4;c.hold.position.y=1.25+Math.sin(t*3+c.x)*0.18;c.ring.material.opacity=0.55+Math.sin(t*5)*0.25}
   for(const c of pickups){c.t+=dt;c.g.children[0].rotation.y+=dt*1.5;c.g.children[0].position.y=Math.sin(t*3+c.x)*0.2}
-  for(const s of [...projs]){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.g.position.set(s.x,s.y,s.z);
+  for(const s of [...projs]){s.t+=dt;const px=s.x,py=s.y,pz=s.z;
+    if(s.type==='gren'||s.type==='hgren')s.vy-=GREN_G*dt;
+    s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.g.position.set(s.x,s.y,s.z);
     if(s.type==='rocket'&&Math.random()<0.6){const m=new THREE.Sprite(dustM.clone());m.material.map=dotTex();m.position.set(s.x,s.y,s.z);m.scale.setScalar(0.6);scene.add(m);fxs.push({m,t:0,life:0.6,kind:'dust',vx:0,vz:0,k:1})}
-    let hit=s.t>3||s.y<0.05||s.x<L.B.x0||s.x>L.B.x1||s.z<L.B.z0||s.z>L.B.z1,hq=null;
-    if(!hit)for(const b of L.boxes){if(b.kind==='rail'||b.kind==='fence')continue;if(s.x>b.x0&&s.x<b.x1&&s.z>b.z0&&s.z<b.z1&&s.y>b.y0&&s.y<b.y1){hit=true;break}}
-    if(!hit)for(const q of players.values())if(foeOf(s.owner,q)&&Math.hypot(q.x-s.x,q.z-s.z)<1.0&&s.y>q.y&&s.y<q.y+3.1){hit=true;hq=q;break}
-    if(hit){if(s.type==='rocket')boom(s.x-s.vx*dt,s.y-s.vy*dt,s.z-s.vz*dt,s.owner,s.dmg,s.splash);else{if(hq)dmgP(hq,s.dmg,s.vx,s.vz,s.owner,5);sparkFx(s.x,s.y,s.z,'#d080ff',8)}scene.remove(s.g);projs.splice(projs.indexOf(s),1)}}
+    if(s.type==='hgren'){// ručný granát sa odráža a vybuchne po 5 s
+      s.g.rotation.x+=dt*6;const h=projHit(s);if(h){s.x=px;s.y=py;s.z=pz;if(h==='w'&&(s.y<0.3)){s.vy=Math.abs(s.vy)*0.35;s.vx*=0.6;s.vz*=0.6;s.y=Math.max(0.05,s.y)}else if(h!=='w'&&py>=h.y1-0.05){s.vy=Math.abs(s.vy)*0.35;s.vx*=0.6;s.vz*=0.6}else{s.vx*=-0.4;s.vz*=-0.4}
+        if(Math.abs(s.vy)<1.2)s.vy=Math.max(0,s.vy)}
+      s.tag.position.set(s.x,s.y+1.2,s.z);drawFuse(s.tag,Math.max(1,Math.ceil(s.fuse-s.t)));
+      if(s.t>=s.fuse){boom(s.x,s.y+0.3,s.z,s.owner,s.dmg,s.splash);scene.remove(s.g,s.tag);projs.splice(projs.indexOf(s),1)}continue}
+    let hit=s.t>3.5?'w':projHit(s),hq=null;
+    if(!hit)for(const q of players.values())if(foeOf(s.owner,q)&&Math.hypot(q.x-s.x,q.z-s.z)<(s.type==='pulse'?1.4:1.0)&&s.y>q.y&&s.y<q.y+3.1){hit=true;hq=q;break}
+    if(hit){if(s.type==='rocket'||s.type==='gren')boom(px,py,pz,s.owner,s.dmg,s.splash,s.type==='gren'?'#c0ff40':'#ffa030');
+      else if(s.type==='pulse'){boom(px,py,pz,s.owner,s.dmg,s.splash,'#3ac8ff');ringFx(px,Math.max(0,py-1.5),pz,'#3ac8ff',4,0.45)}
+      else{if(hq)dmgP(hq,s.dmg,s.vx,s.vz,s.owner,5);sparkFx(s.x,s.y,s.z,'#d080ff',8)}scene.remove(s.g);projs.splice(projs.indexOf(s),1)}}
   // koniec: posledný (alebo posledný tím) nažive
   if(phase==='play'){const al=alive();
     if(SET.mode==='tim'){const tms=new Set(al.map(p=>p.team));if(tms.size<=1)endMode(al.length?TEAM_N[al[0].team].toUpperCase()+' VYHRALI!':'REMÍZA',al.map(p=>p.name).join(', '),al.length?TEAM_C[al[0].team]:null)}
@@ -504,7 +568,7 @@ function updateShoot(dt,t){
 
 // ---------- podlaha je láva ----------
 const LV={t:0,ph:0,cells:[],order:[],next:0,sheet:-5,lim:1e9,inst:null,warn:null,sheetM:null,dirty:false,lastOut:null};
-const LAVA_CELL=4,LAVA_PH=[0,40,75];
+const LAVA_CELL=4,LAVA_PH=[0,30,55];
 let lavaTx=null;
 function lavaTex(){if(lavaTx)return lavaTx;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');const g=x.createRadialGradient(128,128,10,128,128,190);g.addColorStop(0,'#ffb020');g.addColorStop(1,'#e8400a');x.fillStyle=g;x.fillRect(0,0,256,256);
   let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<30;i++){x.fillStyle=i%3?'rgba(110,20,6,.55)':'rgba(255,240,150,.7)';x.beginPath();x.ellipse(r()*256,r()*256,8+r()*30,5+r()*16,r()*3,0,7);x.fill()}
@@ -525,8 +589,8 @@ function lavaSetup(){
   const sm=new THREE.MeshStandardMaterial({map:LT.clone(),emissive:'#ffffff',roughness:0.3,color:'#d04010',emissiveIntensity:0.55});sm.map.repeat.set((B.x1-B.x0)/8,(B.z1-B.z0)/8);sm.map.needsUpdate=true;sm.emissiveMap=sm.map;
   LV.sheetM=new THREE.Mesh(new THREE.PlaneGeometry(B.x1-B.x0,B.z1-B.z0),sm);LV.sheetM.rotation.x=-Math.PI/2;LV.sheetM.position.set((B.x0+B.x1)/2,-5,(B.z0+B.z1)/2);LV.sheetM.visible=false;scene.add(LV.sheetM);
   // vyššie poschodia sú zamknuté (červené pole) a odomykajú sa po fázach
-  for(const b of L.boxes){if(!b.walk||b.kind==='rail'||b.kind==='riser'||b.y1<4.7)continue;const w=b.x1-b.x0,d=b.z1-b.z0;if(w*d<1.2)continue;
-    const lvl=b.y1>9.6?2:1,col=lvl===2?'#ff3aa0':'#ff3a3a';const m=new THREE.Mesh(new THREE.BoxGeometry(w+0.1,1.6,d+0.1),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.22,depthWrite:false,blending:THREE.AdditiveBlending}));
+  for(const b of L.boxes){if(!b.walk||b.kind==='rail'||b.kind==='riser'||(b.y1<4.7&&!b.lock))continue;const w=b.x1-b.x0,d=b.z1-b.z0;if(w*d<1.2)continue;
+    const lvl=b.lock||(b.y1>9.6?2:1),col=lvl===2?'#ff3aa0':'#ff3a3a';const m=new THREE.Mesh(new THREE.BoxGeometry(w+0.1,1.6,d+0.1),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.22,depthWrite:false,blending:THREE.AdditiveBlending}));
     m.position.set((b.x0+b.x1)/2,b.y1+0.8,(b.z0+b.z1)/2);const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:new THREE.Color(col).multiplyScalar(2)}));m.add(e);scene.add(m);lockOv.push({m,b,lvl})}
   for(const r of L.risers||[]){r.b.y1=0.01;r.g.scale.y=0.001;r.g.visible=false}
   LV.t=0;LV.ph=1;LV.next=3;LV.sheet=-5;LV.lim=4.7;LV.lastOut=null;
@@ -534,6 +598,7 @@ function lavaSetup(){
 function lavaDraw(){if(!LV.dirty)return;LV.dirty=false;const m=new THREE.Matrix4(),z=new THREE.Matrix4().makeScale(0,0,0);
   LV.cells.forEach((c,i)=>{m.makeTranslation(c.x,0.03,c.z);LV.inst.setMatrixAt(i,c.st===2?m:z);m.makeTranslation(c.x,0.05,c.z);LV.warn.setMatrixAt(i,c.st===1?m:z)});LV.inst.instanceMatrix.needsUpdate=true;LV.warn.instanceMatrix.needsUpdate=true}
 function cellAt(x,z){const i=Math.floor((x-L.B.x0)/LAVA_CELL)*LV.cols+Math.floor((z-L.B.z0)/LAVA_CELL);return LV.cells[i]}
+function lockedBox(b){return !!(b&&b.lock&&LV.ph<=b.lock)}
 function lavaUnsafe(x,y,z){if(y<LV.sheet+0.9)return 2;if(y<0.4){const c=cellAt(x,z);if(c&&c.st)return c.st}if(y>LV.lim+0.05)return 3;return 0}
 function burn(p){p.vy=15;p.onGround=false;p.lad=null;p.burnT=0.9;dust(p.x,p.y,p.z,0.8);if(p.inv>0)return;p.lives--;p.inv=1.6;evt(p,'hit');ringFx(p.x,p.y,p.z,'#ff7a1a',2.2,0.4);
   if(p.lives<=0){p.out=true;LV.lastOut=p;feed(p.name+' zhorel v láve – vypadol!','#ff5a1a')}else feed(p.name+' sa popálil ('+p.lives+' ♥)','#ff8a3a')}
@@ -547,23 +612,24 @@ function updateLava(dt,t){
   for(const o of lockOv){const on=(o.lvl===1&&LV.ph<2)||(o.lvl===2&&LV.ph<3);o.m.visible=on;if(on)o.m.material.opacity=0.16+0.08*Math.sin(t*4)}
   if(LV.ph>=2)for(const r of L.risers||[]){if(r.b.y1<r.h){r.b.y1=Math.min(r.h,r.b.y1+dt*2.4);r.g.scale.y=Math.max(0.001,r.b.y1/r.h)}}
   // štvorce: najprv výstraha, potom láva
-  LV.next-=dt;if(LV.next<=0&&LV.ph<3){LV.next=2.5;const k=Math.ceil(LV.cells.length*0.04);for(let i=0;i<k&&LV.oi<LV.order.length;i++){const c=LV.cells[LV.order[LV.oi++]];c.st=1;c.w=2.5}LV.dirty=true}
+  LV.next-=dt;if(LV.next<=0&&LV.ph<3){LV.next=2.0;const k=Math.ceil(LV.cells.length*0.04);for(let i=0;i<k&&LV.oi<LV.order.length;i++){const c=LV.cells[LV.order[LV.oi++]];c.st=1;c.w=2.5}LV.dirty=true}
   for(const c of LV.cells)if(c.st===1){c.w-=dt;if(c.w<=0){c.st=2;LV.dirty=true}}
-  if(LV.ph===3){LV.sheet+=(0.07+0.0035*(LV.t-LAVA_PH[2]))*dt;LV.sheetM.position.y=LV.sheet}
+  if(LV.ph===3){LV.sheet+=(0.14+0.006*(LV.t-LAVA_PH[2]))*dt;LV.sheetM.position.y=LV.sheet}
   lavaDraw();
   for(const p of players.values()){if(p.out)continue;
     if(p.in.pc!==p.pcSeen){p.pcSeen=p.in.pc;push(p)}p.ucSeen=p.in.uc;p.hcSeen=p.in.hc;
     const c=p.y<0.4?cellAt(p.x,p.z):null;if(p.y<=LV.sheet+0.1||(c&&c.st===2&&p.y<0.35))burn(p);
     // zamknuté poschodie: elektrické pole ťa odhodí dole
-    if(p.onGround&&p.y>LV.lim+0.05&&p.zapT<=0){let b=L.boxes.find(o=>o.walk&&Math.abs(o.y1-p.y)<0.1&&p.x>o.x0-0.4&&p.x<o.x1+0.4&&p.z>o.z0-0.4&&p.z<o.z1+0.4);
+    const sb=p.onGround&&p.zapT<=0?L.boxes.find(o=>o.walk&&Math.abs(o.y1-p.y)<0.1&&p.x>o.x0-0.4&&p.x<o.x1+0.4&&p.z>o.z0-0.4&&p.z<o.z1+0.4):null;
+    if(p.onGround&&(p.y>LV.lim+0.05||lockedBox(sb))&&p.zapT<=0){let b=sb;
       let dx=-Math.sin(p.yaw),dz=-Math.cos(p.yaw);if(b){const e=[[p.x-b.x0,-1,0],[b.x1-p.x,1,0],[p.z-b.z0,0,-1],[b.z1-p.z,0,1]].sort((a,c)=>a[0]-c[0])[0];dx=e[1];dz=e[2]}
-      p.vx=dx*11;p.vz=dz*11;p.vy=8;p.onGround=false;p.ko=0.45;p.zapT=0.6;p.lad=null;evt(p,'hit');ringFx(p.x,p.y,p.z,'#ff3a3a',1.8,0.3);if(!p.bot)feed(p.name+': toto poschodie je ešte zamknuté!','#ff3a3a')}
+      p.vx=dx*11;p.vz=dz*11;p.vy=8;p.onGround=false;p.ko=0.45;p.zapT=0.6;p.lad=null;evt(p,'hit');ringFx(p.x,p.y,p.z,'#ff3a3a',1.8,0.3);if(!p.bot)feed(p.name+': toto je ešte zamknuté!','#ff3a3a')}
   }
   const al=alive();if(al.length<=1&&players.size>=2){const w=al[0]||LV.lastOut;endMode(w?w.name.toUpperCase()+' VYHRÁVA!':'REMÍZA','Posledný nad lávou',null)}
 }
 let winText='';
 function endMode(text,sub,col){phase='end';phaseT=9;winner='mode';winText=text;big(text,sub,0)}
-function modeClear(){for(const o of [...chests])removeObj(chests,o);for(const o of [...pickups])removeObj(pickups,o);for(const s of projs)scene.remove(s.g);projs.length=0;if(L)lavaClear()}
+function modeClear(){for(const o of [...chests])removeObj(chests,o);for(const o of [...pickups])removeObj(pickups,o);for(const s of projs)scene.remove(s.g,s.tag);projs.length=0;for(const b of beams.values())scene.remove(b.g);beams.clear();if(L)lavaClear()}
 
 // ---------------- boti ----------------
 const BOT_NAMES=['Bot Ada','Bot Max','Bot Zoe','Bot Rex'];
@@ -642,8 +708,8 @@ function botPath(p,goal){
   b.prog=1e9;if(b.stuckT<1)b.stuckT=0;
 }
 // ---------- boti v nových módoch ----------
-function nodeOk(n){if(n.tag==='ladder')return true;if(n.box&&n.box.kind==='riser'&&n.box.y1<n.y-0.2)return false;return !lavaUnsafe(n.x,n.y,n.z)}
-function lavaPen(n){if(n.tag==='ladder')return 0;if(n.box&&n.box.kind==='riser'&&n.box.y1<n.y-0.2)return 400;const u=lavaUnsafe(n.x,n.y,n.z);return u===2?300:u===3?500:u===1?12:0}
+function nodeOk(n){if(n.tag==='ladder')return true;if(lockedBox(n.box))return false;if(n.box&&n.box.kind==='riser'&&n.box.y1<n.y-0.2)return false;return !lavaUnsafe(n.x,n.y,n.z)}
+function lavaPen(n){if(n.tag==='ladder')return 0;if(lockedBox(n.box))return 500;if(n.box&&n.box.kind==='riser'&&n.box.y1<n.y-0.2)return 400;const u=lavaUnsafe(n.x,n.y,n.z);return u===2?300:u===3?500:u===1?12:0}
 function lavaGoal(p){const b=p.bot,hard=b.diff==='hard';const cur=L.nav[nearestNode(p.x,p.y,p.z)];
   const here=!lavaUnsafe(p.x,p.y,p.z)&&p.onGround;const danger=LV.ph===3&&p.y<LV.sheet+3;
   if(here&&!danger&&b.goal!=null&&nodeOk(L.nav[b.goal])&&Math.hypot(L.nav[b.goal].x-p.x,L.nav[b.goal].z-p.z)<2.5&&b.goalT>0)return b.goal;
@@ -660,9 +726,9 @@ function lavaGoal(p){const b=p.bot,hard=b.diff==='hard';const cur=L.nav[nearestN
 function shootGoal(p){const b=p.bot,hard=b.diff==='hard';const W=WD[p.w]||WD.noz;
   const foes=[...players.values()].filter(q=>foeOf(p,q));const dist=q=>Math.hypot(q.x-p.x,q.z-p.z)+Math.abs(q.y-p.y)*0.7;
   const tg=foes.sort((a,c)=>dist(a)-dist(c))[0];b.tg=tg;
-  const needGun=W.melee||(p.mag+p.res<=0);
-  const ch=chests.slice().sort((a,c)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(c.x-p.x,c.z-p.z))[0];
-  if(ch&&(needGun||(p.w==='pistol'&&Math.hypot(ch.x-p.x,ch.z-p.z)<(hard?22:14))))return nearestNode(ch.x,ch.y,ch.z);
+  const needGun=!p.w||W.melee||p.mag<=0;
+  const ch=chests.filter(c=>canTakeW(p,c.w)).sort((a,c)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(c.x-p.x,c.z-p.z))[0];
+  if(ch&&(needGun||(W_TIER[ch.w]>W_TIER[p.w]&&Math.hypot(ch.x-p.x,ch.z-p.z)<(hard?22:14))))return nearestNode(ch.x,ch.y,ch.z);
   const pk=pickups.find(c=>Math.hypot(c.x-p.x,c.z-p.z)<20&&((c.type==='hp'&&p.hp<60)||(c.type==='ar'&&p.ar<40)));if(pk)return nearestNode(pk.x,pk.y,pk.z);
   if(!tg)return null;
   if(needGun)return nearestNode(tg.x,tg.y,tg.z);
@@ -671,10 +737,9 @@ function shootGoal(p){const b=p.bot,hard=b.diff==='hard';const W=WD[p.w]||WD.noz
   let best=null,bs=-1e9;for(let i=0;i<40;i++){const j=Math.floor(Math.random()*L.nav.length),n=L.nav[j];if(!n.reach||n.y>14)continue;const dm=Math.hypot(n.x-p.x,n.z-p.z);if(dm>30)continue;
     const sc=-Math.abs(Math.hypot(n.x-tg.x,n.z-tg.z)-pref)-dm*0.3+Math.random()*3;if(sc>bs){bs=sc;best=j}}
   if(best!=null){b.goal=best;b.goalT=hard?2.5:4}return best}
-function botCombat(p,dt){const b=p.bot,hard=b.diff==='hard';if(phase!=='play')return;const W=WD[p.w];if(!W)return;
-  p.in.fh=false;if(p.rl>0)return;
-  if(W.mag&&p.mag<=0&&p.res>0){startReload(p);return}
-  const melee=W.melee||(p.mag+p.res<=0);
+function botCombat(p,dt){const b=p.bot,hard=b.diff==='hard';if(phase!=='play')return;const W=WD[p.w]||WD.noz;
+  p.in.fh=false;
+  const melee=!p.w||W.melee||p.mag<=0;
   const tg=aimTarget(p,melee?2.8:W.rng*(hard?1:0.75),Math.PI);
   if(!tg){b.react=null;return}
   b.react=(b.react??(hard?0.15:0.45+Math.random()*0.3))-dt;if(b.react>0)return;
@@ -690,7 +755,7 @@ function botDrive(p,dt){
 
   if(isShoot())botCombat(p,dt);
   if(SET.mode==='lava'&&p.pcd<=0&&phase==='play'){for(const q of players.values()){if(q===p||q.out)continue;const dx=q.x-p.x,dz=q.z-p.z;if(Math.hypot(dx,dz)<2.2&&Math.abs(q.y-p.y)<1.2&&Math.random()<(hard?0.05:0.015)){p.yaw=Math.atan2(dx,dz);push(p);break}}}
-  if(isShoot()&&b.tg&&!b.tg.dead&&!b.tg.out&&(WD[p.w].melee||p.mag+p.res<=0)&&Math.hypot(b.tg.x-p.x,b.tg.z-p.z)<5&&Math.abs(b.tg.y-p.y)<1.5){const dx=b.tg.x-p.x,dz=b.tg.z-p.z,d=Math.hypot(dx,dz)||1;p.in.wx=dx/d;p.in.wz=dz/d;smoothIn(p,tw,tz,dt);return}
+  if(isShoot()&&b.tg&&!b.tg.dead&&!b.tg.out&&(!p.w||WD[p.w].melee||p.mag<=0)&&Math.hypot(b.tg.x-p.x,b.tg.z-p.z)<5&&Math.abs(b.tg.y-p.y)<1.5){const dx=b.tg.x-p.x,dz=b.tg.z-p.z,d=Math.hypot(dx,dz)||1;p.in.wx=dx/d;p.in.wz=dz/d;smoothIn(p,tw,tz,dt);return}
   // nakazený: keď je zdravý na dosah pred ním, udrie (stredný bot s oneskorením)
   if(p.inf&&p.hcd<=0){let nearH=false;for(const q of players.values()){if(q.inf)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<HIT_R-0.2&&Math.abs(q.y-p.y)<2){nearH=true;if(d>0.3)p.yaw=Math.atan2(dx,dz);break}}
     if(nearH){b.hw=(b.hw??(hard?0.05:0.18+Math.random()*0.25))-dt;if(b.hw<=0){b.hw=null;hit(p)}}else b.hw=null}
@@ -734,8 +799,8 @@ function startGame(){
   if(SET.mode==='tim'){const cnt=[0,0];for(const p of list)if(p.team===0||p.team===1)if(p.kind!=='bot')cnt[p.team]++;for(const p of list)if(p.kind==='bot'||(p.team!==0&&p.team!==1)){p.team=cnt[0]<=cnt[1]?0:1;cnt[p.team]++}
     if(new Set(list.map(p=>p.team)).size<2){big('Treba hráčov v oboch tímoch','Vyber si tím v mobile alebo pridaj bota',2600);return}}
   let i=0;for(const p of list){const s=L.spawns[i++%L.spawns.length];Object.assign(p,{x:s.x+(Math.random()-0.5),y:0,z:s.z,vx:0,vy:0,vz:0,inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,pcd:0,item:null,yaw:Math.PI,lad:null,
-    hp:100,ar:0,lives:3,w:null,mag:0,res:0,rl:0,fcd:0,fbuf:0,hurt:0,inv:0,burnT:0,dead:false,deadT:0,out:false,score:0});if(p.bot)Object.assign(p.bot,{goal:null,path:null,timer:0})
-    if(isShoot()){const n=spawnFar(p);p.x=n.x;p.y=n.y||0;p.z=n.z;giveW(p,'pistol',true)}}
+    hp:100,ar:0,lives:SET.lives,w:null,mag:0,res:0,rl:0,fcd:0,fbuf:0,hurt:0,inv:0,burnT:0,dead:false,deadT:0,out:false,score:0});if(p.bot)Object.assign(p.bot,{goal:null,path:null,timer:0})
+    if(isShoot()){const n=spawnFar(p);p.x=n.x;p.y=n.y||0;p.z=n.z;p.w=null;p.mag=0}}
   if(p0view())for(const p of list)if(p.view){p.view.dispose();p.view=null}
   for(const o of [...items])removeObj(items,o);for(const o of [...traps])removeObj(traps,o);for(const s of shots)scene.remove(s.g);shots.length=0;for(const sm of smokes)scene.remove(sm.g);smokes.length=0;for(const z of zones)scene.remove(z.g);zones.length=0;
   phase='count';phaseT=COUNTDOWN;timeLeft=SET.min*60;winner=null;winText='';nextItem=4;nextTrap=12+Math.random()*10;$('menu').className='';
@@ -884,12 +949,13 @@ function onPad(d){
 }
 const net=window.NakNet.host(code,onPad,st=>{$('net').textContent=(st.p2p||st.mqtt?'Pripojenie OK':'Pripájam…')+' · priame '+(st.p2p?'✓':'✗')+' · servery '+st.mqtt+'/2'});
 function sendState(){
-  const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,lc:+p.lcd.toFixed(1),hd:+p.hcd.toFixed(1),pd:+p.pcd.toFixed(1),dj:+p.dj.toFixed(1),sh:+p.shd.toFixed(1),sp:+p.spd.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1),hp:Math.ceil(p.hp),ar:Math.ceil(p.ar),lv:p.lives,w:p.w,mg:p.mag,rs:p.res,rl:p.rl>0?1:0,tm:p.team,out:p.out?1:0,dd:p.dead?1:0};
+  const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,lc:+p.lcd.toFixed(1),hd:+p.hcd.toFixed(1),pd:+p.pcd.toFixed(1),dj:+p.dj.toFixed(1),sh:+p.shd.toFixed(1),sp:+p.spd.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1),hp:Math.ceil(p.hp),ar:Math.ceil(p.ar),lv:p.lives,w:p.w,mg:p.w==='laser'?+p.mag.toFixed(1):Math.ceil(p.mag),tm:p.team,out:p.out?1:0,dd:p.dead?1:0};
   const used=[...players.values()].map(p=>p.c);
   net.send({t:'st',s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner,wn:winText,lp:SET.mode==='lava'?LV.ph:0});
 }
 function command(c){
   if(phase==='menu'||phase==='end'){
+    if(c==='liv-'||c==='liv+'){SET.lives=Math.max(1,Math.min(10,SET.lives+(c==='liv+'?1:-1)));store.set('nak-lives',SET.lives)}
     if(c==='min-')SET.min=Math.max(1,SET.min-1);if(c==='min+')SET.min=Math.min(10,SET.min+1);
     if(c==='bot-'){SET.bots=Math.max(0,SET.bots-1);rebuildBots()}if(c==='bot+'){SET.bots=Math.min(4,SET.bots+1);rebuildBots()}
     if(c==='diff'){SET.diff=SET.diff==='mid'?'hard':'mid';rebuildBots()}
@@ -925,7 +991,7 @@ $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b
 // ---------------- menu a HUD ----------------
 function drawMenu(){
   $('mMode').textContent=MODE_N[SET.mode];
-  $('mMin').textContent=SET.min+' min';$('mBots').textContent=SET.bots;$('mDiff').textContent=SET.diff==='hard'?'Náročná':'Stredná';$('mMap').textContent=MAPS.find(m=>m.id===SET.map).name;
+  $('mMin').textContent=SET.min+' min';$('mLiv').textContent=SET.lives+' ♥';$('mBots').textContent=SET.bots;$('mDiff').textContent=SET.diff==='hard'?'Náročná':'Stredná';$('mMap').textContent=MAPS.find(m=>m.id===SET.map).name;
   const ul=$('mPl');ul.innerHTML='';
   for(const p of players.values()){const li=document.createElement('li'),i=document.createElement('i');i.style.background=i.style.color=COLS[p.c][0];
     const sm=document.createElement('small');sm.textContent=(p.kind==='bot'?(SET.diff==='hard'?'bot · náročný':'bot · stredný'):p.kind==='kb'?'klávesnica':'')+(SET.mode==='tim'?' · '+(p.team===0||p.team===1?TEAM_N[p.team]:(p.kind==='bot'?'tím sa doplní':'vyber tím')):'');if(SET.mode==='tim'&&(p.team===0||p.team===1))i.style.boxShadow='0 0 0 3px '+TEAM_C[p.team];
@@ -939,7 +1005,7 @@ function hud(){
   if(SET.mode!=='nakaza'){const list=[...players.values()];if($('nAl'))$('nAl').textContent=alive().length+' / '+list.length;
     if(SET.mode==='lava'){const D={1:'Láva zaberá štvorce – uteč zo značených!',2:'Nové plošiny a vyššie poschodie',3:'Láva stúpa nahor – drž sa navrchu!'};$('tm').textContent=phase==='count'?String(Math.ceil(phaseT)):'FÁZA '+(LV.ph||1)+' / 3';$('tml').textContent=phase==='count'?'ŠTART O':D[LV.ph||1]}
     const side=$('side');side.innerHTML='';for(const p of list.slice().sort((a,c)=>(a.out-c.out)||(c.lives-a.lives))){const d=document.createElement('div');if(p.out)d.className='out';d.style.borderColor=SET.mode==='tim'?TEAM_C[p.team||0]:COLS[p.c][0];
-      const nm=document.createElement('b');nm.textContent=(COLS[p.c][2]||'')+' '+p.name;d.append(nm);const hs=document.createElement('span');hs.textContent=p.out?'VYPADOL':'♥'.repeat(Math.max(0,p.lives))+'♡'.repeat(Math.max(0,3-p.lives));d.append(hs);
+      const nm=document.createElement('b');nm.textContent=(COLS[p.c][2]||'')+' '+p.name;d.append(nm);const hs=document.createElement('span');hs.textContent=p.out?'VYPADOL':(SET.lives>5?'♥ '+p.lives+'/'+SET.lives:'♥'.repeat(Math.max(0,p.lives))+'♡'.repeat(Math.max(0,SET.lives-p.lives)))+(isShoot()&&!p.out?'  '+(p.w?W_EMO[p.w]+' '+ammoTxt(p.w,p.mag):'👊'):'');d.append(hs);
       if(isShoot()&&!p.out){const bar=document.createElement('i');bar.style.setProperty('--h',Math.max(0,p.hp)+'%');bar.style.setProperty('--a',Math.min(100,p.ar)+'%');d.append(bar)}side.append(d)}
     return}
   const m=Math.max(0,Math.floor(timeLeft/60)),s=Math.max(0,Math.floor(timeLeft%60));
