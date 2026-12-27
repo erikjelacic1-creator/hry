@@ -22,18 +22,18 @@ const SET={min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null
 
 // ---------------- scéna ----------------
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 $('view').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const hemi=new THREE.HemisphereLight('#a9a4ff','#3a2c4a',0.9);scene.add(hemi);
 scene.add(new THREE.AmbientLight('#ffffff',0.22));
 const sun=new THREE.DirectionalLight('#e4e2ff',2.2);sun.position.set(-70,120,60);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:10,far:300});
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:10,far:300});
 sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.04;scene.add(sun);sun.target.position.set(-10,0,-10);scene.add(sun.target);
 const camera=new THREE.PerspectiveCamera(50,1,0.5,900);
-let world=null,L=null;const faded=new Map();
+let world=null,L=null;const faded=new Map();const qFix=qs.has('q')?Math.max(0,Math.min(2,Number(qs.get('q'))||0)):null;let quality=qFix??2;
 function applyTheme(){
   const th=L.theme;const c=document.createElement('canvas');c.width=2;c.height=256;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);
   gr.addColorStop(0,th.sky[0]);gr.addColorStop(0.55,th.sky[1]);gr.addColorStop(1,th.sky[2]);x.fillStyle=gr;x.fillRect(0,0,2,256);
@@ -52,13 +52,17 @@ function loadMap(id){
 loadMap(SET.map);
 // odlesky prostredia (lesklé postavičky a kov), vyhladzovanie hrán aj so žiarou, farebná úprava a vinetácia
 {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.32;pm.dispose()}
-const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{samples:4,type:THREE.HalfFloatType}));composer.addPass(new RenderPass(scene,camera));
+const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{samples:2,type:THREE.HalfFloatType}));composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(512,512),0.45,0.4,0.9);composer.addPass(bloom);composer.addPass(new OutputPass());
 composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 col=c.rgb;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.14);col=(col-0.5)*1.05+0.5;vec2 d=vUv-0.5;col*=1.0-dot(d,d)*0.6;gl_FragColor=vec4(col,c.a);}'}));
 let useBloom=store.get('nak-bloom')!=='0';
+function applyQuality(){
+  const pr=quality>=2?Math.min(devicePixelRatio,1.25):quality===1?1:0.75;renderer.setPixelRatio(pr);composer.setPixelRatio(pr);
+  renderer.shadowMap.enabled=quality>0;scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true});resize();
+}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;camera.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
+addEventListener('resize',resize);resize();if(qFix!==null&&qFix<2)setTimeout(applyQuality,0);
 
 // ---------------- postavičky ----------------
 const TOX='#ff2a44';
@@ -88,7 +92,7 @@ function itemModel(type){
 function makeChar(p){
   const col=COLS[p.c][0];
   const G=new THREE.Group();scene.add(G);G.scale.setScalar(1.9);
-  const M=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:0.28,clearcoat:1,clearcoatRoughness:0.15,...o});
+  const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:0.22,metalness:0.08,envMapIntensity:2.2,...o});
   const body=M(col),skin=body,dark=body,hat=M('#f4f4f8',{roughness:0.35});
   const mesh=(geo,m,x,y,z,par=G)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o};
   const V=[{tr:0.3,tl:0.24,lr:0.115,ll:0.36,ar:0.09,al:0.34,hr:0.46},{tr:0.36,tl:0.2,lr:0.13,ll:0.32,ar:0.1,al:0.32,hr:0.48},{tr:0.26,tl:0.3,lr:0.1,ll:0.44,ar:0.08,al:0.4,hr:0.43}][p.ch||0];
@@ -113,8 +117,8 @@ function makeChar(p){
     sh.push(g);elb.push(e)}
   const head=new THREE.Group();head.position.y=hdY-legTop;spine.add(head);
   mesh(new THREE.SphereGeometry(V.hr,32,24),skin,0,0,0,head);
-  const visor=mesh(new THREE.SphereGeometry(V.hr*1.015,28,16,Math.PI*0.17,Math.PI*0.66,Math.PI*0.34,Math.PI*0.3),new THREE.MeshPhysicalMaterial({color:'#07080c',roughness:0.1,clearcoat:1,side:THREE.DoubleSide}),0,0,0,head);
-  const band=mesh(new THREE.CylinderGeometry(V.hr*1.03,V.hr*1.03,V.hr*0.36,28,1,true),new THREE.MeshPhysicalMaterial({color:'#050505',roughness:0.3,clearcoat:0.6,side:THREE.DoubleSide}),0,V.hr*0.08,0,head);band.visible=false;
+  const visor=mesh(new THREE.SphereGeometry(V.hr*1.015,28,16,Math.PI*0.17,Math.PI*0.66,Math.PI*0.34,Math.PI*0.3),new THREE.MeshStandardMaterial({color:'#07080c',roughness:0.1,envMapIntensity:2.5,side:THREE.DoubleSide}),0,0,0,head);
+  const band=mesh(new THREE.CylinderGeometry(V.hr*1.03,V.hr*1.03,V.hr*0.36,28,1,true),new THREE.MeshStandardMaterial({color:'#050505',roughness:0.3,side:THREE.DoubleSide}),0,V.hr*0.08,0,head);band.visible=false;
   const eyeM=new THREE.MeshBasicMaterial({color:'#7ff4ff'});eyeM.color.multiplyScalar(1.6);
   for(const sx of [-1,1]){const e=mesh(new THREE.SphereGeometry(1,10,8),eyeM,sx*V.hr*0.3,V.hr*0.1,V.hr*0.98,head);e.scale.set(V.hr*0.11,V.hr*0.17,V.hr*0.06);e.castShadow=false}
   const shield=new THREE.Mesh(new THREE.SphereGeometry(1.25,24,18),new THREE.MeshBasicMaterial({color:'#36b4ff',transparent:true,opacity:0.22,depthWrite:false,blending:THREE.AdditiveBlending}));shield.position.y=1.1;shield.visible=false;G.add(shield);
@@ -539,9 +543,9 @@ const ray=new THREE.Raycaster();let occT=0;
 function occlusion(dt){
   occT-=dt;const hit=new Set();
   if(phase!=='menu'&&!window.NAK.camOverride){
-    if(occT<=0){occT=0.08;occlusion.hit=hit;
+    if(occT<=0){occT=0.15;occlusion.hit=hit;
       for(const p of players.values()){_c.set(p.x,p.y+1.8,p.z);const dir=_c.sub(camera.position);const d=dir.length();dir.multiplyScalar(1/d);ray.set(camera.position,dir);ray.far=d-1.2;
-        for(const h of ray.intersectObject(world,true))if(h.object.isMesh&&!Array.isArray(h.object.material))hit.add(h.object)}}
+        for(const h of ray.intersectObject(world,true))if(h.object.isMesh&&!h.object.userData.merged&&!Array.isArray(h.object.material))hit.add(h.object)}}
     else for(const o of occlusion.hit||[])hit.add(o);
   }
   for(const o of hit)if(!faded.has(o)){const om=o.material,m=om.clone();m.transparent=true;m.depthWrite=false;const base=om.transparent?om.opacity:1;faded.set(o,{om,m,a:base,base});o.material=m}
@@ -640,7 +644,7 @@ function showJoin(){
 
 // ---------------- hlavná slučka ----------------
 rebuildBots();drawMenu();showJoin();$('menu').className='on';
-let prevT=0,last=performance.now(),acc=0,sendT=0,hudT=0,menuT=0;const t0=last;
+let fpsN=0,fpsT=0,qT=performance.now()+4000,prevT=0,last=performance.now(),acc=0,sendT=0,hudT=0,menuT=0;const t0=last;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.1,(now-last)/1000);last=now;const t=(now-t0)/1000;
@@ -654,7 +658,9 @@ function frame(now){
   if(phase==='end'){phaseT-=dt;if(phaseT<=0)toMenu()}
   for(const p of players.values()){if(!p.view)p.view=makeChar(p);p.view.sync(t,dt);p.view.G.visible=p.view.tag.visible=p.view.ring.visible=p.view.blob.visible=phase!=='menu';if(window.NAK.camOverride)p.view.tag.visible=false}
   updateCamera(dt);occlusion(dt);
-  if(useBloom)composer.render();else renderer.render(scene,camera);
+  // automatická kvalita: keď hra nestíha (< 40 snímok/s), zníži rozlíšenie, vypne žiaru a nakoniec tiene
+  fpsN++;fpsT+=dt;if(fpsT>=2){const fps=fpsN/fpsT;fpsN=0;fpsT=0;if(qFix===null&&fps<40&&quality>0&&now-qT>3000&&!document.hidden){quality--;qT=now;applyQuality()}}
+  if(useBloom&&quality>=2)composer.render();else renderer.render(scene,camera);
   if(phase==='menu'&&now-prevT>700){prevT=now;const pc=$('prev'),cv=renderer.domElement,w=cv.width,h=cv.height,sw=Math.min(w,h*16/9),sh=sw*9/16;pc.getContext('2d').drawImage(cv,(w-sw)/2,(h-sh)/2,sw,sh,0,0,pc.width,pc.height)}
   sendT-=dt;if(sendT<=0){sendT=0.2;sendState()}
   hudT-=dt;if(hudT<=0){hudT=0.25;hud();if(phase==='menu'){menuT-=1;if(menuT<=0){menuT=4;drawMenu()}}}
@@ -662,4 +668,4 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 // na testovanie
-window.NAK={spawnItem,throwItem,astar,nearestNode,players,L,SET,command,startGame,get phase(){return phase},items,traps,sim(sec){let t=0;for(let i=0;i<sec*60;i++){t+=1/60;update(1/60,t)}}};
+window.NAK={scene,renderer,get quality(){return quality},spawnItem,throwItem,astar,nearestNode,players,L,SET,command,startGame,get phase(){return phase},items,traps,sim(sec){let t=0;for(let i=0;i<sec*60;i++){t+=1/60;update(1/60,t)}}};
