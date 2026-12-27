@@ -6,9 +6,9 @@ import {BAKED,PACKS,meshOf,prop,lavaMat,raftMat} from './gfx.js';
 export const FH=4.2;
 export const Y=f=>f*FH+0.35;
 export const MAPS=[
-  {id:'lava',name:'Lávová dielňa'},
   {id:'kuchyna',name:'Kuchyňa'},
   {id:'lab',name:'Laboratórium'},
+  {id:'lava',name:'Lávová dielňa'},
   {id:'sklenik',name:'Skleník'},
   {id:'strecha',name:'Strecha'},
   {id:'stavba',name:'Stavenisko'},
@@ -451,7 +451,7 @@ export function buildLevel(root,mapId,mode='nakaza'){
     // hrniec (dá sa naň vyliezť – pokrievka je plošina)
     cyl(3.0,4.2,null,-27.5,0.6+2.1,7.6,null,steel,32);cyl(3.15,0.3,null,-27.5,4.95,7.6,null,steel,32);cyl(3.05,0.35,null,-27.5,5.2,7.6,null,mat('#b8bcc8',{metalness:0.9,roughness:0.2}),32);cyl(0.5,0.6,null,-27.5,5.6,7.6,null,mat('#1a1a1a'),16);
     for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.18,8,16,Math.PI),steelD);h.position.set(-27.5+s*3.1,4.0,7.6);h.rotation.set(0,s>0?Math.PI/2:-Math.PI/2,Math.PI/2);scene.add(h)}
-    boxes.push({x0:-30,x1:-25,y0:0.6,y1:5.35,z0:5.1,z1:10.1,walk:true,kind:'slab'});
+    boxes.push({x0:-30.1,x1:-24.9,y0:0.6,y1:5.35,z0:5.0,z1:10.8,walk:true,kind:'slab'});
     // panvica s volským okom
     cyl(2.2,0.7,null,-20,0.95,8,null,black,28);cyl(1.9,0.05,null,-20,1.31,8,null,mat('#2a2a2e',{metalness:0.5,roughness:0.25}),28);boxes.push({x0:-21.8,x1:-18.2,y0:0.6,y1:1.3,z0:6.2,z1:9.8,walk:true,kind:'box'});
     vbox(4,0.35,0.6,'#1a1a1a',-15.8,1.05,8,null,black);

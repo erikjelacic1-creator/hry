@@ -22,9 +22,9 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 const SPEED=8.66, INF_BONUS=1.02, GRAV=26, JUMP=13.2, R=0.6, H=3.3;
 const COUNTDOWN=20, SPRINT_T=4, SHIELD_T=5, DJ_T=10, SLOW_TIME=3, FREEZE_TIME=2, ZONE_T=10, ZONE_R=3.4, HIT_R=2.5, HIT_CD=0.55, PUSH_R=2.6, PUSH_CD=1.1, TRAP_TIME=2.5, BLAST_R=3.6, LUNGE_CD=4, PULSE_R=3.8, PULL_R=15, SMOKE_T=6, SMOKE_R=4.5;
 const MODES=['nakaza','lava','ffa','tim'],MODE_N={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý proti každému',tim:'Strieľačka – tímy'};
-const SET={mode:MODES.includes(store.get('nak-mode'))?store.get('nak-mode'):'nakaza',min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid',map:store.get('nak-map')||'lab',lives:Math.max(1,Math.min(10,Number(store.get('nak-lives'))||3))};
+const SET={mode:MODES.includes(store.get('nak-mode'))?store.get('nak-mode'):'nakaza',min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid',map:store.get('nak-map')||'kuchyna',lives:Math.max(1,Math.min(10,Number(store.get('nak-lives'))||3))};
 
-if(!MAPS.some(m=>m.id===SET.map))SET.map='lab';
+if(!MAPS.some(m=>m.id===SET.map))SET.map='kuchyna';
 const loadEl=$('load');
 await Promise.all([loadFruits(),loadWeapons(),loadMapGfx(SET.map),document.fonts?.load("800 54px 'Baloo 2'",'FÁZA 2').catch(()=>0)]);if(loadEl)loadEl.classList.remove('on');
 // ---------------- scéna ----------------
@@ -529,7 +529,7 @@ function spawnChest(w){const n=spawnSpot(n=>n.tag!=='riser'&&!chests.some(c=>Mat
   const g=new THREE.Group();g.position.set(n.x,n.y,n.z);scene.add(g);
   const hold=new THREE.Group();hold.position.y=1.25;g.add(hold);const wm=weaponModel(w);wm.scale.setScalar(w==='bazuka'?0.75:w==='grenade'?1.4:1);wm.rotation.y=Math.PI/2;hold.add(wm);
   const ring=new THREE.Mesh(new THREE.RingGeometry(0.95,1.2,32),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.8,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=0.06;g.add(ring);
-  const bd=new THREE.Sprite(new THREE.SpriteMaterial({map:wBadge(w),depthWrite:false,fog:false,toneMapped:false,transparent:true}));bd.scale.set(3.1,1.157,1);bd.position.y=3.15;g.add(bd);
+  const bd=new THREE.Sprite(new THREE.SpriteMaterial({map:wBadge(w),depthWrite:false,fog:false,toneMapped:false,transparent:true}));bd.scale.set(4.0,1.493,1);bd.position.y=3.3;g.add(bd);
   chests.push({x:n.x,y:n.y,z:n.z,g,hold,ring,w,t:0})}
 function spawnPickup(){const n=spawnSpot(n=>!pickups.some(c=>Math.hypot(c.x-n.x,c.z-n.z)<8));if(!n)return;const type=Math.random()<0.5?'ar':'hp';const g=new THREE.Group();g.position.set(n.x,n.y+1.3,n.z);scene.add(g);
   const pm=pickupModel(type);pm.scale.setScalar(type==='ar'?0.95:0.9);g.add(pm);

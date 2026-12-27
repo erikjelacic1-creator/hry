@@ -249,7 +249,7 @@ body[data-mode=pad] #load{display:none}
 // postavičky: farba menovky, názov, emoji (poradie = KINDS vo fruit.js); nakazení sú hnilí
 window.NAK_COLS=[['#ffd60a','Banán','🍌','banan'],['#ff8c00','Mrkva','🥕','mrkva'],['#d98bff','Špargľa','🌱','sparga'],['#9a4dff','Baklažán','🍆','baklazan'],['#2fa866','Fazuľa','🫘','fazula'],['#8be04a','Uhorka','🥒','uhorka'],['#19d3bf','Pór','🥬','por'],['#f7e6c0','Petržlen','🌿','petrzlen']];
 window.NAK_CHARS=['Klasik'];
-window.NAK_MAPS={lab:'Laboratórium',sklenik:'Skleník',strecha:'Strecha',stavba:'Stavenisko',kuchyna:'Kuchyňa'};
+window.NAK_MAPS={lava:'Lávová dielňa',lab:'Laboratórium',sklenik:'Skleník',strecha:'Strecha',stavba:'Stavenisko',kuchyna:'Kuchyňa'};
 document.body.dataset.mode=new URLSearchParams(location.search).has('r')?'pad':'host';
 // ikona biohazardu (maska)
 (function(){const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><mask id="m"><rect width="100" height="100" fill="#fff"/><g fill="#000"><circle cx="50.0" cy="31.0" r="13.5"/><circle cx="69.9" cy="65.5" r="13.5"/><circle cx="30.1" cy="65.5" r="13.5"/><circle cx="50" cy="54" r="6"/></g><circle cx="50" cy="54" r="12" fill="none" stroke="#000" stroke-width="2.5"/></mask></defs><g mask="url(#m)"><g fill="#000"><circle cx="50.0" cy="39.0" r="21"/><circle cx="63.0" cy="61.5" r="21"/><circle cx="37.0" cy="61.5" r="21"/></g><circle cx="50" cy="54" r="21" fill="none" stroke="#000" stroke-width="5"/></g></svg>';
