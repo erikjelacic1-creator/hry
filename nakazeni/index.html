@@ -111,7 +111,10 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 #use.inf{background:radial-gradient(circle at 45% 35%,#a01020,#4a0610);box-shadow:0 0 0 4px #ff3a4a,0 0 26px rgba(255,42,58,.85),0 8px 20px rgba(0,0,0,.5)}
 #use.empty{filter:saturate(.25) brightness(.65)}
 #use.cd::after{content:attr(data-cd);position:absolute;inset:0;display:grid;place-items:center;font:400 34px "Russo One",sans-serif;color:#fff;background:rgba(0,0,0,.45);border-radius:50%}
-#use.on,#jump.on{transform:scale(.93)}
+#use.on,#jump.on,#hitb.on{transform:scale(.93)}
+#hitb{display:none;width:118px;height:118px;right:max(26px,env(safe-area-inset-right));top:calc(24% + 128px);background:radial-gradient(circle at 45% 35%,#6a8a10,#2a3a04);box-shadow:0 0 0 4px #9be22a,0 0 26px rgba(155,226,42,.8),0 8px 20px rgba(0,0,0,.5);color:#fff;flex-direction:column;gap:0}
+#hitb span{font-size:50px;line-height:1}#hitb small{font:400 15px "Russo One",sans-serif;letter-spacing:1px}
+#P.inf #hitb{display:flex;align-items:center;justify-content:center}#hitb.cd{filter:brightness(.6)}
 #itn{position:absolute;right:calc(max(26px,env(safe-area-inset-right)) + 118px);width:124px;top:calc(50% + 132px);text-align:center;font:400 12px "Russo One",sans-serif;color:#cfe2ff;z-index:3;pointer-events:none}
 #tab{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:999px;background:rgba(10,16,32,.85);box-shadow:var(--glow);z-index:4;font-weight:800;color:#cfe2ff;font-size:14px}
 /* pripojenie */
@@ -125,9 +128,9 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 .jc label{font-size:14px;color:#dfe8ff;font-weight:600;display:grid;gap:6px}
 .jc input{min-height:46px;font:inherit;font-size:18px;border-radius:12px;border:0;box-shadow:inset 0 0 0 2px rgba(120,170,255,.35);background:#0b1430;color:var(--ink);padding:0 14px}
 #cols{display:flex;flex-wrap:wrap;gap:10px}
-#cols button{width:40px;height:40px;border-radius:50%;position:relative;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+#cols button{width:46px;height:46px;border-radius:50%;position:relative;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);font-size:26px;line-height:46px;text-align:center}
 #cols button.sel{box-shadow:0 0 0 3px #fff,0 0 14px #fff}
-#cols button.sel::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:20px;color:#111}
+#cols button.sel::after{content:"✓";position:absolute;right:-6px;top:-6px;width:20px;height:20px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:14px;line-height:20px;color:#111}
 #cols button.used{opacity:.22}
 #ok{min-height:54px;font-size:20px;display:flex;align-items:center;justify-content:center;gap:10px}
 #lead{display:none;gap:8px;background:#0b1430;border-radius:14px;padding:10px;box-shadow:inset 0 0 0 1px rgba(120,170,255,.2)}
@@ -171,7 +174,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
       <div class="steps"><span><i>1</i>Naskenuj QR kód</span><span><i>2</i>Zadaj svoje meno</span><span><i>3</i>Hraj spolu s ostatnými!</span></div>
       <button id="go" class="ybtn" data-c="start">▶ SPUSTIŤ HRU</button>
     </div>
-    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť</div>
+    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť, <kbd>F</kbd> úder (nakazený)</div>
   </div></div>
 </div>
 
@@ -182,13 +185,14 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
   <button class="ybtn" id="lstart" data-c="start">▶ SPUSTIŤ HRU</button>
   <button class="rbtn" id="jump" aria-label="Skok"><svg viewBox="0 0 24 24"><path d="M12 3 4 12h5v9h6v-9h5z" fill="#fff"/></svg></button>
   <button class="rbtn" id="use" aria-label="Schopnosť"><img id="useImg" alt=""></button>
+  <button class="rbtn" id="hitb" aria-label="Úder"><span>👊</span><small>ÚDER</small></button>
   <div id="itn"></div>
-  <button id="tab" aria-label="Meno a farba">⚙ Meno a farba</button>
+  <button id="tab" aria-label="Meno a postavička">⚙ Meno a postavička</button>
   <div id="panel"><div class="jc">
     <h1><i class="bio"></i><span>NAKAZENÍ</span></h1>
     <h2>PRIPOJENIE DO HRY</h2>
     <label>Tvoje meno<input id="nm" maxlength="14" autocomplete="nickname" placeholder="Tvoje meno"></label>
-    <div><label>Vyber farbu</label><div id="cols" style="margin-top:8px"></div></div>
+    <div><label>Vyber postavičku</label><div id="cols" style="margin-top:8px"></div></div>
     <div id="lead">
       <div class="row"><span>Mapa</span><button data-c="map-">‹</button><b id="lMap"></b><button data-c="map">›</button></div>
       <div class="row"><span>Dĺžka hry</span><button data-c="min-">–</button><b id="lMin"></b><button data-c="min+">+</button></div>
@@ -203,10 +207,10 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 </div>
 
 <script>
-// farby: bez červenej (červení sú nakazení)
-window.NAK_COLS=[['#ffd60a','Žltá'],['#22c55e','Zelená'],['#1e7bff','Modrá'],['#ff8c00','Oranžová'],['#a03cff','Fialová'],['#6fd6ff','Bledomodrá'],['#ff5fd2','Ružová'],['#f2f2f7','Biela'],['#b8ff2e','Limetková'],['#00c2a8','Tyrkysová'],['#ffb3a1','Broskyňová'],['#8b5a2b','Hnedá']];
+// postavičky: farba menovky, názov, emoji (poradie = KINDS vo fruit.js); nakazení sú hnilí
+window.NAK_COLS=[['#ff5fd2','Jahoda','🍓'],['#ff8c00','Mrkva','🥕'],['#ffd60a','Banán','🍌'],['#f2f2f7','Paradajka','🍅'],['#22c55e','Brokolica','🥦'],['#a03cff','Baklažán','🍆'],['#e11d48','Jablko','🍎'],['#ffb3a1','Pomaranč','🍊'],['#8b5a2b','Hríb','🍄'],['#1e7bff','Čučoriedka','🫐'],['#00c2a8','Uhorka','🥒'],['#6fd6ff','Hruška','🍐']];
 window.NAK_CHARS=['Klasik'];
-window.NAK_MAPS={lab:'Laboratórium',sklenik:'Skleník',strecha:'Strecha',stavba:'Stavenisko'};
+window.NAK_MAPS={lab:'Laboratórium',sklenik:'Skleník',strecha:'Strecha',stavba:'Stavenisko',kuchyna:'Kuchyňa'};
 document.body.dataset.mode=new URLSearchParams(location.search).has('r')?'pad':'host';
 // ikona biohazardu (maska)
 (function(){const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><mask id="m"><rect width="100" height="100" fill="#fff"/><g fill="#000"><circle cx="50.0" cy="31.0" r="13.5"/><circle cx="69.9" cy="65.5" r="13.5"/><circle cx="30.1" cy="65.5" r="13.5"/><circle cx="50" cy="54" r="6"/></g><circle cx="50" cy="54" r="12" fill="none" stroke="#000" stroke-width="2.5"/></mask></defs><g mask="url(#m)"><g fill="#000"><circle cx="50.0" cy="39.0" r="21"/><circle cx="63.0" cy="61.5" r="21"/><circle cx="37.0" cy="61.5" r="21"/></g><circle cx="50" cy="54" r="21" fill="none" stroke="#000" stroke-width="5"/></g></svg>';

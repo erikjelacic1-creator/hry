@@ -9,6 +9,7 @@ export const MAPS=[
   {id:'sklenik',name:'Skleník'},
   {id:'strecha',name:'Strecha'},
   {id:'stavba',name:'Stavenisko'},
+  {id:'kuchyna',name:'Kuchyňa'},
 ];
 
 export function buildLevel(scene,mapId){
@@ -38,7 +39,7 @@ export function buildLevel(scene,mapId){
     const alongX=Math.abs(x1-x0)>Math.abs(z1-z0),len=alongX?Math.abs(x1-x0):Math.abs(z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;
     vbox(alongX?len:0.09,0.09,alongX?0.09:len,col,cx,y+1.05,cz);vbox(alongX?len:0.06,0.06,alongX?0.06:len,col,cx,y+0.55,cz);
     const n=Math.max(1,Math.round(len/1.6));for(let i=0;i<=n;i++){const t=i/n-0.5;vbox(0.09,1.1,0.09,col,cx+(alongX?t*len:0),y+0.55,cz+(alongX?0:t*len))}
-    if(T.railCol)boxes.push({x0:cx-(alongX?len/2:0.08),x1:cx+(alongX?len/2:0.08),y0:y,y1:y+1.1,z0:cz-(alongX?0.08:len/2),z1:cz+(alongX?0.08:len/2),walk:false,kind:'rail'});
+    if(T.railCol)boxes.push({x0:cx-(alongX?len/2:0.08),x1:cx+(alongX?len/2:0.08),y0:y,y1:y+4.2,z0:cz-(alongX?0.08:len/2),z1:cz+(alongX?0.08:len/2),walk:false,kind:'rail'});
   }
   // plošina na nohách; rails = reťazec strán: n (z0), s (z1), w (x0), e (x1); o.glass = sklenená
   function platform(x,z,w,d,y,o={}){
@@ -60,7 +61,7 @@ export function buildLevel(scene,mapId){
     const grp=new THREE.Group();grp.position.copy(m.position);grp.quaternion.copy(m.quaternion);scene.add(grp);
     if(o.rails!==false)for(const s of [-1,1]){vbox(0.1,0.1,len,o.rail||T.rail,s*w/2,1.0,0,grp);for(let t=-len/2;t<=len/2;t+=1.6)vbox(0.1,1.0,0.1,o.rail||T.rail,s*w/2,0.5,t,grp)}
     if(Math.abs(y2-y1)>0.5&&o.steps!==false){const sl=Math.atan2(y2-y1,hl);for(let t=-len/2+0.25;t<len/2;t+=0.5){const st=vbox(w-0.1,0.12,0.3,o.step||T.step,0,0.08,t,grp);st.rotation.x=sl}}
-    ramps.push({ax:x1,ay:y1,az:z1,bx:x2,by:y2,bz:z2,w,dx:(x2-x1)/hl,dz:(z2-z1)/hl,hl});
+    ramps.push({ax:x1,ay:y1,az:z1,bx:x2,by:y2,bz:z2,w,dx:(x2-x1)/hl,dz:(z2-z1)/hl,hl,rails:o.rails!==false});
   }
   const CC=['#2457c9','#d8324a','#7b3fd1','#1e8fbf','#e8a21a'];let ci=0;
   function container(x,lvl,z,rot,c,len=12){
@@ -355,6 +356,137 @@ export function buildLevel(scene,mapId){
     spawns=[[-10,14],[-2,16],[6,14],[14,12],[-14,0],[0,1],[16,16],[-30,6]];
   }
   // =====================================================================
+  // =====================================================================
+  // KUCHYŇA: pracovná doska je ihrisko; hrniec, syrová rampa, valček ako mostík, polica s pohármi, drez, taniere
+  else if(mapId==='kuchyna'){
+    B={x0:-34,x1:34,z0:-22,z1:22};
+    theme={sky:['#2a1840','#5a2a6a','#c0607a'],fog:['#4a2a5a',160,340],hemi:['#ffe8d0','#6a3a8a',0.8],sun:['#ffe0b8',2.3],exposure:0.92};
+    Object.assign(T,{deck:'#c88a52',step:'#a86a3a',rail:'#8a5a32',trim:'#7a4a28',ladder:'#d8a060',pillar:'#8a5a32',strip:'#ffb860'});
+    const cv=(draw,s=256)=>{const c=document.createElement('canvas');c.width=c.height=s;draw(c.getContext('2d'),s);return c};
+    const texM=(c,rx,ry,o={})=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return new THREE.MeshStandardMaterial({map:t,roughness:0.55,...o})};
+    const woodCv=(a,b)=>cv((x,s)=>{x.fillStyle=a;x.fillRect(0,0,s,s);x.globalAlpha=0.3;x.strokeStyle=b;for(let i=0;i<34;i++){x.lineWidth=1+rnd()*3;x.beginPath();const y=rnd()*s;x.moveTo(0,y);x.bezierCurveTo(s*.3,y+8*rnd(),s*.6,y-8*rnd(),s,y);x.stroke()}x.globalAlpha=1});
+    const WOOD=woodCv('#c88a52','#6a3a1a'),WOOD2=woodCv('#9a5a32','#4a2410'),WOOD3=woodCv('#e0a868','#9a6030');
+    const woodM=(w,d,c=WOOD)=>texM(c,Math.max(1,w/6),Math.max(1,d/6));
+    const checkCv=(a,b)=>cv((x,s)=>{for(let i=0;i<8;i++)for(let k=0;k<8;k++){x.fillStyle=(i+k)%2?a:b;x.fillRect(i*s/8,k*s/8,s/8,s/8)}x.globalAlpha=.22;x.fillStyle=a;for(let i=0;i<8;i++)x.fillRect(i*s/8,0,s/16,s);x.globalAlpha=1});
+    const steel=mat('#cfd2dc',{metalness:0.85,roughness:0.28}),steelD=mat('#6a6e7a',{metalness:0.8,roughness:0.35}),black=mat('#24242c',{metalness:0.4,roughness:0.35});
+    const cheese=mat('#eab230',{roughness:0.6}),cheeseH=mat('#e0a420',{roughness:0.7}),tomato=mat('#e8322a',{roughness:0.3}),leafM=mat('#3cae2a',{roughness:0.5}),cream=mat('#f6f0e6',{roughness:0.35});
+    // vodorovný valec s kolíziou kvádra (h = výška vrchu)
+    const cylBox=(r,h,m,x,z,o={})=>{cyl(r,h,null,x,(o.y||0)+h/2,z,null,m,o.seg||24);if(!o.noCol)boxes.push({x0:x-r*0.8,x1:x+r*0.8,y0:o.y||0,y1:(o.y||0)+h,z0:z-r*0.8,z1:z+r*0.8,walk:o.walk!==false,kind:o.kind||'box'})};
+    // pevná rampa (klin až po zem) s vlastným materiálom – ako syr
+    function wedge(x1,y1,z1,x2,y2,z2,w,m,holes){
+      const hl=Math.hypot(x2-x1,z2-z1),dx=(x2-x1)/hl,dz=(z2-z1)/hl;
+      const s=new THREE.Shape();s.moveTo(0,0);s.lineTo(hl,0);s.lineTo(hl,y2);s.lineTo(0,y1);s.lineTo(0,0);
+      const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false});g.translate(0,0,-w/2);
+      const o=new THREE.Mesh(g,m);o.position.set(x1,0,z1);o.rotation.y=-Math.atan2(dz,dx);o.castShadow=o.receiveShadow=true;scene.add(o);
+      if(holes)for(let i=0;i<holes;i++){const t=0.15+rnd()*0.7,yy=0.4+rnd()*(y1+(y2-y1)*t-0.8),sd=rnd()<0.5?-1:1;const hm=new THREE.Mesh(new THREE.SphereGeometry(0.25+rnd()*0.3,10,8),cheeseH);hm.scale.set(1,1,0.25);hm.position.set(x1+dx*hl*t-dz*sd*w/2,yy,z1+dz*hl*t+dx*sd*w/2);hm.lookAt(hm.position.x-dz*sd,yy,hm.position.z+dx*sd);scene.add(hm)}
+      ramps.push({ax:x1,ay:y1,az:z1,bx:x2,by:y2,bz:z2,w,dx,dz,hl,rails:false});
+    }
+    // šikmá doska (obrúsok, varecha) bez zábradlia
+    function slab(x1,y1,z1,x2,y2,z2,w,m){
+      const len=Math.hypot(x2-x1,y2-y1,z2-z1),hl=Math.hypot(x2-x1,z2-z1);
+      const o=new THREE.Mesh(new THREE.BoxGeometry(w,0.2,len),m);o.position.set((x1+x2)/2,(y1+y2)/2-0.1,(z1+z2)/2);o.lookAt(x2,y2-0.1,z2);o.castShadow=o.receiveShadow=true;scene.add(o);
+      ramps.push({ax:x1,ay:y1,az:z1,bx:x2,by:y2,bz:z2,w,dx:(x2-x1)/hl,dz:(z2-z1)/hl,hl,rails:false});
+    }
+    // ---- pracovná doska (podlaha ihriska) ----
+    {const c=cv((x,s)=>{x.fillStyle='#a898bd';x.fillRect(0,0,s,s);for(let i=0;i<2;i++)for(let k=0;k<2;k++){const col=new THREE.Color((i+k)%2?'#ddd0e8':'#cbbcd9').lerp(new THREE.Color('#e6dcef'),rnd()*0.3);x.fillStyle=col.getStyle();x.fillRect(i*s/2+3,k*s/2+3,s/2-6,s/2-6)}x.globalAlpha=0.08;x.fillStyle='#fff';x.fillRect(10,10,s/2-30,8);x.globalAlpha=1});
+      const W=B.x1-B.x0+8,D=B.z1-B.z0+8,g=new THREE.Mesh(new THREE.BoxGeometry(W,1,D),texM(c,W/6,D/6,{roughness:0.3,metalness:0.05}));g.position.set(0,-0.5,0);g.receiveShadow=true;scene.add(g)}
+    // predná hrana dosky + skrinky pod ňou, dlážka kuchyne hlboko dole
+    vbox(B.x1-B.x0+9,1.2,1.2,null,0,-0.3,B.z1+4.4,null,woodM(80,1,WOOD2));
+    for(let x=B.x0-2;x<B.x1+2;x+=9.5){vbox(9.2,12,0.6,null,x+4.75,-7,B.z1+4.3,null,woodM(9,12,WOOD));vbox(1.6,0.4,0.5,'#d8c8a0',x+4.75,-2.2,B.z1+4.7,null,mat('#e0d0a8',{metalness:0.6,roughness:0.3}))}
+    {const fl=new THREE.Mesh(new THREE.PlaneGeometry(200,120),texM(checkCv('#d8d0e0','#7a6a8a'),20,12,{roughness:0.6}));fl.rotation.x=-Math.PI/2;fl.position.set(0,-13,60);scene.add(fl)}
+    // nízky okraj dosky (drevená lišta) – nedá sa zísť z dosky
+    for(let x=B.x0;x<B.x1;x+=4){box(4,1.0,0.7,null,x+2,0.5,B.z1,{walk:false,kind:'fence',m:woodM(4,1,WOOD2)});box(4,1.0,0.7,null,x+2,0.5,B.z0,{walk:false,kind:'fence',m:woodM(4,1,WOOD2)})}
+    for(let z=B.z0;z<B.z1;z+=4){box(0.7,1.0,4,null,B.x0,0.5,z+2,{walk:false,kind:'fence',m:woodM(1,4,WOOD2)});box(0.7,1.0,4,null,B.x1,0.5,z+2,{walk:false,kind:'fence',m:woodM(1,4,WOOD2)})}
+    // ---- zadná stena: kachličky, okno, police, kvetiny, digestor ----
+    {const c=cv((x,s)=>{x.fillStyle='#5e4f7c';x.fillRect(0,0,s,s);for(let i=0;i<4;i++)for(let k=0;k<4;k++){x.fillStyle=new THREE.Color('#8a7aa8').lerp(new THREE.Color('#9a8ab8'),rnd()).getStyle();x.fillRect(i*64+3,k*64+3,58,58)}});
+      vbox(130,34,1,null,0,16,B.z0-6,null,texM(c,26,7,{roughness:0.35}));
+      for(const sx of [-1,1]){const w=vbox(1,34,60,null,sx*62,16,B.z0+20,null,texM(c,12,7,{roughness:0.35}));}}
+    vbox(130,1.2,5,null,0,-0.4,B.z0-3.2,null,woodM(130,5,WOOD2));
+    // okno so západom slnka
+    vbox(16,10,0.3,'#ffcf8a',-14,12,B.z0-5.4,null,neon('#ffb860',0.9));for(const o of [-8.2,0,8.2])vbox(0.6,10.6,0.6,'#e8d8c0',-14+o,12,B.z0-5.2);vbox(17,0.6,0.6,'#e8d8c0',-14,17.1,B.z0-5.2);vbox(17.6,0.6,1.6,'#e8d8c0',-14,6.8,B.z0-4.8);
+    for(let i=0;i<3;i++){cyl(0.8,1.1,'#d0703a',-19+i*5,7.7,B.z0-4.8);for(let k=0;k<6;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),leafM);l.scale.set(0.3,1.1,0.12);l.position.set(-19+i*5+Math.cos(k)*0.4,9.2,B.z0-4.8+Math.sin(k)*0.3);l.rotation.z=(k-2.5)*0.4;scene.add(l)}}
+    for(const [sx,y] of [[10,13],[24,9]]){vbox(12,0.5,2.4,null,sx,y,B.z0-4.6,null,woodM(12,2,WOOD2));for(let i=0;i<4;i++){cyl(0.8,1.8,null,sx-4.2+i*2.8,y+1.15,B.z0-4.6,null,new THREE.MeshStandardMaterial({color:'#d8eef4',transparent:true,opacity:0.55,roughness:0.08}));cyl(0.84,0.45,null,sx-4.2+i*2.8,y+2.25,B.z0-4.6,null,mat(['#e05a3a','#f0b030','#5ab04a','#a04ad8'][i]))}}
+    // visiace náradie
+    vbox(24,0.25,0.25,'#c8c8d4',8,17,B.z0-4.9,null,steel);for(let i=0;i<6;i++){const x=-2+i*4;vbox(0.12,1.6,0.12,'#c8c8d4',x,16.1,B.z0-4.8,null,steel);if(i%2)cyl(1.1,0.3,null,x,14.2,B.z0-4.7,null,black).rotation.x=Math.PI/2;else{vbox(0.4,3,0.2,'#c88a52',x,14,B.z0-4.7,null,woodM(1,3,WOOD3));const sp=new THREE.Mesh(new THREE.SphereGeometry(0.7,12,8),woodM(1,1,WOOD3));sp.scale.set(1,1.3,0.3);sp.position.set(x,12.2,B.z0-4.7);scene.add(sp)}}
+    // chladnička a skrinky po bokoch (mimo poľa)
+    vbox(11,26,9,'#8f9ad8',B.x1+9,13,B.z0+4,null,mat('#8f9ad8',{metalness:0.25,roughness:0.3}));vbox(11.05,0.3,9.05,'#6a74b8',B.x1+9,16,B.z0+4);vbox(0.4,5,0.5,'#ddd',B.x1+3.4,19,B.z0+7.5,null,steel);vbox(0.4,5,0.5,'#ddd',B.x1+3.4,11,B.z0+7.5,null,steel);
+    for(const sx of [-1,1]){const xx=sx>0?B.x1+7:B.x0-7;vbox(12,1,B.z1-B.z0+8,null,xx,-0.5,4,null,mat('#d4c6e0',{roughness:0.35}));vbox(0.6,12,B.z1-B.z0+8,null,xx+sx*5.7,-7,4,null,woodM(1,12,WOOD));
+      for(let z=B.z0+12;z<B.z1;z+=9)vbox(7,8,8.4,null,xx+sx*2.5,18,z+4.2,null,woodM(7,8,WOOD))}
+    vbox(8,30,9,null,B.x0-8,15,B.z0+4,null,woodM(8,30,WOOD));
+    // závesné lampy nad doskou
+    for(const x of [-18,0,18]){vbox(0.1,10,0.1,'#222',x,30,2);const sh=new THREE.Mesh(new THREE.ConeGeometry(2.4,2.2,20,1,true),mat('#3a2a5a',{side:THREE.DoubleSide}));sh.position.set(x,24,2);scene.add(sh);const bl=new THREE.Mesh(new THREE.SphereGeometry(0.8,12,10),neon('#ffe0a0',2.4));bl.position.set(x,23.2,2);scene.add(bl)}
+
+    // ================= PREKÁŽKY NA DOSKE =================
+    // ---- sporák vľavo vpredu: platňa, horák (páli = spomaľuje), hrniec s pokrievkou, panvica ----
+    box(14,0.6,10,null,-24,0.3,11,{kind:'box',m:black});
+    for(const [bx,bz] of [[-28,8],[-20,8],[-28,14],[-20,14]]){const r=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.18,8,28),mat('#111',{metalness:0.6}));r.rotation.x=Math.PI/2;r.position.set(bx,0.66,bz);scene.add(r);const r2=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.12,6,20),mat('#111',{metalness:0.6}));r2.rotation.x=Math.PI/2;r2.position.set(bx,0.66,bz);scene.add(r2)}
+    {const f=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.22,8,28),neon('#4aa8ff',3));f.rotation.x=Math.PI/2;f.position.set(-28,0.72,14);scene.add(f);for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const c=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.5,6),neon('#7ac8ff',3));c.position.set(-28+Math.cos(a)*1.1,0.95,14+Math.sin(a)*1.1);scene.add(c)}
+      hazards.push({type:'tox',x0:-29.4,x1:-26.6,z0:12.6,z1:15.4,y:0.6})}
+    for(let i=0;i<4;i++)cyl(0.45,0.5,null,-29+i*3,0.5,16.6,null,mat('#e0e0e8',{metalness:0.7,roughness:0.3}),16);
+    // hrniec (dá sa naň vyliezť – pokrievka je plošina)
+    cyl(3.0,4.2,null,-27.5,0.6+2.1,7.6,null,steel,32);cyl(3.15,0.3,null,-27.5,4.95,7.6,null,steel,32);cyl(3.05,0.35,null,-27.5,5.2,7.6,null,mat('#b8bcc8',{metalness:0.9,roughness:0.2}),32);cyl(0.5,0.6,null,-27.5,5.6,7.6,null,mat('#1a1a1a'),16);
+    for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.18,8,16,Math.PI),steelD);h.position.set(-27.5+s*3.1,4.0,7.6);h.rotation.set(0,s>0?Math.PI/2:-Math.PI/2,Math.PI/2);scene.add(h)}
+    boxes.push({x0:-30,x1:-25,y0:0.6,y1:5.35,z0:5.1,z1:10.1,walk:true,kind:'slab'});
+    // panvica s volským okom
+    cyl(2.2,0.7,null,-20,0.95,8,null,black,28);cyl(1.9,0.05,null,-20,1.31,8,null,mat('#2a2a2e',{metalness:0.5,roughness:0.25}),28);boxes.push({x0:-21.8,x1:-18.2,y0:0.6,y1:1.3,z0:6.2,z1:9.8,walk:true,kind:'box'});
+    vbox(4,0.35,0.6,'#1a1a1a',-15.8,1.05,8,null,black);
+    {const eg=new THREE.Mesh(new THREE.CircleGeometry(1.2,20),cream);eg.rotation.x=-Math.PI/2;eg.position.set(-20.3,1.35,8.2);scene.add(eg);const yo=new THREE.Mesh(new THREE.SphereGeometry(0.5,14,10),mat('#ffb020',{roughness:0.2}));yo.scale.y=0.5;yo.position.set(-20.2,1.42,8.1);scene.add(yo)}
+    // ---- syrová rampa → syrový blok → valček (mostík vo výške) → plechovka ----
+    wedge(-14,0,3.5,-14,3,-3,4.2,cheese,10);
+    box(4.4,3,4.4,null,-14,1.5,-5.2,{kind:'box',m:cheese});for(let i=0;i<6;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(0.3+rnd()*0.25,10,8),cheeseH);h.scale.z=0.25;h.position.set(-15.6+rnd()*3.2,0.5+rnd()*2,-2.98);scene.add(h)}
+    cylBox(1.6,3,steel,0,-5.2);cyl(1.62,0.25,null,0,3.0,-5.2,null,steelD,24);cyl(1.62,1.4,null,0,1.6,-5.2,null,mat('#e8503a',{roughness:0.45}),24);
+    {const rp=cyl(0.95,13,null,-7,2.1,-5.2,null,woodM(2,6,WOOD3),20);rp.rotation.z=Math.PI/2;boxes.push({x0:-11.8,x1:-1.6,y0:1.2,y1:3.0,z0:-5.95,z1:-4.45,walk:true,kind:'walk'});
+      for(const s of [-1,1]){const h=cyl(0.45,2.4,null,-7+s*7.7,2.1,-5.2,null,mat('#b06a30'),12);h.rotation.z=Math.PI/2}}
+    // kockový cukor ako schodík k plechovke
+    for(const [x,z,h] of [[3.2,-2.6,1.4],[3.4,-0.6,0.7]]){box(1.6,h,1.6,null,x,h/2,z,{kind:'box',m:mat('#ffffff',{roughness:0.9})})}
+    // ---- varecha ako skokanský mostík z plechovky na stoh kuchárok ----
+    slab(1.6,3,-5.2,6.2,4.2,-5.2,2.4,woodM(1,3,WOOD3));for(const s of [-1,1])vbox(0.16,3.9,0.16,'#6a3a1a',6.0,1.95,-5.2+s*1.0);
+    // stoh kuchárok (plošina vo výške 3)
+    {const cols=['#3a6ad8','#d84a5a','#f0b030','#5ab04a','#a04ad8'];for(let i=0;i<5;i++){const w=8-rnd()*0.6,d=5.6-rnd()*0.5;vbox(w,0.6,d,cols[i],15+(rnd()-0.5)*0.5,0.3+i*0.6,-5.4+(rnd()-0.5)*0.4);vbox(w-0.3,0.5,0.1,'#f6f0e0',15,0.3+i*0.6,-5.4+d/2+0.02)}
+      boxes.push({x0:11,x1:19,y0:0,y1:3.0,z0:-8.2,z1:-2.6,walk:true,kind:'slab'})}
+    // ---- kockovaný obrúsok: rampa z kuchárok na policu ----
+    slab(17.5,3,-8.2,17.5,6.4,-14.6,4,texM(checkCv('#e8506a','#ffffff'),2,3,{roughness:0.8}));
+    // ---- polica pri stene (výška 6.4) s pohármi a korením ----
+    const shelf=platform(-6,-18.4,44,5,6.4,{tex:(w,d)=>woodM(w,d,WOOD2),trim:false,legs:false,kind:'slab'});
+    for(let x=-26;x<=14;x+=10){vbox(0.6,6.2,4.4,null,x,3.1,-19.6,null,woodM(1,6,WOOD2));boxes.push({x0:x-0.3,x1:x+0.3,y0:0,y1:6.2,z0:-21.8,z1:-17.4,walk:false,kind:'col'})}
+    for(const [x,c,h] of [[-22,'#e05a3a',2.2],[-14,'#f0b030',1.6],[-2,'#5ab04a',2.4],[6,'#a04ad8',1.6]]){cylBox(1.0,h,new THREE.MeshStandardMaterial({color:'#d8eef4',transparent:true,opacity:0.6,roughness:0.08}),x,-19.4,{y:6.4});cyl(1.05,0.5,null,x,6.4+h+0.2,-19.4,null,mat(c),20);cyl(0.85,h*0.6,null,x,6.4+h*0.3,-19.4,null,mat(c,{roughness:0.8}),16)}
+    for(let i=0;i<5;i++)cyl(0.4,1.0,null,-9+i*0.9,6.9,-20.2,null,mat(['#c84a2a','#e8c040','#6a8a3a','#8a4a2a','#d8d0c0'][i]),12);
+    // ---- toster vzadu vľavo (vysoký blok) ----
+    box(7,4.6,4,null,-27,2.3,-9,{kind:'slab',m:mat('#d8dde8',{metalness:0.75,roughness:0.25})});for(const s of [-1,1]){vbox(2.6,0.12,0.6,'#222',-27+s*1.8,4.62,-9);vbox(2.2,1.6,0.25,'#d8a060',-27+s*1.8,5.2,-9,null,woodM(1,1,WOOD3))}vbox(0.5,1.4,0.6,'#222',-23.3,2.6,-9);
+    // ---- chlieb ----
+    {const lo=new THREE.Mesh(new THREE.CapsuleGeometry(1.4,4.2,8,16),mat('#c8783a',{roughness:0.7}));lo.rotation.z=Math.PI/2;lo.scale.set(1,1,1.15);lo.position.set(-25,1.3,-1);lo.castShadow=true;scene.add(lo);for(let i=0;i<4;i++){const c=vbox(0.15,0.1,2.6,'#e8b070',-26.6+i*1.1,2.72,-1);c.rotation.y=0.4}
+      boxes.push({x0:-28,x1:-22,y0:0,y1:2.6,z0:-2.4,z1:0.4,walk:true,kind:'box'})}
+    // ---- drez vpravo (voda spomaľuje) a kohútik ----
+    box(11,1.4,9,null,26.5,0.7,-3,{kind:'box',m:steel});{const w=new THREE.Mesh(new THREE.PlaneGeometry(8.4,6.4),new THREE.MeshStandardMaterial({color:'#6ac8e8',emissive:'#2a8ab0',emissiveIntensity:0.4,roughness:0.05,transparent:true,opacity:0.85}));w.rotation.x=-Math.PI/2;w.position.set(26.5,1.43,-3);scene.add(w);
+      for(let i=0;i<5;i++){const bb=new THREE.Mesh(new THREE.SphereGeometry(0.25+rnd()*0.3,10,8),new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:0.7,roughness:0.05}));bb.position.set(24+rnd()*5,1.6,-5+rnd()*4);scene.add(bb)}
+      hazards.push({type:'tox',x0:22.3,x1:30.7,z0:-6.2,z1:0.2,y:1.4})}
+    cylBox(0.5,6,steel,26.5,-7.6,{y:1.4,walk:false,kind:'col'});{const a=new THREE.Mesh(new THREE.TorusGeometry(1.6,0.4,10,20,Math.PI),steel);a.position.set(26.5,7.4,-6);a.rotation.y=Math.PI/2;scene.add(a);cyl(0.45,0.6,null,26.5,6.9,-4.4,null,steel,12)}
+    // ---- taniere a prepravka s paradajkami vpravo vpredu ----
+    for(let i=0;i<7;i++)cyl(2.4-(i%2)*0.1,0.3,null,27,0.17+i*0.32,13,null,mat('#f4f0f6',{roughness:0.2}),28);boxes.push({x0:25,x1:29,y0:0,y1:2.2,z0:11,z1:15,walk:true,kind:'box'});
+    box(7,2.4,4.6,null,19,1.2,16,{kind:'box',m:woodM(7,2,WOOD)});for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.SphereGeometry(0.95,16,12),tomato);t.scale.y=0.82;t.position.set(16.8+(i%3)*2.2,2.95,15+Math.floor(i/3)*2);scene.add(t);const l=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6),leafM);l.scale.y=0.3;l.position.set(t.position.x,3.7,t.position.z);scene.add(l)}
+    // ---- doska na krájanie s nožom a plátkami paradajky ----
+    box(12,0.5,6,null,4,0.25,15.5,{kind:'box',m:woodM(12,6,WOOD3)});
+    vbox(7,0.14,1.5,null,3,0.6,16.2,null,mat('#e4e8f0',{metalness:0.95,roughness:0.12})).rotation.y=0.15;vbox(3,0.55,0.9,null,7.9,0.72,15.5,null,mat('#2a1810',{roughness:0.5})).rotation.y=0.15;
+    for(const [x,z] of [[-0.5,14],[0.6,16.6],[-0.2,18]]){cyl(1.0,0.3,null,x,0.65,z,null,tomato,20);const in2=new THREE.Mesh(new THREE.CircleGeometry(0.8,16),mat('#ff7a6a'));in2.rotation.x=-Math.PI/2;in2.position.set(x,0.81,z);scene.add(in2)}
+    // ---- hrnčeky a mixér ako stĺpy ----
+    cylBox(1.3,2.4,mat('#5ab0e0',{roughness:0.3}),-4,-12);{const h=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.2,8,16),mat('#5ab0e0'));h.position.set(-2.5,1.3,-12);h.rotation.y=Math.PI/2;scene.add(h)}
+    cylBox(1.1,1.8,mat('#f08aa0',{roughness:0.3}),10,8);{const h=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.18,8,16),mat('#f08aa0'));h.position.set(11.3,1,8);h.rotation.y=Math.PI/2;scene.add(h)}
+    cylBox(1.5,1.2,mat('#40404a',{metalness:0.5}),22,6,{kind:'box'});cyl(1.4,4.2,null,22,3.3,6,null,new THREE.MeshStandardMaterial({color:'#c8e8f4',transparent:true,opacity:0.45,roughness:0.05}),20);boxes.push({x0:20.8,x1:23.2,y0:1.2,y1:5.4,z0:4.8,z1:7.2,walk:false,kind:'col'});
+    // ---- krabica od vajec ----
+    box(7,1.1,3.4,null,-12,0.55,16,{kind:'box',m:mat('#c8b090',{roughness:0.9})});for(let i=0;i<6;i++){const e=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,10),cream);e.scale.y=1.25;e.position.set(-14.5+(i%3)*2.5,1.5,15.2+Math.floor(i/3)*1.6);scene.add(e)}
+    // ---- otočný tanier s varechami (zhodí) ----
+    {const x=4,z=4,len=4.2,g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+      cyl(2.0,0.4,null,0,0.2,0,g,woodM(2,2,WOOD2),24);cyl(0.5,1.4,null,0,0.9,0,g,mat('#e8506a'),16);
+      const rot=new THREE.Group();rot.position.y=1.2;g.add(rot);
+      for(const s of [-1,1]){const st=vbox(len,0.35,0.5,null,s*(0.6+len/2),0,0,rot,woodM(2,1,WOOD3));const sp=new THREE.Mesh(new THREE.SphereGeometry(0.75,12,8),woodM(1,1,WOOD3));sp.scale.set(1.3,0.35,1);sp.position.set(s*(0.9+len),0,0);rot.add(sp)}
+      box(1.6,1.8,1.6,'#000',x,0.9,z,{hidden:true,walk:false,kind:'col'});rot.userData.dyn=true;hazards.push({type:'hammer',x,z,len:1.0+len,ang:0,spin:1.4,obj:rot})}
+    // ---- rozliate maslo (šmýka) ----
+    for(const [x,z,dx,dz] of [[-6,10,1,0],[14,2,-1,0]]){boostPad(x,z,dx,dz);const b=new THREE.Mesh(new THREE.CircleGeometry(2.2,20),mat('#ffe680',{roughness:0.1,transparent:true,opacity:0.55}));b.rotation.x=-Math.PI/2;b.scale.y=0.7;b.position.set(x,0.02,z);scene.add(b);vbox(1.6,0.8,1.0,'#fff0a0',x-dx*2.6,0.4,z-1.8,null,mat('#fff0a0',{roughness:0.4}))}
+    // ---- hnilé fľaky (len dekor) a príbor na doske ----
+    for(const [x,z,s] of [[-8,-1,1.6],[18,10,1.2],[-30,-16,1.4],[30,18,1.1]]){const p=new THREE.Mesh(new THREE.CircleGeometry(s,18),neon('#8fe02a',0.4));p.rotation.x=-Math.PI/2;p.scale.y=0.7;p.position.set(x,0.02,z);scene.add(p)}
+    {const f=vbox(5,0.12,0.4,null,-2,0.06,19.5,null,steel);f.rotation.y=0.3;const s=new THREE.Mesh(new THREE.SphereGeometry(0.8,12,8),steel);s.scale.set(1,0.15,0.7);s.position.set(0.8,0.1,20.3);scene.add(s)}
+    spawns=[[-8,6],[0,9],[8,11],[14,9],[-16,9],[2,0],[20,10],[-4,18]];
+  }
   else if(mapId==='strecha'){
     B={x0:-34,x1:34,z0:-22,z1:22};
     theme={sky:['#0a0820','#2a1660','#7a2c8a'],fog:['#261a52',110,280],hemi:['#c3a8ff','#2b2140',0.95],sun:['#d6c8ff',2.0],exposure:1.1};
@@ -456,7 +588,7 @@ export function buildLevel(scene,mapId){
     for(let i=0;i<8;i++)spawns.push([-14+i*5,12+(i%2)*3]);
   }
   // podklad mimo poľa
-  const og=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(mapId==='sklenik'?'#1c2a22':'#121019'));og.rotation.x=-Math.PI/2;og.position.y=-0.06;scene.add(og);
+  const og=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(mapId==='sklenik'?'#1c2a22':mapId==='kuchyna'?'#3a2a4a':'#121019'));og.rotation.x=-Math.PI/2;og.position.y=mapId==='kuchyna'?-13.1:-0.06;scene.add(og);
 
   // ---------- rebríky na plochy, kam sa nedá dostať + navigácia ----------
   let nav=buildNav(boxes,ramps,ladders,B);
