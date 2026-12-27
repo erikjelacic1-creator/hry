@@ -12,7 +12,8 @@ let col=Number(store.get('nak-col'));if(!Number.isInteger(col)||col<0||col>=COLS
 let ch=0;
 const SID=Math.random().toString(36).slice(2,9);
 let seq=0,st=null,stAt=0,hs=null,stN=-1,ready=false,leaving=false;
-const inp={mx:0,my:0,jh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
+const inp={mx:0,my:0,jh:false,fh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
+let team=Number(store.get('nak-team'));if(team!==0&&team!==1)team=null;
 
 // ---------- panel: meno a farba ----------
 $('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="background:'+c[0]+'">'+(c[2]||'')+'</button>').join('');
@@ -34,12 +35,13 @@ $('ok').addEventListener('click',()=>{
 });
 $('tab').addEventListener('click',()=>{P.classList.add('open')});
 const cmd=e=>{const b=e.target.closest('[data-c]');if(!b)return;inp.cmd=b.dataset.c;inp.cn++;send(true);if(b.dataset.c==='start'){ready=true;P.classList.remove('open')}};
-$('lead').addEventListener('click',cmd);$('lstart').addEventListener('click',cmd);
+$('lead').addEventListener('click',cmd);
+$('teams').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;team=+b.dataset.t;store.set('nak-team',team);render();send(true)});$('lstart').addEventListener('click',cmd);
 
 // ---------- sieť ----------
 const net=window.NakNet.pad(code,onSt);
 function send(force){
-  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
+  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,tm:team,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
   net.send(m,!force);lastSend=performance.now();
 }
 let lastSend=0,dirty=false;
@@ -63,16 +65,26 @@ function render(){
   drawPanel();
   const isLead=st.lead===pid&&(st.ph==='menu'||st.ph==='end');
   $('lead').classList.toggle('on',isLead);
+  const gm=(st.set&&st.set.mode)||'nakaza';P.dataset.gm=gm;const shoot=gm==='ffa'||gm==='tim';
+  $('teams').classList.toggle('on',gm==='tim');for(const b of $('teams').querySelectorAll('[data-t]'))b.classList.toggle('sel',+b.dataset.t===team);
+  if(isLead)$('lMode').textContent={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý',tim:'Strieľačka – tímy'}[gm];
   if(isLead){$('lMin').textContent=st.set.min+' min';$('lBots').textContent=st.set.bots;$('lDiff').textContent=st.set.diff==='hard'?'Náročná':'Stredná';$('lMap').textContent=(window.NAK_MAPS||{})[st.set.map]||st.set.map||''}
   const r=$('role');
   if(st.ph==='menu'){r.textContent=isLead?'TY SPÚŠŤAŠ HRU':'ČAKÁ SA NA ŠTART';r.className=''}
-  else if(st.ph==='end'){r.textContent=st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ';r.className=''}
+  else if(st.ph==='end'){r.textContent=st.wn||(st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ');r.className=''}
+  else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+'♥'.repeat(me.lv)+'♡'.repeat(Math.max(0,3-me.lv)):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+'♥'.repeat(me.lv)+'♡'.repeat(Math.max(0,3-me.lv))+(me.dd?' · K.O.':'');r.className=me.out||me.dd?'inf':''}
   else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!':st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
   $('lstart').classList.toggle('on',isLead);
   P.classList.toggle('inf',!!(me&&me.inf));
   const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený');if(me.sh>0)fx.push('štít '+me.sh+' s');if(me.dj>0)fx.push('dvojitý skok '+me.dj+' s');if(me.sp>0)fx.push('šprint '+me.sp+' s')}
   $('fx').textContent=fx.join(' · ');
   const tl=st.ph==='count'?st.cd:st.tl;$('pTime').textContent=st.ph==='play'||st.ph==='count'?String(Math.floor(tl/60)).padStart(2,'0')+':'+String(tl%60).padStart(2,'0'):'';
+  if(gm!=='nakaza'){$('fx').textContent=shoot&&me?'❤ '+me.hp+'  🛡 '+me.ar:'';$('pTime').textContent='';P.classList.remove('inf');P.classList.toggle('out',!!(me&&me.out));
+    if(shoot&&me){const W={noz:'Nôž',pistol:'Pištoľ',smg:'Samopal',rifle:'Útočná puška',shotgun:'Brokovnica',sniper:'Ostreľovačka',bazuka:'Bazuka',plasma:'Plazmová puška'};
+      $('useT').textContent=me.w==='noz'||(me.mg+me.rs<=0&&me.w)?'🔪 ÚDER':'🔫 STRIEĽAJ';$('hitI').textContent='🔄';$('hitL').textContent='PREBIŤ';
+      $('itn').textContent=!me.w?'':me.w==='noz'?'NÔŽ':me.rl?'PREBÍJAM…':me.mg+me.rs<=0?(W[me.w]||'').toUpperCase()+' · PRÁZDNA':(W[me.w]||'').toUpperCase()+'  '+me.mg+' / '+me.rs}
+    $('pushb').classList.toggle('cd',!!(me&&me.pd>0));return}
+  $('hitI').textContent='👊';$('hitL').textContent='ÚDER';P.classList.remove('out');
   // tlačidlo schopnosti: predmet, inak výpad (nakazený) / blesk (zdravý, prázdne)
   const u=$('use'),it=me&&me.it,inf=!!(me&&me.inf);const k=it||(inf?'lunge':'sprint');
   if(u.dataset.k!==k){u.dataset.k=k;$('useImg').src=window.NakIcons.url(k,168,false)}
@@ -96,7 +108,8 @@ $('zL').addEventListener('pointerup',endL);$('zL').addEventListener('pointercanc
 const J=$('jump');
 J.addEventListener('pointerdown',e=>{e.preventDefault();try{J.setPointerCapture(e.pointerId)}catch(x){}J.classList.add('on');inp.jc++;inp.jh=true;buzz(12);send(true)});
 for(const ev of ['pointerup','pointercancel'])J.addEventListener(ev,()=>{J.classList.remove('on');inp.jh=false;dirty=true});
-$('use').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('use').classList.add('on');inp.uc++;buzz(25);send(true)});
+$('use').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{$('use').setPointerCapture(e.pointerId)}catch(x){}$('use').classList.add('on');inp.uc++;inp.fh=true;buzz(25);send(true)});
+for(const ev of ['pointerup','pointercancel'])$('use').addEventListener(ev,()=>{inp.fh=false;dirty=true});
 $('pushb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('pushb').classList.add('on');inp.pc++;buzz(20);send(true)});
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('pushb').addEventListener(ev,()=>$('pushb').classList.remove('on'));
 $('hitb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('hitb').classList.add('on');inp.hc++;buzz(30);send(true)});

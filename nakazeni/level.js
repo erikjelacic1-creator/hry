@@ -12,10 +12,10 @@ export const MAPS=[
   {id:'kuchyna',name:'Kuchyňa'},
 ];
 
-export function buildLevel(scene,mapId){
+export function buildLevel(scene,mapId,mode='nakaza'){
   if(!MAPS.some(m=>m.id===mapId))mapId=MAPS[0].id;
   let seed=42; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const boxes=[], ramps=[], ladders=[], cranes=[], hazards=[];
+  const boxes=[], ramps=[], ladders=[], cranes=[], hazards=[], risers=[];
   const M={};
   const mat=(c,o={})=>M[c+JSON.stringify(o)]||=new THREE.MeshStandardMaterial({color:c,roughness:0.75,...o});
   const neon=(c,i=2.2)=>M['n'+c+i]||=new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:i,roughness:0.4});
@@ -596,6 +596,48 @@ export function buildLevel(scene,mapId){
     for(const [c,x,z] of [['#ff3fc8',-50,-40],['#36e0ff',30,15],['#a03cff',-10,10],['#36e0ff',-40,0]])point(c,x,14,z,260,60);
     for(let i=0;i<8;i++)spawns.push([-14+i*5,12+(i%2)*3]);
   }
+  // ---------- doplnky podľa módu: kryty pre strieľačku, plošiny na skákanie pre lávu ----------
+  {const kit=mapId==='kuchyna';
+    const freeAt=(x,z,r)=>{if(x-r<B.x0+2||x+r>B.x1-2||z-r<B.z0+2||z+r>B.z1-2)return false;
+      if(boxes.some(b=>b.y0<4&&x+r>b.x0-1.0&&x-r<b.x1+1.0&&z+r>b.z0-1.0&&z-r<b.z1+1.0))return false;
+      for(const p of ramps)for(const [a,c] of [[0,0],[r,r],[-r,r],[r,-r],[-r,-r],[r+1.2,0],[-r-1.2,0],[0,r+1.2],[0,-r-1.2]])if(rampY(p,x+a,z+c)!==null)return false;
+      if(ladders.some(l=>Math.hypot(l.bx-x,l.bz-z)<r+2.2))return false;
+      for(const h of hazards){if(h.type==='tox'&&x+r>h.x0-1&&x-r<h.x1+1&&z+r>h.z0-1&&z-r<h.z1+1)return false;if((h.type==='boost'||h.type==='hammer')&&Math.hypot(h.x-x,h.z-z)<r+(h.len||h.r)+1.5)return false}
+      if(spawns.some(([a,c])=>Math.hypot(a-x,c-z)<r+1.5))return false;return true};
+    const spots=[];for(let x=B.x0+4;x<B.x1-3;x+=3.2)for(let z=B.z0+4;z<B.z1-3;z+=3.2)spots.push([x+(rnd()-0.5)*1.2,z+(rnd()-0.5)*1.2]);
+    for(let i=spots.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]]}
+    const wood=(w,h,d,x,y,z)=>{box(w,h,d,'#a8703c',x,y+h/2,z,{kind:'box'});const e='#6e4524';for(const o of [-1,1]){vbox(w+0.06,0.18,0.18,e,x,y+h/2+o*(h/2-0.09),z+d/2);vbox(w+0.06,0.18,0.18,e,x,y+h/2+o*(h/2-0.09),z-d/2);vbox(0.18,0.18,d+0.06,e,x+w/2,y+h/2+o*(h/2-0.09),z);vbox(0.18,0.18,d+0.06,e,x-w/2,y+h/2+o*(h/2-0.09),z)}
+      for(const sz of [-1,1]){const k=vbox(0.16,Math.hypot(w,h)*0.9,0.06,e,x,y+h/2,z+sz*(d/2+0.03));k.rotation.z=Math.atan2(w,h)*(sz>0?1:-1)}};
+    if(mode==='ffa'||mode==='tim'){
+      // kryty: bedne, steny, kuchynské krabice; vysoké tak, aby sa za ne dalo schovať, a stále sa na ne dá vyskočiť
+      const want=Math.min(26,Math.round((B.x1-B.x0)*(B.z1-B.z0)/130));let n=0,ci=0;const used=[];
+      const CER=['#ffb020','#ff5a8a','#4ab0ff','#7ad04a'];
+      for(const [x,z] of spots){if(n>=want)break;const type=n%4;if(used.some(([a,c])=>Math.hypot(a-x,c-z)<5.5))continue;
+        if(type===0){if(!freeAt(x,z,1.6))continue;wood(2.6,2.5,2.6,x,0,z);if(rnd()<0.5){wood(1.6,1.4,1.6,x+0.2,2.5,z-0.2)}}
+        else if(type===1){const ax=rnd()<0.5;if(!freeAt(x,z,ax?3.2:1.2)&&!freeAt(x,z,3.2))continue;const w=ax?5.6:1.2,d=ax?1.2:5.6;
+          if(kit){box(w,2.3,d,'#f4f0ea',x,1.15,z,{kind:'box'});vbox(w+0.08,0.2,d+0.08,'#ff6a5a',x,2.2,z);vbox(w+0.08,0.2,d+0.08,'#ff6a5a',x,0.4,z)}
+          else{box(w,2.3,d,'#8a8698',x,1.15,z,{kind:'box'});for(let i=-2;i<=2;i++)vbox(ax?0.9:1.25,0.34,ax?1.25:0.9,i%2?'#ffc61a':'#1c1c22',x+(ax?i*1.1:0),2.05,z+(ax?0:i*1.1))}}
+        else if(type===2){if(!freeAt(x,z,1.5))continue;
+          if(kit){const c=CER[ci++%4];box(2.4,3.4,1.2,c,x,1.7,z,{kind:'box'});vbox(1.6,1.4,0.04,'#fff6e0',x,2.0,z+0.62);vbox(0.9,0.9,0.05,'#e8402a',x,1.9,z+0.64)}
+          else{for(const [a,c] of [[-0.75,-0.75],[0.75,-0.75],[-0.75,0.75],[0.75,0.75]]){cyl(0.7,2.4,'#3a6ad8',x+a,1.2,z+c);vbox(1.0,0.12,0.12,'#ffc61a',x+a,1.6,z+c+0.7)}box(3,2.4,3,'#000',x,1.2,z,{hidden:true,kind:'box'})}}
+        else{if(!freeAt(x,z,2.2))continue;wood(2.2,2.0,2.2,x-1.2,0,z);wood(2.2,2.8,2.2,x+1.2,0,z+0.3)}
+        used.push([x,z]);n++}
+    }
+    if(mode==='lava'){
+      // nízke kamene na skákanie (od začiatku) a stĺpy, ktoré sa vysunú vo fáze 2 (schodíky 2 → 4 → 6 m)
+      const stoneC=kit?['#ffd27a','#ff9a7a','#9ad0ff']:['#8a8698','#a08a7a','#7a8aa0'];let n=0,k=0;const used=[];
+      for(const [x,z] of spots){if(k>=4)break;let pts=null;for(let tr=0;tr<6&&!pts;tr++){const ang=rnd()*Math.PI*2,dx=Math.cos(ang)*4.6,dz=Math.sin(ang)*4.6;
+        const q=[0,1,2].map(i=>[x+dx*i,z+dz*i]);if(q.every(([a,c])=>freeAt(a,c,1.7)&&!used.some(([u,v])=>Math.hypot(u-a,v-c)<7)))pts=q}if(!pts)continue;
+        pts.forEach(([a,c],i)=>{const h=2.2+i*2,col=['#ffb040','#5ad0ff','#ff7ad0'][i];
+          const g=new THREE.Group();g.position.set(a,0,c);g.userData.dyn=true;scene.add(g);
+          const body=new THREE.Mesh(geoBox,mat('#ece6f4',{roughness:0.35}));body.scale.set(3,h,3);body.position.y=h/2;body.castShadow=body.receiveShadow=true;g.add(body);
+          const top=new THREE.Mesh(geoBox,mat(col,{roughness:0.35,emissive:col,emissiveIntensity:0.3}));top.scale.set(3.3,0.3,3.3);top.position.y=h-0.12;top.castShadow=true;g.add(top);
+          const ar=neon('#7affa0',2.2);for(const yy of [0.3,0.6]){const c2=new THREE.Mesh(new THREE.ConeGeometry(0.35,0.55,4),ar);c2.position.set(0,h*yy,1.55);g.add(c2)}
+          const b=box(3,h,3,'#000',a,h/2,c,{hidden:true,kind:'riser'});risers.push({b,g,h});used.push([a,c])});k++}
+      for(const [x,z] of spots){if(n>=12)break;if(!freeAt(x,z,1.6)||used.some(([a,c])=>Math.hypot(a-x,c-z)<6))continue;const h=n%2?1.3:2.1;
+        box(2.6,h,2.6,stoneC[n%3],x,h/2,z,{kind:'box',m:mat(stoneC[n%3],{roughness:0.5})});vbox(2.7,0.14,2.7,'#ffffff',x,h-0.05,z,null,mat('#fff4e0',{emissive:'#ffb040',emissiveIntensity:0.25}));used.push([x,z]);n++}
+    }
+  }
   // podklad mimo poľa
   const og=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(mapId==='sklenik'?'#1c2a22':mapId==='kuchyna'?'#3a2a4a':'#121019'));og.rotation.x=-Math.PI/2;og.position.y=mapId==='kuchyna'?-13.1:-0.06;scene.add(og);
 
@@ -625,7 +667,7 @@ export function buildLevel(scene,mapId){
   }
   {const reach=new Set(),q=[];nav.forEach((n,i)=>{if(n.tag==='ground'){reach.add(i);q.push(i)}});while(q.length){const i=q.pop();for(const [j] of nav[i].e)if(!reach.has(j)){reach.add(j);q.push(j)}}nav.forEach((n,i)=>n.reach=reach.has(i))}
   mergeStatic(scene);
-  return {boxes,ramps,ladders,cranes,hazards,nav,spawns:spawns.map(([x,z])=>({x,z})),B,theme,map:mapId};
+  return {boxes,ramps,ladders,cranes,hazards,risers,nav,spawns:spawns.map(([x,z])=>({x,z})),B,theme,map:mapId,mode};
 }
 
 // výška povrchu pod bodom (x,z), ktorý nie je vyššie než maxY
