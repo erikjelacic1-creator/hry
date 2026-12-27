@@ -235,13 +235,21 @@ export function buildLevel(scene,mapId){
     // nebezpečenstvá: toxické jazierka, šípkové rampy (výstrel), rotujúce kladivo
     toxPool(-12,6,6,4);toxPool(14,-10,5,4);toxPool(2,-20,6,3.5);toxPool(-28,-2,4,5);
     boostPad(-24,10.5,0,-1);boostPad(-4,5,0,-1);boostPad(25,-1.5,-1,0);boostPad(6,9,1,0);
-    hammer(-6,12,5.2);hammer(20,12,4.6,-1.2);
+    hammer(-4,13,4.6);hammer(20,12,4.6,-1.2);
+    // nízke prekážky (do 1,4 m): dá sa cez ne preskočiť a nezakrývajú výhľad
+    const consoleBox=(x,z,rot=0)=>{const w=rot?1.2:2.6,d=rot?2.6:1.2;box(w,1.15,d,'#2a2f3c',x,0.575,z,{kind:'box'});vbox(w-0.3,0.06,d-0.3,'#0d1016',x,1.18,z);
+      nbox(rot?0.7:1.8,0.05,rot?1.8:0.7,['#36e0ff','#3cff6a','#ff3fc8'][Math.floor(rnd()*3)],x,1.22,z,null,1.4);vbox(w+0.06,0.08,d+0.06,'#ffc61a',x,0.04,z)};
+    const barrel=(x,z,c='#d8324a')=>{const o=cyl(0.55,1.3,c,x,0.65,z,null,mat(c,{metalness:0.5,roughness:0.35}),14);cyl(0.57,0.08,'#1b1e26',x,0.35,z);cyl(0.57,0.08,'#1b1e26',x,0.95,z);
+      nbox(0.5,0.02,0.5,'#5cff2a',x,1.31,z,null,1.2);boxes.push({x0:x-0.5,x1:x+0.5,y0:0,y1:1.3,z0:z-0.5,z1:z+0.5,walk:true,kind:'box'})};
+    consoleBox(29.5,3,1);consoleBox(29.5,9,1);consoleBox(12.5,19.5);consoleBox(-31,-2,1);consoleBox(2,-14);
+    for(const [x,z] of [[31.5,-2],[32.6,-0.8],[31.2,-0.2],[-31.5,6],[-30.4,7.2],[0.5,19.5],[1.6,20.6],[-20,6.5]])barrel(x,z,rnd()<0.5?'#d8324a':'#2457c9');
+    crate(-31,-8.5,1.4,2.2,'metal');crate(-31,-11,2.8,2.2,'metal');
+    crate(31,-12.5,1.4,2.2,'metal');
     // kontajnery v radoch
-    const rowC=[['#d8324a',0],['#2457c9',0],['#2457c9',1],['#d8324a',0]];
-    [[-30,15,1],[-25.5,15,1],[-21,15,1],[-16.5,16,1]].forEach(([x,z,r],i)=>container(x,0,z,r,rowC[i][0],10));
-    container(-21,1,15,1,'#7b3fd1',8);
-    container(24,0,18,1,'#d8324a',10);container(28.5,0,18,1,'#2457c9',10);container(28.5,1,19,1,'#2457c9',6);
-    container(6,0,16,0,'#2457c9',10);
+    // kontajnery po bokoch (nezakrývajú stred), vpredu len nízke prekážky
+    container(-33.2,0,-1,1,'#d8324a',10);container(-33.2,0,10,1,'#2457c9',8);container(-33.2,1,-1,1,'#7b3fd1',6);
+    container(33.2,0,14,1,'#d8324a',8);container(33.2,0,-4,1,'#2457c9',8);
+    for(const [x,z,y] of [[-26,18.5,0],[-23.6,18.5,0],[-23.6,18.5,1.4],[-16,20.5,0],[7,17,0],[9.4,17,0],[24,19.5,0],[26.4,19.5,0],[26.4,19.5,1.4]])crate(x,z,1.4,2.2,'metal',y);
     // dekor: DNA nádrž, potrubia, steny haly, biohazard
     const tank=new THREE.Group();tank.position.set(-46,0,-34);scene.add(tank);
     cyl(5.5,2,'#2a2e3a',0,1,0,tank);cyl(5.5,2,'#2a2e3a',0,15,0,tank);
