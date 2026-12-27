@@ -12,10 +12,10 @@ let col=Number(store.get('nak-col'));if(!Number.isInteger(col)||col<0||col>=COLS
 let ch=0;
 const SID=Math.random().toString(36).slice(2,9);
 let seq=0,st=null,stAt=0,hs=null,stN=-1,ready=false,leaving=false;
-const inp={mx:0,my:0,jh:false,jc:0,uc:0,cmd:null,cn:0};
+const inp={mx:0,my:0,jh:false,jc:0,uc:0,hc:0,cmd:null,cn:0};
 
 // ---------- panel: meno a farba ----------
-$('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" style="background:'+c[0]+'"></button>').join('');
+$('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="background:'+c[0]+'">'+(c[2]||'')+'</button>').join('');
 $('nm').value=name;
 function drawPanel(){
   document.documentElement.style.setProperty('--pc',COLS[col][0]);
@@ -39,7 +39,7 @@ $('lead').addEventListener('click',cmd);$('lstart').addEventListener('click',cmd
 // ---------- sieť ----------
 const net=window.NakNet.pad(code,onSt);
 function send(force){
-  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,jc:inp.jc,uc:inp.uc,cmd:inp.cmd,cn:inp.cn};
+  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,jc:inp.jc,uc:inp.uc,hc:inp.hc,cmd:inp.cmd,cn:inp.cn};
   net.send(m,!force);lastSend=performance.now();
 }
 let lastSend=0,dirty=false;
@@ -77,6 +77,7 @@ function render(){
   const u=$('use'),it=me&&me.it,inf=!!(me&&me.inf);const k=it||(inf?'lunge':'sprint');
   if(u.dataset.k!==k){u.dataset.k=k;$('useImg').src=window.NakIcons.url(k,168,false)}
   u.className='rbtn'+(inf?' inf':'')+(!it&&!inf?' empty':'')+(!it&&inf&&me.lc>0?' cd':'');u.dataset.cd=me&&me.lc>0?Math.ceil(me.lc):'';
+  $('hitb').classList.toggle('cd',!!(me&&me.hd>0));
   $('itn').textContent=it?window.NakIcons.AB[it].name:inf?'VÝPAD':'ZBER KOCKY';
 }
 setInterval(render,500);
@@ -96,6 +97,8 @@ const J=$('jump');
 J.addEventListener('pointerdown',e=>{e.preventDefault();try{J.setPointerCapture(e.pointerId)}catch(x){}J.classList.add('on');inp.jc++;inp.jh=true;buzz(12);send(true)});
 for(const ev of ['pointerup','pointercancel'])J.addEventListener(ev,()=>{J.classList.remove('on');inp.jh=false;dirty=true});
 $('use').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('use').classList.add('on');inp.uc++;buzz(25);send(true)});
+$('hitb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('hitb').classList.add('on');inp.hc++;buzz(30);send(true)});
+for(const ev of ['pointerup','pointercancel','pointerleave'])$('hitb').addEventListener(ev,()=>$('hitb').classList.remove('on'));
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('use').addEventListener(ev,()=>$('use').classList.remove('on'));
 
 // ---------- nič sa nesmie zväčšovať ani posúvať ----------
