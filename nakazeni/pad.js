@@ -16,7 +16,7 @@ const inp={mx:0,my:0,jh:false,fh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
 let team=Number(store.get('nak-team'));if(team!==0&&team!==1)team=null;
 
 // ---------- panel: meno a farba ----------
-$('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="background:'+c[0]+'">'+(c[2]||'')+'</button>').join('');
+$('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="--c:'+c[0]+';background-image:url(gfx/t_'+c[3]+'.webp)"></button>').join('');
 $('nm').value=name;
 function drawPanel(){
   document.documentElement.style.setProperty('--pc',COLS[col][0]);
@@ -83,8 +83,8 @@ function render(){
   const tl=st.ph==='count'?st.cd:st.tl;$('pTime').textContent=st.ph==='play'||st.ph==='count'?String(Math.floor(tl/60)).padStart(2,'0')+':'+String(tl%60).padStart(2,'0'):'';
   if(gm!=='nakaza'){$('fx').textContent=shoot&&me?'❤ '+me.hp+'  🛡 '+me.ar:'';$('pTime').textContent='';P.classList.remove('inf');P.classList.toggle('out',!!(me&&me.out));
     if(shoot&&me){const w=me.w,W=WPN[w];
-      $('useT').textContent=!w?'👊 ÚDER':w==='noz'?'🔪 ÚDER':w==='grenade'?'🧨 HOĎ':W[0]+' STRIEĽAJ';
-      $('ammoW').textContent=!w?'BEZ ZBRANE':(W[0]+' '+W[1]).toUpperCase();
+      if($('useT').dataset.w!==(w||'')){$('useT').dataset.w=w||'';const im=w?'<img alt="" src="gfx/w_'+w+'.webp">':'';
+        $('useT').innerHTML=!w?'👊 ÚDER':im+(w==='noz'?'ÚDER':w==='grenade'?'HOĎ':'STRIEĽAJ');$('ammoW').textContent=!w?'BEZ ZBRANE':W[1].toUpperCase()}
       $('ammoN').textContent=!w?'nájdi zbraň':w==='noz'?'∞':w==='laser'?String(me.mg.toFixed(1)).replace('.',',')+' s':String(me.mg);
       $('ammoN').style.fontSize=!w?'16px':'';$('ammo').classList.toggle('low',!!w&&w!=='noz'&&me.mg<=(w==='laser'?1.5:W[2]))}
     $('pushb').classList.toggle('cd',!!(me&&me.pd>0));return}
