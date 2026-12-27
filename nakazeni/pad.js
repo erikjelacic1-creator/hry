@@ -12,7 +12,7 @@ let col=Number(store.get('nak-col'));if(!Number.isInteger(col)||col<0||col>=COLS
 let ch=0;
 const SID=Math.random().toString(36).slice(2,9);
 let seq=0,st=null,stAt=0,hs=null,stN=-1,ready=false,leaving=false;
-const inp={mx:0,my:0,jh:false,fh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
+const inp={mx:0,my:0,jh:false,fh:false,gh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
 let team=Number(store.get('nak-team'));if(team!==0&&team!==1)team=null;
 
 // ---------- panel: meno a farba ----------
@@ -41,7 +41,7 @@ $('teams').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(
 // ---------- sieť ----------
 const net=window.NakNet.pad(code,onSt);
 function send(force){
-  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,tm:team,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
+  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,gh:inp.gh,tm:team,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
   net.send(m,!force);lastSend=performance.now();
 }
 let lastSend=0,dirty=false;
@@ -67,6 +67,7 @@ function render(){
   drawPanel();
   const isLead=st.lead===pid&&(st.ph==='menu'||st.ph==='end');
   $('lead').classList.toggle('on',isLead);
+  P.classList.toggle('held',!!(me&&me.hb));$('grabb').classList.toggle('has',!!(me&&me.gr));
   const gm=(st.set&&st.set.mode)||'nakaza';P.dataset.gm=gm;const shoot=gm==='ffa'||gm==='tim';
   $('teams').classList.toggle('on',gm==='tim');for(const b of $('teams').querySelectorAll('[data-t]'))b.classList.toggle('sel',+b.dataset.t===team);
   if(isLead)$('lMode').textContent={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý',tim:'Strieľačka – tímy'}[gm];
@@ -116,6 +117,9 @@ $('use').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation
 for(const ev of ['pointerup','pointercancel'])$('use').addEventListener(ev,()=>{inp.fh=false;dirty=true});
 $('pushb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('pushb').classList.add('on');inp.pc++;buzz(20);send(true)});
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('pushb').addEventListener(ev,()=>$('pushb').classList.remove('on'));
+// DRŽ platí, kým je prst na tlačidle
+$('grabb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{$('grabb').setPointerCapture(e.pointerId)}catch(x){}$('grabb').classList.add('on');inp.gh=true;buzz(20);send(true)});
+for(const ev of ['pointerup','pointercancel'])$('grabb').addEventListener(ev,()=>{$('grabb').classList.remove('on');inp.gh=false;send(true)});
 $('hitb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('hitb').classList.add('on');inp.hc++;buzz(30);send(true)});
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('hitb').addEventListener(ev,()=>$('hitb').classList.remove('on'));
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('use').addEventListener(ev,()=>$('use').classList.remove('on'));
