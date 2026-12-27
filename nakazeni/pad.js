@@ -12,7 +12,7 @@ let col=Number(store.get('nak-col'));if(!Number.isInteger(col)||col<0||col>=COLS
 let ch=0;
 const SID=Math.random().toString(36).slice(2,9);
 let seq=0,st=null,stAt=0,hs=null,stN=-1,ready=false,leaving=false;
-const inp={mx:0,my:0,jh:false,fh:false,gh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
+const inp={mx:0,my:0,jh:false,fh:false,gh:false,hh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
 
 // ---------- panel: meno a farba ----------
 $('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="--c:'+c[0]+';background-image:url(gfx/t_'+c[3]+'.webp)"></button>').join('');
@@ -52,7 +52,7 @@ $('lstart').addEventListener('click',cmd);
 // ---------- sieť ----------
 const net=window.NakNet.pad(code,onSt);
 function send(force){
-  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,gh:inp.gh,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
+  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,gh:inp.gh,hh:inp.hh,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
   net.send(m,!force);lastSend=performance.now();
 }
 let lastSend=0,dirty=false;
@@ -88,6 +88,7 @@ function render(){
   else if(st.ph==='end'){r.textContent=st.wn||(st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ');r.className=''}
   else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+hearts(me.lv):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+hearts(me.lv)+(me.dd?' · K.O.':'');r.className=me.out||me.dd?'inf':''}
   else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!':st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
+  if(me&&me.stn>0){r.textContent='OMRÁČENÝ '+Math.ceil(me.stn)+' s';r.className='inf'}
   $('lstart').classList.toggle('on',isLead);
   P.classList.toggle('inf',!!(me&&me.inf));
   const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený');if(me.sh>0)fx.push('štít '+me.sh+' s');if(me.dj>0)fx.push('dvojitý skok '+me.dj+' s');if(me.sp>0)fx.push('šprint '+me.sp+' s')}
@@ -105,7 +106,7 @@ function render(){
   const u=$('use'),it=me&&me.it,inf=!!(me&&me.inf);const k=it||(inf?'lunge':'sprint');
   if(u.dataset.k!==k){u.dataset.k=k;$('useImg').src=window.NakIcons.url(k,168,false)}
   u.className='rbtn'+(inf?' inf':'')+(!it&&!inf?' empty':'')+(!it&&inf&&me.lc>0?' cd':'');u.dataset.cd=me&&me.lc>0?Math.ceil(me.lc):'';
-  $('hitb').classList.toggle('cd',!!(me&&me.hd>0));$('pushb').classList.toggle('cd',!!(me&&me.pd>0));
+  $('pushb').classList.toggle('cd',!!(me&&me.pd>0));
   $('itn').textContent=it?window.NakIcons.AB[it].name:inf?'VÝPAD':'ZBER KOCKY';
 }
 setInterval(render,500);
@@ -131,8 +132,9 @@ for(const ev of ['pointerup','pointercancel','pointerleave'])$('pushb').addEvent
 // DRŽ platí, kým je prst na tlačidle
 $('grabb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{$('grabb').setPointerCapture(e.pointerId)}catch(x){}$('grabb').classList.add('on');inp.gh=true;buzz(20);send(true)});
 for(const ev of ['pointerup','pointercancel'])$('grabb').addEventListener(ev,()=>{$('grabb').classList.remove('on');inp.gh=false;send(true)});
-$('hitb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('hitb').classList.add('on');inp.hc++;buzz(30);send(true)});
-for(const ev of ['pointerup','pointercancel','pointerleave'])$('hitb').addEventListener(ev,()=>$('hitb').classList.remove('on'));
+// podržaný ÚDER bije ďalej rovnakým tempom
+$('hitb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{$('hitb').setPointerCapture(e.pointerId)}catch(x){}$('hitb').classList.add('on');inp.hc++;inp.hh=true;buzz(30);send(true)});
+for(const ev of ['pointerup','pointercancel'])$('hitb').addEventListener(ev,()=>{$('hitb').classList.remove('on');inp.hh=false;send(true)});
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('use').addEventListener(ev,()=>$('use').classList.remove('on'));
 
 // ---------- nič sa nesmie zväčšovať ani posúvať ----------

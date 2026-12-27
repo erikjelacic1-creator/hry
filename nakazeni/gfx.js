@@ -3,8 +3,16 @@
 import * as THREE from './vendor/three.module.min.js';
 const VER='13',cache=new Map(),TL=new THREE.TextureLoader();
 
+// stiahnuté súbory ostávajú uložené v prehliadači, druhýkrát sa už neťahajú; pri zmene grafiky treba zvýšiť VER
+const CN='nak-gfx-'+VER,shelf=window.caches?caches.open(CN).catch(()=>null):Promise.resolve(null);
+if(window.caches)caches.keys().then(k=>k.forEach(n=>{if(n.startsWith('nak-gfx-')&&n!==CN)caches.delete(n)})).catch(()=>{});
+const geoUrl=n=>'gfx/'+n+'.geo?v='+VER,texUrl=n=>'gfx/'+n+'.webp?v='+VER;
+async function get(u){const c=await shelf,h=c&&await c.match(u).catch(()=>null);if(h)return h;const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);if(c)c.put(u,r.clone()).catch(()=>{});return r}
+// v menu sa na pozadí po jednom dosťahujú aj ostatné mapy, aby sa pri výbere už nečakalo
+export async function warm(idle){const c=await shelf;if(!c)return;for(const b of Object.values(BAKED))for(const n of b.packs)for(const u of [geoUrl(n),texUrl(n)]){while(!idle())await new Promise(r=>setTimeout(r,1000));try{if(!await c.match(u)){const r=await fetch(u);if(r.ok)await c.put(u,r)}}catch(e){return}}}
+
 // súbory .geo sú zbalené gzipom (GitHub Pages binárne súbory sám nebalí)
-export async function unzip(name){const r=await fetch('gfx/'+name+'.geo?v='+VER);if(!r.ok)throw new Error(name+' '+r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
+export async function unzip(name){const r=await get(geoUrl(name));return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
 async function readBin(name){
   const buf=await unzip(name),hl=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl))),b=new Uint8Array(buf,4+hl),n=h.n,m=h.t*3;
   // stĺpce (x, y, z, u, v) sú uložené ako rozdiely po bajtových rovinách
@@ -16,8 +24,8 @@ async function readBin(name){
   return {h,I,pos:new THREE.BufferAttribute(pos,3),uv:new THREE.BufferAttribute(uv,2,true)};
 }
 // obrázok sa rozbalí mimo hlavného vlákna, aby pri zmene mapy nezamrzlo menu
-async function readTex(name){const u='gfx/'+name+'.webp?v='+VER;let t;
-  if(window.createImageBitmap){const r=await fetch(u);if(!r.ok)throw new Error(name+' '+r.status);t=new THREE.Texture(await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.needsUpdate=true}else t=await TL.loadAsync(u);
+async function readTex(name){let t;
+  if(window.createImageBitmap){const r=await get(texUrl(name));t=new THREE.Texture(await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.needsUpdate=true}else t=await TL.loadAsync(texUrl(name));
   t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 // balík = geometria rozdelená na časti + jedna textúra
 export function pack(name){
@@ -40,7 +48,7 @@ export const BAKED={
   stavba:{packs:['stavba','stavba_o','stavba_d'],bg:'#b890a8',cam:46,light:{sky:'#fff0e6',gnd:'#d8a080',back:'#ffc890',rim:'#ffd8a8'}}
 };
 // keď sa súbor nestiahne ani na druhý pokus, mapa sa ukáže v pôvodnom vzhľade, aby sa dalo hrať
-export const loadMapGfx=async id=>{for(let i=0;i<2&&BAKED[id];i++){const l=[...BAKED[id].packs,'props'];try{await Promise.all(l.map(pack));return}catch(e){console.warn(e);l.forEach(n=>PACKS[n]||cache.delete(n))}}delete BAKED[id]};
+export const loadMapGfx=async id=>{for(let i=0;i<2&&BAKED[id];i++){const l=[...BAKED[id].packs,'props'];try{await Promise.all(l.map(pack));return}catch(e){console.warn(e);const c=await shelf;l.forEach(n=>{if(!PACKS[n]){cache.delete(n);c?.delete(geoUrl(n));c?.delete(texUrl(n))}})}}delete BAKED[id]};
 // uvoľní z pamäte mapy, ktoré sa práve nehrajú (pri návrate sa načítajú z cache prehliadača)
 export function freeMaps(...ids){const on=['props',...ids.flatMap(id=>BAKED[id]?.packs||[])];for(const [n,p] of Object.entries(PACKS))if(!on.includes(n)){p.mat.map.image.close?.();p.mat.map.dispose();p.mat.dispose();for(const g of Object.values(p.parts))g.dispose();delete PACKS[n];cache.delete(n)}}
 export const mapReady=id=>!BAKED[id]||[...BAKED[id].packs,'props'].every(n=>PACKS[n]);

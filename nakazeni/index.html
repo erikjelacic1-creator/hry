@@ -107,14 +107,14 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 #use.empty{filter:saturate(.25) brightness(.65)}
 #use.cd::after{content:attr(data-cd);position:absolute;inset:0;display:grid;place-items:center;font:400 34px "Russo One",sans-serif;color:#fff;background:rgba(0,0,0,.45);border-radius:50%}
 #use.on,#jump.on,#hitb.on{transform:scale(.93)}
-#hitb{display:none;width:112px;height:112px;right:max(22px,env(safe-area-inset-right));bottom:154px;background:radial-gradient(circle at 45% 35%,#6a8a10,#2a3a04);box-shadow:0 0 0 4px #9be22a,0 0 26px rgba(155,226,42,.8),0 8px 20px rgba(0,0,0,.5);color:#fff;flex-direction:column;gap:0}
+#hitb{display:flex;align-items:center;justify-content:center;width:112px;height:112px;right:max(22px,env(safe-area-inset-right));bottom:154px;background:radial-gradient(circle at 45% 35%,#3a6ab0,#142a54);box-shadow:0 0 0 4px #5ab0ff,0 0 20px rgba(90,176,255,.7),0 8px 20px rgba(0,0,0,.5);color:#fff;flex-direction:column;gap:0}
 #hitb span{font-size:50px;line-height:1}#hitb small{font:400 15px "Russo One",sans-serif;letter-spacing:1px}
 #pushb{width:96px;height:96px;right:calc(max(26px,env(safe-area-inset-right)) + 270px);bottom:62px;background:radial-gradient(circle at 45% 35%,#7a4ab0,#2e1454);box-shadow:0 0 0 4px #c08aff,0 0 20px rgba(192,138,255,.7),0 8px 20px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #pushb span{font-size:38px;line-height:1}#pushb small{font:400 13px "Russo One",sans-serif;letter-spacing:1px}#pushb.cd{filter:brightness(.6)}#pushb.on{transform:scale(.93)}
 #grabb{width:92px;height:92px;right:calc(max(26px,env(safe-area-inset-right)) + 144px);bottom:200px;background:radial-gradient(circle at 45% 35%,#1f8a72,#083a30);box-shadow:0 0 0 4px #4ee0bd,0 0 20px rgba(78,224,189,.6),0 8px 20px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #grabb span{font-size:36px;line-height:1}#grabb small{font:400 13px "Russo One",sans-serif;letter-spacing:1px}#grabb.on{transform:scale(.93)}#grabb.has{box-shadow:0 0 0 6px #fff,0 0 30px rgba(78,224,189,1)}
 #P.held #pushb{animation:held .35s infinite alternate}@keyframes held{to{transform:scale(1.14);box-shadow:0 0 0 6px #fff,0 0 34px #c08aff}}
-#P.inf #hitb{display:flex;align-items:center;justify-content:center}#hitb.cd{filter:brightness(.6)}
+#P.inf #hitb{background:radial-gradient(circle at 45% 35%,#6a8a10,#2a3a04);box-shadow:0 0 0 4px #9be22a,0 0 26px rgba(155,226,42,.8),0 8px 20px rgba(0,0,0,.5)}
 #itn{position:absolute;right:calc(max(26px,env(safe-area-inset-right)) + 128px);width:124px;bottom:36px;text-align:center;font:400 12px "Russo One",sans-serif;color:#cfe2ff;z-index:3;pointer-events:none}
 #tab{position:absolute;left:42%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:999px;background:rgba(10,16,32,.85);box-shadow:var(--glow);z-index:4;font-weight:800;color:#cfe2ff;font-size:14px}
 /* pripojenie */
@@ -150,8 +150,9 @@ body[data-mode=pad] #load{display:none}
 #P[data-gm=ffa] #use,#P[data-gm=tim] #use{background:radial-gradient(circle at 45% 35%,#ff7a3a,#a02a0a);box-shadow:0 0 0 4px #ffb03a,0 0 26px rgba(255,150,40,.85),0 8px 20px rgba(0,0,0,.5);width:138px;height:138px;filter:none;right:max(22px,env(safe-area-inset-right));bottom:152px}
 #P[data-gm=ffa] #pushb,#P[data-gm=tim] #pushb{right:calc(max(26px,env(safe-area-inset-right)) + 152px);bottom:112px}
 #P[data-gm=ffa] #useImg,#P[data-gm=tim] #useImg{display:none}#P[data-gm=ffa] #useT,#P[data-gm=tim] #useT{display:block}
-#P[data-gm=ffa] #hitb,#P[data-gm=tim] #hitb{display:none!important;background:radial-gradient(circle at 45% 35%,#3a6ab0,#142a54);box-shadow:0 0 0 4px #5ab0ff,0 0 20px rgba(90,176,255,.7),0 8px 20px rgba(0,0,0,.5)}
-#P[data-gm=lava] #use,#P[data-gm=lava] #hitb,#P[data-gm=lava] #itn{display:none!important}
+#P[data-gm=ffa] #hitb,#P[data-gm=tim] #hitb{width:92px;height:92px;right:calc(max(26px,env(safe-area-inset-right)) + 262px);bottom:114px}#P[data-gm=ffa] #hitb span,#P[data-gm=tim] #hitb span{font-size:36px}
+#P[data-gm=lava] #hitb{right:calc(max(26px,env(safe-area-inset-right)) + 134px);bottom:182px}
+#P[data-gm=lava] #use,#P[data-gm=lava] #itn{display:none!important}
 #P[data-gm=lava] #pushb{width:124px;height:124px;right:calc(max(26px,env(safe-area-inset-right)) + 128px);bottom:40px}
 #P[data-gm=ffa] #grabb,#P[data-gm=tim] #grabb{right:calc(max(26px,env(safe-area-inset-right)) + 154px);bottom:222px}
 #P[data-gm=lava] #grabb{width:112px;height:112px;right:max(22px,env(safe-area-inset-right));bottom:154px}
@@ -181,7 +182,7 @@ body[data-mode=pad] #load{display:none}
     <div class="rbody">
       <div class="box"><h3>PRIPOJ SA HROU</h3><div id="qr"></div><div id="lnk"></div><div id="net">Pripájam…</div></div>
       <div class="box"><h3 id="mPlT">PRIPOJENÍ HRÁČI</h3><ul id="mPl"></ul></div>
-      <div class="box mapbox"><canvas id="prev" width="480" height="270"></canvas>
+      <div class="box mapbox"><img id="prev" alt="">
         <div class="mapnav"><button data-c="map-" aria-label="Predošlá mapa">‹</button><b id="mMap"></b><button data-c="map" aria-label="Ďalšia mapa">›</button></div>
         <div class="set"><div class="mode">Mód <button data-c="mode-" aria-label="Predošlý mód">‹</button><b id="mMode"></b><button data-c="mode" aria-label="Ďalší mód">›</button></div></div>
         <div class="set"><div class="tcas">Čas <button data-c="min-" aria-label="Menej minút">–</button><b id="mMin"></b><button data-c="min+" aria-label="Viac minút">+</button></div>
@@ -194,7 +195,7 @@ body[data-mode=pad] #load{display:none}
       <div class="steps"><span><i>1</i>Naskenuj QR kód</span><span><i>2</i>Zadaj svoje meno</span><span><i>3</i>Hraj spolu s ostatnými!</span></div>
       <button id="go" class="ybtn" data-c="start">▶ SPUSTIŤ HRU</button>
     </div>
-    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>N</kbd> mód, <kbd>T</kbd> tím, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť / streľba, <kbd>F</kbd> úder / prebiť, <kbd>Q</kbd> sotiť, <kbd>R</kbd> držať</div>
+    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>N</kbd> mód, <kbd>T</kbd> tím, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť / streľba, <kbd>F</kbd> úder, <kbd>Q</kbd> sotiť, <kbd>R</kbd> držať</div>
   </div></div>
 </div>
 
