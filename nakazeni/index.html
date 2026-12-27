@@ -114,6 +114,8 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 #use.on,#jump.on,#hitb.on{transform:scale(.93)}
 #hitb{display:none;width:118px;height:118px;right:max(26px,env(safe-area-inset-right));top:calc(24% + 128px);background:radial-gradient(circle at 45% 35%,#6a8a10,#2a3a04);box-shadow:0 0 0 4px #9be22a,0 0 26px rgba(155,226,42,.8),0 8px 20px rgba(0,0,0,.5);color:#fff;flex-direction:column;gap:0}
 #hitb span{font-size:50px;line-height:1}#hitb small{font:400 15px "Russo One",sans-serif;letter-spacing:1px}
+#pushb{width:96px;height:96px;right:calc(max(26px,env(safe-area-inset-right)) + 262px);top:calc(50% + 34px);background:radial-gradient(circle at 45% 35%,#7a4ab0,#2e1454);box-shadow:0 0 0 4px #c08aff,0 0 20px rgba(192,138,255,.7),0 8px 20px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#pushb span{font-size:38px;line-height:1}#pushb small{font:400 13px "Russo One",sans-serif;letter-spacing:1px}#pushb.cd{filter:brightness(.6)}#pushb.on{transform:scale(.93)}
 #P.inf #hitb{display:flex;align-items:center;justify-content:center}#hitb.cd{filter:brightness(.6)}
 #itn{position:absolute;right:calc(max(26px,env(safe-area-inset-right)) + 118px);width:124px;top:calc(50% + 132px);text-align:center;font:400 12px "Russo One",sans-serif;color:#cfe2ff;z-index:3;pointer-events:none}
 #tab{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:999px;background:rgba(10,16,32,.85);box-shadow:var(--glow);z-index:4;font-weight:800;color:#cfe2ff;font-size:14px}
@@ -174,7 +176,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
       <div class="steps"><span><i>1</i>Naskenuj QR kód</span><span><i>2</i>Zadaj svoje meno</span><span><i>3</i>Hraj spolu s ostatnými!</span></div>
       <button id="go" class="ybtn" data-c="start">▶ SPUSTIŤ HRU</button>
     </div>
-    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť, <kbd>F</kbd> úder (nakazený)</div>
+    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť, <kbd>F</kbd> úder (nakazený), <kbd>Q</kbd> sotiť</div>
   </div></div>
 </div>
 
@@ -185,6 +187,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
   <button class="ybtn" id="lstart" data-c="start">▶ SPUSTIŤ HRU</button>
   <button class="rbtn" id="jump" aria-label="Skok"><svg viewBox="0 0 24 24"><path d="M12 3 4 12h5v9h6v-9h5z" fill="#fff"/></svg></button>
   <button class="rbtn" id="use" aria-label="Schopnosť"><img id="useImg" alt=""></button>
+  <button class="rbtn" id="pushb" aria-label="Sotiť"><span>🫸</span><small>SOTIŤ</small></button>
   <button class="rbtn" id="hitb" aria-label="Úder"><span>👊</span><small>ÚDER</small></button>
   <div id="itn"></div>
   <button id="tab" aria-label="Meno a postavička">⚙ Meno a postavička</button>
