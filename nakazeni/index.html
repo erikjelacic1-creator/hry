@@ -45,7 +45,7 @@ body[data-phase=menu] #timer,body[data-phase=menu] #score,body[data-phase=menu] 
 body[data-gm=ffa] #timer,body[data-gm=tim] #timer{display:none}
 body[data-gm=lava] #timer{border-color:#ff8a3a;color:#fff;box-shadow:0 0 18px rgba(255,120,40,.5)}body[data-gm=lava] #tm{font-size:34px}body[data-gm=lava] #tml{color:#ffd27a;font-size:13px;letter-spacing:.5px}
 body[data-gm=nakaza] #side{display:none}
-body:not([data-gm=nakaza]) #mini,body:not([data-gm=nakaza]) .tcas{display:none}
+body:not([data-gm=nakaza]) #mini,body:not([data-gm=nakaza]) .tcas{display:none}body[data-gm=nakaza] .tziv{display:none}
 #side{top:18px;right:18px;display:flex;flex-direction:column;gap:6px;min-width:210px}
 #side div{background:rgba(20,12,36,.9);border:3px solid #a070ff;border-radius:14px;padding:5px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;font-weight:800}
 #side div b{font-size:16px;white-space:nowrap}#side div span{color:#ff5a7a;font-size:15px;letter-spacing:1px}
@@ -114,7 +114,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 .base s:nth-child(1){left:50%;top:10px;transform:translateX(-50%)}.base s:nth-child(2){left:50%;bottom:10px;transform:translateX(-50%)}.base s:nth-child(3){top:50%;left:12px;transform:translateY(-50%)}.base s:nth-child(4){top:50%;right:12px;transform:translateY(-50%)}
 .base b{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#b9c3d6,#6e7891 60%,#4a536a);box-shadow:0 6px 14px rgba(0,0,0,.6),inset 0 -4px 6px rgba(0,0,0,.3)}
 .rbtn{position:absolute;border-radius:50%;z-index:3;touch-action:none;display:grid;place-items:center}
-#jump{width:112px;height:112px;right:max(26px,env(safe-area-inset-right));top:24%;background:radial-gradient(circle at 45% 35%,#2b3550,#121a2e);box-shadow:0 0 0 4px rgba(200,215,255,.35),0 0 0 8px rgba(10,16,32,.9),0 8px 20px rgba(0,0,0,.5)}
+#jump{width:112px;height:112px;left:max(22px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));background:radial-gradient(circle at 45% 35%,#2b3550,#121a2e);box-shadow:0 0 0 4px rgba(200,215,255,.35),0 0 0 8px rgba(10,16,32,.9),0 8px 20px rgba(0,0,0,.5)}
 #jump svg{width:56px;height:56px}
 #use{width:124px;height:124px;right:calc(max(26px,env(safe-area-inset-right)) + 118px);top:50%;background:radial-gradient(circle at 45% 35%,#1a5aa0,#0b2850);box-shadow:0 0 0 4px #43b9ff,0 0 26px rgba(67,185,255,.8),0 8px 20px rgba(0,0,0,.5)}
 #P.inf .base{background:radial-gradient(circle,#4a1420 0,#2a0a12 62%,#1a060c 100%);box-shadow:0 0 0 3px rgba(255,90,110,.3),0 0 0 9px rgba(30,6,12,.9),0 0 0 11px rgba(255,90,110,.2),0 10px 30px rgba(0,0,0,.5)}
@@ -129,7 +129,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 #pushb span{font-size:38px;line-height:1}#pushb small{font:400 13px "Russo One",sans-serif;letter-spacing:1px}#pushb.cd{filter:brightness(.6)}#pushb.on{transform:scale(.93)}
 #P.inf #hitb{display:flex;align-items:center;justify-content:center}#hitb.cd{filter:brightness(.6)}
 #itn{position:absolute;right:calc(max(26px,env(safe-area-inset-right)) + 118px);width:124px;top:calc(50% + 132px);text-align:center;font:400 12px "Russo One",sans-serif;color:#cfe2ff;z-index:3;pointer-events:none}
-#tab{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:999px;background:rgba(10,16,32,.85);box-shadow:var(--glow);z-index:4;font-weight:800;color:#cfe2ff;font-size:14px}
+#tab{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:999px;background:rgba(10,16,32,.85);box-shadow:var(--glow);z-index:4;font-weight:800;color:#cfe2ff;font-size:14px}
 /* pripojenie */
 #panel{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#0e1a34,#050912 75%);overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));touch-action:pan-y}
 #P.open #panel{display:flex}
@@ -159,12 +159,16 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 #hit{position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;transition:opacity .3s;background:radial-gradient(circle,transparent 40%,rgba(255,42,58,.6))}
 #hit.on{opacity:1}
 #useT{display:none;font:400 17px "Russo One",sans-serif;color:#fff;text-align:center;line-height:1.1;pointer-events:none}
-#P[data-gm=ffa] #use,#P[data-gm=tim] #use{background:radial-gradient(circle at 45% 35%,#ff7a3a,#a02a0a);box-shadow:0 0 0 4px #ffb03a,0 0 26px rgba(255,150,40,.85),0 8px 20px rgba(0,0,0,.5);width:138px;height:138px;filter:none}
+#P[data-gm=ffa] #use,#P[data-gm=tim] #use{background:radial-gradient(circle at 45% 35%,#ff7a3a,#a02a0a);box-shadow:0 0 0 4px #ffb03a,0 0 26px rgba(255,150,40,.85),0 8px 20px rgba(0,0,0,.5);width:138px;height:138px;filter:none;right:max(26px,env(safe-area-inset-right));top:calc(50% - 115px)}
+#P[data-gm=ffa] #pushb,#P[data-gm=tim] #pushb{right:calc(max(26px,env(safe-area-inset-right)) + 160px);top:calc(50% - 50px)}
 #P[data-gm=ffa] #useImg,#P[data-gm=tim] #useImg{display:none}#P[data-gm=ffa] #useT,#P[data-gm=tim] #useT{display:block}
-#P[data-gm=ffa] #hitb,#P[data-gm=tim] #hitb{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 45% 35%,#3a6ab0,#142a54);box-shadow:0 0 0 4px #5ab0ff,0 0 20px rgba(90,176,255,.7),0 8px 20px rgba(0,0,0,.5)}
+#P[data-gm=ffa] #hitb,#P[data-gm=tim] #hitb{display:none!important;background:radial-gradient(circle at 45% 35%,#3a6ab0,#142a54);box-shadow:0 0 0 4px #5ab0ff,0 0 20px rgba(90,176,255,.7),0 8px 20px rgba(0,0,0,.5)}
 #P[data-gm=lava] #use,#P[data-gm=lava] #hitb,#P[data-gm=lava] #itn{display:none!important}
 #P[data-gm=lava] #pushb{width:124px;height:124px;right:calc(max(26px,env(safe-area-inset-right)) + 118px);top:50%}
 #P:not([data-gm=nakaza]) .rmin{display:none}
+#ammo{display:none;position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;pointer-events:none;background:#fff;color:#1a1030;border:4px solid #1a1030;border-radius:18px;padding:4px 14px 6px;text-align:center;min-width:96px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+#ammo small{display:block;font:400 12px "Russo One",sans-serif;letter-spacing:.5px}#ammo b{display:block;font:400 30px "Russo One",sans-serif;line-height:1.05}#ammo.low b{color:#e8402a}
+#P[data-gm=ffa] #ammo,#P[data-gm=tim] #ammo{display:block}#P[data-gm=ffa] #itn,#P[data-gm=tim] #itn{display:none}#P[data-gm=nakaza] .rliv{display:none}
 #teams{display:none;gap:6px}#teams.on{display:grid}#teams .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#teams button{min-height:48px;font:400 15px "Russo One",sans-serif;background:#1b2744;color:#fff;border-radius:12px}
 #teams button.t0.sel{background:#d8303a;box-shadow:0 0 0 3px #fff}#teams button.t1.sel{background:#2a7ae0;box-shadow:0 0 0 3px #fff}
 #P.out::before{background:rgba(0,0,0,.5)}
@@ -191,6 +195,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
         <div class="mapnav"><button data-c="map-" aria-label="Predošlá mapa">‹</button><b id="mMap"></b><button data-c="map" aria-label="Ďalšia mapa">›</button></div>
         <div class="set"><div class="mode">Mód <button data-c="mode-" aria-label="Predošlý mód">‹</button><b id="mMode"></b><button data-c="mode" aria-label="Ďalší mód">›</button></div></div>
         <div class="set"><div class="tcas">Čas <button data-c="min-" aria-label="Menej minút">–</button><b id="mMin"></b><button data-c="min+" aria-label="Viac minút">+</button></div>
+          <div class="tziv">Životy <button data-c="liv-" aria-label="Menej životov">–</button><b id="mLiv"></b><button data-c="liv+" aria-label="Viac životov">+</button></div>
           <div>Boti <button data-c="bot-" aria-label="Menej botov">–</button><b id="mBots"></b><button data-c="bot+" aria-label="Viac botov">+</button></div>
           <div><button class="wide" data-c="diff" id="mDiff"></button></div></div>
       </div>
@@ -211,6 +216,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
   <button class="rbtn" id="jump" aria-label="Skok"><svg viewBox="0 0 24 24"><path d="M12 3 4 12h5v9h6v-9h5z" fill="#fff"/></svg></button>
   <button class="rbtn" id="use" aria-label="Schopnosť"><img id="useImg" alt=""><b id="useT"></b></button>
   <button class="rbtn" id="pushb" aria-label="Sotiť"><span>🫸</span><small>SOTIŤ</small></button>
+  <div id="ammo"><small id="ammoW">BEZ ZBRANE</small><b id="ammoN">👊</b></div>
   <button class="rbtn" id="hitb" aria-label="Úder"><span id="hitI">👊</span><small id="hitL">ÚDER</small></button>
   <div id="itn"></div>
   <button id="tab" aria-label="Meno a postavička">⚙ Meno a postavička</button>
@@ -224,6 +230,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
       <div class="row"><span>Mód</span><button data-c="mode-">‹</button><b id="lMode" style="font-size:12px"></b><button data-c="mode">›</button></div>
       <div class="row"><span>Mapa</span><button data-c="map-">‹</button><b id="lMap"></b><button data-c="map">›</button></div>
       <div class="row rmin"><span>Dĺžka hry</span><button data-c="min-">–</button><b id="lMin"></b><button data-c="min+">+</button></div>
+      <div class="row rliv"><span>Životy</span><button data-c="liv-">–</button><b id="lLiv"></b><button data-c="liv+">+</button></div>
       <div class="row"><span>Boti</span><button data-c="bot-">–</button><b id="lBots"></b><button data-c="bot+">+</button></div>
       <div class="row"><span>Obtiažnosť</span><button data-c="diff" id="lDiff" style="min-width:120px;font-size:14px"></button></div>
       <div class="two"><button class="ybtn" data-c="start">▶ ŠTART</button><button data-c="lobby">LOBBY</button></div>

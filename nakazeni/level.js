@@ -634,8 +634,12 @@ export function buildLevel(scene,mapId,mode='nakaza'){
           const top=new THREE.Mesh(geoBox,mat(col,{roughness:0.35,emissive:col,emissiveIntensity:0.3}));top.scale.set(3.3,0.3,3.3);top.position.y=h-0.12;top.castShadow=true;g.add(top);
           const ar=neon('#7affa0',2.2);for(const yy of [0.3,0.6]){const c2=new THREE.Mesh(new THREE.ConeGeometry(0.35,0.55,4),ar);c2.position.set(0,h*yy,1.55);g.add(c2)}
           const b=box(3,h,3,'#000',a,h/2,c,{hidden:true,kind:'riser'});risers.push({b,g,h});used.push([a,c])});k++}
-      for(const [x,z] of spots){if(n>=12)break;if(!freeAt(x,z,1.6)||used.some(([a,c])=>Math.hypot(a-x,c-z)<6))continue;const h=n%2?1.3:2.1;
+      for(const [x,z] of spots){if(n>=7)break;if(!freeAt(x,z,1.6)||used.some(([a,c])=>Math.hypot(a-x,c-z)<6))continue;const h=n%2?1.3:2.1;
         box(2.6,h,2.6,stoneC[n%3],x,h/2,z,{kind:'box',m:mat(stoneC[n%3],{roughness:0.5})});vbox(2.7,0.14,2.7,'#ffffff',x,h-0.05,z,null,mat('#fff4e0',{emissive:'#ffb040',emissiveIntensity:0.25}));used.push([x,z]);n++}
+      // zamknuté prekážky: od začiatku stoja, ale vyskočiť sa na ne dá až vo fáze 2 (lock 1) alebo 3 (lock 2)
+      let m=0;for(const [x,z] of spots){if(m>=14)break;if(!freeAt(x,z,1.6)||used.some(([a,c])=>Math.hypot(a-x,c-z)<5.2))continue;const lk=m%3===2?2:1,h=lk===2?3.4:m%2?1.7:2.5;
+        const b=box(2.6,h,2.6,'#5a4a6a',x,h/2,z,{kind:'box',m:mat(lk===2?'#6a3a5a':'#5a3a3a',{roughness:0.5})});b.lock=lk;
+        vbox(2.7,0.14,2.7,'#ffffff',x,h-0.05,z,null,mat('#ffe0e0',{emissive:lk===2?'#ff3aa0':'#ff3a3a',emissiveIntensity:0.5}));used.push([x,z]);m++}
     }
   }
   // podklad mimo poľa
