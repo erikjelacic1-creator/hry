@@ -32,6 +32,9 @@ export const BAKED={
   kuchyna:{packs:['kuchyna','kuchyna_o','kuchyna_s'],bg:'#3b2758',cam:44},
   lab:{packs:['lab','lab_o','lab_d'],bg:'#2f2552',cam:46,light:{sky:'#f6eeff',gnd:'#c8a8e8',back:'#a8d8ff',rim:'#d8e4ff'}},
   lava:{packs:['lava','lava_o','lava_d'],bg:'#4a1c2e',cam:47,light:{sky:'#ffeef4',gnd:'#ff8a4a',hemi:1.75,key:'#fff0e0',keyI:1.75,back:'#ffb85a',backI:1.9,rim:'#ffc070',rimK:0.95}},
+  strecha:{packs:['strecha','strecha_o','strecha_d'],bg:'#5c4490',cam:46,light:{sky:'#f4e6ff',gnd:'#b890d8',back:'#ffb0d8',rim:'#ffd0e8'}},
+  sklenik:{packs:['sklenik','sklenik_o','sklenik_d'],bg:'#8fcfc4',cam:46,light:{sky:'#fffbea',gnd:'#d0cc90',back:'#ffe8a8',rim:'#fff0c4'}},
+  stavba:{packs:['stavba','stavba_o','stavba_d'],bg:'#b890a8',cam:46,light:{sky:'#fff0e6',gnd:'#d8a080',back:'#ffc890',rim:'#ffd8a8'}}
 };
 // keď sa súbor nestiahne ani na druhý pokus, mapa sa ukáže v pôvodnom vzhľade, aby sa dalo hrať
 export const loadMapGfx=async id=>{for(let i=0;i<2&&BAKED[id];i++){const l=[...BAKED[id].packs,'props'];try{await Promise.all(l.map(pack));return}catch(e){console.warn(e);l.forEach(n=>PACKS[n]||cache.delete(n))}}delete BAKED[id]};
