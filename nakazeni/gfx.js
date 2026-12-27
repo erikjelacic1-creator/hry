@@ -15,7 +15,10 @@ async function readBin(name){
   const I=new (n>65535?Uint32Array:Uint16Array)(m),s=n*10;let hw=0;for(let i=0;i<m;i++){const c=b[s+i]|b[s+m+i]<<8|b[s+2*m+i]<<16|b[s+3*m+i]<<24;I[i]=hw-c;if(!c)hw++}
   return {h,I,pos:new THREE.BufferAttribute(pos,3),uv:new THREE.BufferAttribute(uv,2,true)};
 }
-async function readTex(name){const t=await TL.loadAsync('gfx/'+name+'.webp?v='+VER);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+// obrázok sa rozbalí mimo hlavného vlákna, aby pri zmene mapy nezamrzlo menu
+async function readTex(name){const u='gfx/'+name+'.webp?v='+VER;let t;
+  if(window.createImageBitmap){const r=await fetch(u);if(!r.ok)throw new Error(name+' '+r.status);t=new THREE.Texture(await createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}));t.needsUpdate=true}else t=await TL.loadAsync(u);
+  t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 // balík = geometria rozdelená na časti + jedna textúra
 export function pack(name){
   if(!cache.has(name))cache.set(name,Promise.all([readBin(name),readTex(name)]).then(([b,tex])=>{
@@ -38,8 +41,8 @@ export const BAKED={
 };
 // keď sa súbor nestiahne ani na druhý pokus, mapa sa ukáže v pôvodnom vzhľade, aby sa dalo hrať
 export const loadMapGfx=async id=>{for(let i=0;i<2&&BAKED[id];i++){const l=[...BAKED[id].packs,'props'];try{await Promise.all(l.map(pack));return}catch(e){console.warn(e);l.forEach(n=>PACKS[n]||cache.delete(n))}}delete BAKED[id]};
-// z grafickej pamäte uvoľní mapy, ktoré sa práve nehrajú (pri návrate sa nahrajú znova)
-export function freeMaps(id){const on=[...(BAKED[id]?.packs||[]),'props'];for(const [n,p] of Object.entries(PACKS))if(!on.includes(n)){p.mat.map.dispose();for(const g of Object.values(p.parts))g.dispose()}}
+// uvoľní z pamäte mapy, ktoré sa práve nehrajú (pri návrate sa načítajú z cache prehliadača)
+export function freeMaps(...ids){const on=['props',...ids.flatMap(id=>BAKED[id]?.packs||[])];for(const [n,p] of Object.entries(PACKS))if(!on.includes(n)){p.mat.map.image.close?.();p.mat.map.dispose();p.mat.dispose();for(const g of Object.values(p.parts))g.dispose();delete PACKS[n];cache.delete(n)}}
 export const mapReady=id=>!BAKED[id]||[...BAKED[id].packs,'props'].every(n=>PACKS[n]);
 export function meshOf(name,part){const p=PACKS[name],m=new THREE.Mesh(p.parts[part],p.mat);m.userData.merged=true;m.matrixAutoUpdate=true;return m}
 

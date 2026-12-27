@@ -13,7 +13,6 @@ let ch=0;
 const SID=Math.random().toString(36).slice(2,9);
 let seq=0,st=null,stAt=0,hs=null,stN=-1,ready=false,leaving=false;
 const inp={mx:0,my:0,jh:false,fh:false,gh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
-let team=Number(store.get('nak-team'));if(team!==0&&team!==1)team=null;
 
 // ---------- panel: meno a farba ----------
 $('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="--c:'+c[0]+';background-image:url(gfx/t_'+c[3]+'.webp)"></button>').join('');
@@ -36,12 +35,24 @@ $('ok').addEventListener('click',()=>{
 $('tab').addEventListener('click',()=>{P.classList.add('open')});
 const cmd=e=>{const b=e.target.closest('[data-c]');if(!b)return;inp.cmd=b.dataset.c;inp.cn++;send(true);if(b.dataset.c==='start'){ready=true;P.classList.remove('open')}};
 $('lead').addEventListener('click',cmd);
-$('teams').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;team=+b.dataset.t;store.set('nak-team',team);render();send(true)});$('lstart').addEventListener('click',cmd);
+// tímy: klepnutie na meno presunie hráča do druhého tímu, klepnutie do stĺpca presunie mňa
+const askTeam=(id,t)=>{inp.cmd='team:'+id+':'+t;inp.cn++;buzz(12);send(true)};
+$('tpick').addEventListener('click',e=>{const c=e.target.closest('.tc');if(!c||!st||!st.ros)return;const t=+c.dataset.t,b=e.target.closest('button');
+  if(b){const r=st.ros.find(q=>q[0]===b.dataset.id);if(r&&(r[4]||r[0]===pid||st.lead===pid)){askTeam(r[0],t?0:1);return}}
+  askTeam(pid,t)});
+let rosKey='';
+function drawTeams(){
+  const ros=st.ph==='menu'&&st.set&&st.set.mode==='tim'?st.ros:null;$('tpick').classList.toggle('on',!!ros);if(!ros)return;
+  const k=JSON.stringify([ros,st.lead]);if(k===rosKey)return;rosKey=k;
+  $('tpH').textContent=[0,1].every(t=>ros.some(r=>r[3]===t))?(st.lead===pid?'Klepni na hráča a presuň ho do druhého tímu':'Klepni na tím, v ktorom chceš hrať'):'V každom tíme musí byť aspoň jeden hráč';
+  for(const c of document.querySelectorAll('.tc')){const d=c.lastElementChild;d.innerHTML='';for(const r of ros)if(r[3]===+c.dataset.t){const b=document.createElement('button'),im=new Image();im.src='gfx/t_'+COLS[r[2]][3]+'.webp';im.alt='';b.dataset.id=r[0];b.classList.toggle('me',r[0]===pid);b.append(im,r[1]);d.append(b)}}
+}
+$('lstart').addEventListener('click',cmd);
 
 // ---------- sieť ----------
 const net=window.NakNet.pad(code,onSt);
 function send(force){
-  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,gh:inp.gh,tm:team,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
+  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,gh:inp.gh,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
   net.send(m,!force);lastSend=performance.now();
 }
 let lastSend=0,dirty=false;
@@ -69,7 +80,7 @@ function render(){
   $('lead').classList.toggle('on',isLead);
   P.classList.toggle('held',!!(me&&me.hb));$('grabb').classList.toggle('has',!!(me&&me.gr));
   const gm=(st.set&&st.set.mode)||'nakaza';P.dataset.gm=gm;const shoot=gm==='ffa'||gm==='tim';
-  $('teams').classList.toggle('on',gm==='tim');for(const b of $('teams').querySelectorAll('[data-t]'))b.classList.toggle('sel',+b.dataset.t===team);
+  drawTeams();
   if(isLead)$('lMode').textContent={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý',tim:'Strieľačka – tímy'}[gm];
   if(isLead){$('lMin').textContent=st.set.min+' min';$('lLiv').textContent=(st.set.lives||3)+' ♥';$('lBots').textContent=st.set.bots;$('lDiff').textContent=st.set.diff==='hard'?'Náročná':'Stredná';$('lMap').textContent=(window.NAK_MAPS||{})[st.set.map]||st.set.map||''}
   const r=$('role');
@@ -126,7 +137,7 @@ for(const ev of ['pointerup','pointercancel','pointerleave'])$('use').addEventLi
 
 // ---------- nič sa nesmie zväčšovať ani posúvať ----------
 for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
-document.addEventListener('touchmove',e=>{if(e.target.closest&&e.target.closest('#panel')&&e.touches.length===1)return;if(e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.target.closest&&e.target.closest('#panel,.tc')&&e.touches.length===1)return;if(e.cancelable)e.preventDefault()},{passive:false});
 document.addEventListener('touchstart',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
 let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<350&&e.cancelable&&!(e.target.closest&&e.target.closest('input')))e.preventDefault();lastTouch=n},{passive:false});
 addEventListener('contextmenu',e=>e.preventDefault());

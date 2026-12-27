@@ -20,6 +20,7 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 
 // ---------------- pravidlá ----------------
 const SPEED=8.66, INF_BONUS=1.02, GRAV=26, JUMP=13.2, R=0.6, H=3.3;
+const WEAPON_T=7; // každých 7 s pribudne na zemi jedna zbraň
 const COUNTDOWN=20, SPRINT_T=4, SHIELD_T=5, DJ_T=10, SLOW_TIME=3, FREEZE_TIME=2, ZONE_T=10, ZONE_R=3.4, HIT_R=2.5, HIT_CD=0.55, PUSH_R=2.6, PUSH_CD=0.45, TRAP_TIME=2.5, BLAST_R=3.6, LUNGE_CD=4, PULSE_R=3.8, PULL_R=15, SMOKE_T=6, SMOKE_R=4.5;
 const MODES=['nakaza','lava','ffa','tim'],MODE_N={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý proti každému',tim:'Strieľačka – tímy'};
 const SET={mode:MODES.includes(store.get('nak-mode'))?store.get('nak-mode'):'nakaza',min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid',map:store.get('nak-map')||'kuchyna',lives:Math.max(1,Math.min(10,Number(store.get('nak-lives'))||3))};
@@ -61,10 +62,12 @@ function applyTheme(){
   const cx=(L.B.x0+L.B.x1)/2,cz=(L.B.z0+L.B.z1)/2,r=Math.max(L.B.x1-L.B.x0,L.B.z1-L.B.z0)*0.62+8;
   sun.target.position.set(cx,0,cz);sun.position.set(cx-70,120,cz+60);Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r});sun.shadow.camera.updateProjectionMatrix();
 }
-let wantMap=null;
+let wantMap=null,menuPaint=2; // menuPaint: koľkokrát ešte prekresliť scénu za menu
 function loadMap(id){
-  if(!mapReady(id)){wantMap=id;if(loadEl)loadEl.classList.add('on');loadMapGfx(id).then(()=>{if(wantMap!==id)return;wantMap=null;if(loadEl)loadEl.classList.remove('on');loadMap(id);drawMenu()});return}
-  wantMap=null;
+  if(!mapReady(id)){wantMap=id;if(loadEl)loadEl.classList.add('on');
+    // pri rýchlom preklikávaní sa načíta až mapa, na ktorej hráč ostane
+    setTimeout(()=>{if(wantMap!==id)return;loadMapGfx(id).then(()=>{if(wantMap!==id){freeMaps(L?.map,wantMap);return}wantMap=null;if(loadEl)loadEl.classList.remove('on');loadMap(id);drawMenu()})},200);return}
+  wantMap=null;menuPaint=2;if(loadEl)loadEl.classList.remove('on');
   if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose()})}
   faded.clear();world=new THREE.Group();scene.add(world);L=buildLevel(world,id,SET.mode);SET.map=L.map;applyTheme();lockOv.length=0;freeMaps(id);
 }
@@ -83,7 +86,7 @@ function applyQuality(){
 // najviac toľko bodov obrazu sa kreslí (na 4K obrazovke by inak karta nestíhala); nižšia kvalita = menej bodov
 const PIX=[0.75e6,1.3e6,2.2e6];
 function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,1.5,Math.sqrt(PIX[quality]/(w*h)));renderer.setPixelRatio(pr);composer.setPixelRatio(pr);renderer.setSize(w,h);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;camera.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();if(qFix!==null&&qFix<2)setTimeout(applyQuality,0);
+addEventListener('resize',()=>{resize();menuPaint=2});resize();if(qFix!==null&&qFix<2)setTimeout(applyQuality,0);
 
 // ---------------- postavičky ----------------
 const TOX='#8fe02a';
@@ -458,7 +461,7 @@ const WD={noz:{melee:34,rate:0.42},pistol:{dmg:13,rate:0.3,ammo:30,spr:0.03,rng:
   granat:{dmg:62,rate:0.75,ammo:7,proj:'gren',splash:4.2,rng:40},pulse:{dmg:70,rate:0.9,ammo:5,proj:'pulse',splash:3.4,rng:60},
   laser:{dps:75,ammo:5,beam:1,auto:1,rng:70},grenade:{dmg:75,rate:0.8,ammo:3,proj:'hgren',splash:5,rng:30}};
 const W_TIER={noz:0,pistol:1,grenade:1.5,smg:2,rifle:2,shotgun:2,sniper:2,plasma:2,granat:3,bazuka:3,pulse:4,laser:4};
-const GROUND_W=[['pistol',1.5],['smg',1.9],['rifle',1.9],['shotgun',1.8],['sniper',1.5],['noz',0.5],['bazuka',1.6],['granat',1.6],['grenade',1.5],['pulse',1.6],['laser',1.6]];
+const GROUND_W=[['pistol',2.2],['smg',2.2],['rifle',2.1],['shotgun',1.9],['sniper',1.2],['noz',0.7],['bazuka',1],['granat',1.1],['grenade',1.5],['pulse',0.75],['laser',0.65]];
 const FIST=10,AIM_CONE=0.78,BOT_CONE=1.6,AIM_ERR=0.0245;const chests=[],pickups=[],projs=[],beams=new Map();
 const ammoTxt=(w,n)=>!w?'':WD[w].melee?'∞':WD[w].beam?n.toFixed(1).replace('.',',')+' s':String(Math.ceil(n));
 function giveW(p,w){const W=WD[w];if(p.w===w&&W.ammo)p.mag=Math.min(W.ammo*2,p.mag+W.ammo);else{p.w=w;p.mag=W.ammo||0}p.res=0;p.rl=0}
@@ -570,7 +573,7 @@ function projHit(s){if(s.y<0.05||s.x<L.B.x0||s.x>L.B.x1||s.z<L.B.z0||s.z>L.B.z1)
   for(const b of L.boxes){if(b.kind==='rail'||b.kind==='fence')continue;if(s.x>b.x0&&s.x<b.x1&&s.z>b.z0&&s.z<b.z1&&s.y>b.y0&&s.y<b.y1)return b}return null}
 function updateShoot(dt,t){
   if(phase==='play'){
-    const want=Math.max(7,Math.ceil(alive().length*1.8));nextItem-=dt;if(nextItem<=0){nextItem=1;if(chests.length<want)spawnChest()}
+    const want=Math.max(4,Math.ceil(alive().length*1.3));nextItem-=dt;if(nextItem<=0){nextItem=WEAPON_T;if(chests.length<want)spawnChest()}
     nextTrap-=dt;if(nextTrap<=0){nextTrap=9+Math.random()*5;if(pickups.length<3)spawnPickup()}
   }
   for(const p of players.values()){
@@ -584,7 +587,7 @@ function updateShoot(dt,t){
     if(W&&W.beam)laserTick(p,dt,(p.in.fh||p.fbuf>0)&&p.mag>0&&p.frz<=0);
     else{laserTick(p,dt,false);if((p.fbuf>0||(W&&W.auto&&p.in.fh))&&p.fcd<=0){p.fbuf=0;fire(p)}}
     for(const c of [...chests])if(c.t>0.5&&Math.hypot(c.x-p.x,c.z-p.z)<2&&Math.abs(c.y-p.y)<2.4&&canTakeW(p,c.w)){
-      giveW(p,c.w);evt(p,'item');ringFx(c.x,c.y,c.z,WEAPONS[c.w].col,2.5,0.5);removeObj(chests,c);nextItem=Math.max(nextItem,0.5)}
+      giveW(p,c.w);evt(p,'item');ringFx(c.x,c.y,c.z,WEAPONS[c.w].col,2.5,0.5);removeObj(chests,c);}
     for(const c of [...pickups])if(Math.hypot(c.x-p.x,c.z-p.z)<1.8&&Math.abs(c.y-p.y)<2.4){if(c.type==='ar'){if(p.ar>=100)continue;p.ar=Math.min(100,p.ar+50)}else{if(p.hp>=100)continue;p.hp=Math.min(100,p.hp+40)}evt(p,'item');ringFx(c.x,c.y,c.z,c.type==='ar'?'#4ab8ff':'#ff4a6a',2,0.4);removeObj(pickups,c)}
   }
   for(const c of chests){c.t+=dt;c.hold.rotation.y+=dt*1.4;c.hold.position.y=1.25+Math.sin(t*3+c.x)*0.18;c.ring.material.opacity=0.55+Math.sin(t*5)*0.25}
@@ -832,6 +835,9 @@ let phase='menu',phaseT=0,timeLeft=0,winner=null,keyboard=null;
 const events=[];function evt(p,k){events.push({pid:p.id,k});}
 function big(text,sub,ms){const b=$('big');b.innerHTML='';const h=document.createElement('b');h.textContent=text;b.append(h);if(sub){const s=document.createElement('small');s.textContent=sub;b.append(s)}b.classList.add('on');clearTimeout(big.t);if(ms)big.t=setTimeout(()=>b.classList.remove('on'),ms)}
 
+// kto ešte nemá tím, ide do menšieho; hotový výber hráčov sa nemení
+function fillTeams(){const l=[...players.values()],n=t=>l.filter(p=>p.team===t).length;for(const p of l)if(p.team!==0&&p.team!==1)p.team=n(0)<=n(1)?0:1}
+function setTeam(id,t){const p=players.get(id);if(p&&(t===0||t===1)&&(phase==='menu'||phase==='end')){p.team=t;drawMenu()}}
 function rebuildBots(){
   for(const [id,p] of players)if(p.kind==='bot'){p.view&&p.view.dispose();players.delete(id)}
   for(let i=0;i<Math.min(SET.bots,COLS.length-players.size);i++){const p=newPlayer('bot'+i,'bot',BOT_NAMES[i],0,i%3);p.c=freeCol(p);p.bot={diff:SET.diff,timer:Math.random()*0.5,goal:null,goalT:0,path:null,pi:0,prog:1e9,stuckT:0}}
@@ -841,15 +847,15 @@ function startGame(){
   const list=[...players.values()];
   if(list.length<2){big('Treba aspoň 2 hráčov','Pridaj botov alebo sa pripoj mobilom',2200);return}
   modeClear();
-  if(SET.mode==='tim'){const cnt=[0,0];for(const p of list)if(p.team===0||p.team===1)if(p.kind!=='bot')cnt[p.team]++;for(const p of list)if(p.kind==='bot'||(p.team!==0&&p.team!==1)){p.team=cnt[0]<=cnt[1]?0:1;cnt[p.team]++}
-    if(new Set(list.map(p=>p.team)).size<2){big('Treba hráčov v oboch tímoch','Vyber si tím v mobile alebo pridaj bota',2600);return}}
+  if(SET.mode==='tim'){fillTeams();
+    if(new Set(list.map(p=>p.team)).size<2){big('Treba hráčov v oboch tímoch','Klepni na hráča a presuň ho do druhého tímu',2600);return}}
   let i=0;for(const p of list){const s=L.spawns[i++%L.spawns.length];Object.assign(p,{x:s.x+(Math.random()-0.5),y:0,z:s.z,vx:0,vy:0,vz:0,inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,pcd:0,item:null,yaw:Math.PI,lad:null,
     hp:100,ar:0,lives:SET.lives,w:null,mag:0,res:0,rl:0,fcd:0,fbuf:0,hurt:0,inv:0,burnT:0,dead:false,deadT:0,out:false,score:0,grab:null,heldBy:null,noGrab:0});if(p.bot)Object.assign(p.bot,{goal:null,path:null,timer:0})
     if(isShoot()){const n=spawnFar(p);p.x=n.x;p.y=n.y||0;p.z=n.z;p.w=null;p.mag=0}}
   if(p0view())for(const p of list)if(p.view){p.view.dispose();p.view=null}
   for(const o of [...items])removeObj(items,o);for(const o of [...traps])removeObj(traps,o);for(const s of shots)scene.remove(s.g);shots.length=0;for(const sm of smokes)scene.remove(sm.g);smokes.length=0;for(const z of zones)scene.remove(z.g);zones.length=0;
   phase='count';phaseT=COUNTDOWN;timeLeft=SET.min*60;winner=null;winText='';nextItem=4;nextTrap=12+Math.random()*10;$('menu').className='';
-  if(SET.mode!=='nakaza'){phaseT=3;nextItem=0;nextTrap=6;if(SET.mode==='lava')lavaSetup();else for(let k=0;k<Math.max(6,list.length+2);k++)spawnChest()}
+  if(SET.mode!=='nakaza'){phaseT=3;nextItem=WEAPON_T;nextTrap=6;if(SET.mode==='lava')lavaSetup();else for(let k=0;k<Math.max(4,list.length);k++)spawnChest()}
 }
 let nextItem=0,nextTrap=0;
 function update(dt,t){
@@ -987,15 +993,19 @@ function onPad(d){
   if(name!==p.name||ch!==p.ch||look){p.name=name;p.ch=ch;if(look)p.c=c;if(p.view){p.view.dispose();p.view=null}}
   p.ready=!!d.rd;
   if(typeof d.mx==='number'){p.in.mx=Math.max(-1,Math.min(1,d.mx));p.in.my=Math.max(-1,Math.min(1,d.my))}
-  p.in.jh=!!d.jh;p.in.fh=!!d.fh;p.in.gh=!!d.gh;if((d.tm===0||d.tm===1)&&(phase==='menu'||phase==='end')&&p.team!==d.tm){p.team=d.tm;drawMenu()}if(Number.isInteger(d.jc))p.in.jc=d.jc;if(Number.isInteger(d.uc))p.in.uc=d.uc;if(Number.isInteger(d.hc))p.in.hc=d.hc;if(Number.isInteger(d.pc))p.in.pc=d.pc;
+  p.in.jh=!!d.jh;p.in.fh=!!d.fh;p.in.gh=!!d.gh;if(Number.isInteger(d.jc))p.in.jc=d.jc;if(Number.isInteger(d.uc))p.in.uc=d.uc;if(Number.isInteger(d.hc))p.in.hc=d.hc;if(Number.isInteger(d.pc))p.in.pc=d.pc;
   if(fresh){p.jcSeen=p.in.jc;p.ucSeen=p.in.uc;p.hcSeen=p.in.hc;p.pcSeen=p.in.pc}
-  if(typeof d.cmd==='string'&&Number.isInteger(d.cn)&&d.cn!==p.cn){p.cn=d.cn;if(d.pid===lead)command(d.cmd)}
+  if(typeof d.cmd==='string'&&Number.isInteger(d.cn)&&d.cn!==p.cn){p.cn=d.cn;const tm=/^team:(.+):([01])$/.exec(d.cmd);
+    // tím si mení každý sám, botov ktokoľvek, ostatných hráčov len vedúci
+    if(tm){if(tm[1]===d.pid||d.pid===lead||players.get(tm[1])?.kind==='bot')setTeam(tm[1],+tm[2])}
+    else if(d.pid===lead)command(d.cmd)}
 }
 const net=window.NakNet.host(code,onPad,st=>{$('net').textContent=(st.p2p||st.mqtt?'Pripojenie OK':'Pripájam…')+' · priame '+(st.p2p?'✓':'✗')+' · servery '+st.mqtt+'/2'});
 function sendState(){
   const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,lc:+p.lcd.toFixed(1),hd:+p.hcd.toFixed(1),pd:+p.pcd.toFixed(1),gr:p.grab?1:0,hb:p.heldBy?1:0,dj:+p.dj.toFixed(1),sh:+p.shd.toFixed(1),sp:+p.spd.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1),hp:Math.ceil(p.hp),ar:Math.ceil(p.ar),lv:p.lives,w:p.w,mg:p.w==='laser'?+p.mag.toFixed(1):Math.ceil(p.mag),tm:p.team,out:p.out?1:0,dd:p.dead?1:0};
   const used=[...players.values()].map(p=>p.c);
-  net.send({t:'st',s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner,wn:winText,lp:SET.mode==='lava'?LV.ph:0});
+  const ros=SET.mode==='tim'&&phase==='menu'?[...players.values()].map(p=>[p.id,p.name,p.c,p.team,p.kind==='bot'?1:0]):undefined;
+  net.send({t:'st',ros,s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner,wn:winText,lp:SET.mode==='lava'?LV.ph:0});
 }
 function command(c){
   if(phase==='menu'||phase==='end'){
@@ -1008,12 +1018,12 @@ function command(c){
     if(c==='start')startGame();
     store.set('nak-min',SET.min);store.set('nak-bots',SET.bots);store.set('nak-diff',SET.diff);
   }
-  if(c==='team'&&keyboard&&(phase==='menu'||phase==='end')){keyboard.team=keyboard.team===0?1:0}
+  if(c==='team'&&keyboard&&(phase==='menu'||phase==='end')){setTeam(keyboard.id,keyboard.team?0:1)}
   if(c==='lobby')toLobby();
   if(c==='menu'&&phase!=='menu')toMenu();
   drawMenu();
 }
-function toMenu(){phase='menu';$('big').classList.remove('on');modeClear();for(const p of players.values()){Object.assign(p,{inf:false,item:null,out:false,dead:false,hp:100,ar:0,w:null,inv:0})}drawMenu();$('menu').className='on'}
+function toMenu(){phase='menu';menuPaint=2;$('big').classList.remove('on');modeClear();for(const p of players.values()){letGo(p);if(p.view){p.view.dispose();p.view=null}Object.assign(p,{inf:false,item:null,out:false,dead:false,hp:100,ar:0,w:null,inv:0})}drawMenu();$('menu').className='on'}
 function toLobby(){go='../?r='+code+'&auto=1';big('Späť do lobby…','',0);sendState();const iv=setInterval(sendState,200);setTimeout(()=>{clearInterval(iv);location.href='../?room='+code},1300)}
 
 // ---------------- klávesnica (hráč na počítači) ----------------
@@ -1033,14 +1043,20 @@ addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys.delete(k);if(k==='
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)command(b.dataset.c)});
 
 // ---------------- menu a HUD ----------------
+let menuKey='';
 function drawMenu(){
   $('mMode').textContent=MODE_N[SET.mode];
   $('mMin').textContent=SET.min+' min';$('mLiv').textContent=SET.lives+' ♥';$('mBots').textContent=SET.bots;$('mDiff').textContent=SET.diff==='hard'?'Náročná':'Stredná';$('mMap').textContent=MAPS.find(m=>m.id===SET.map).name;
-  const ul=$('mPl');ul.innerHTML='';
-  for(const p of players.values()){const li=document.createElement('li'),i=document.createElement('i');i.style.backgroundImage='url(gfx/t_'+COLS[p.c][3]+'.webp)';i.style.backgroundColor=COLS[p.c][0]+'55';
-    const sm=document.createElement('small');sm.textContent=(p.kind==='bot'?(SET.diff==='hard'?'bot · náročný':'bot · stredný'):p.kind==='kb'?'klávesnica':'')+(SET.mode==='tim'?' · '+(p.team===0||p.team===1?TEAM_N[p.team]:(p.kind==='bot'?'tím sa doplní':'vyber tím')):'');if(SET.mode==='tim'&&(p.team===0||p.team===1))i.style.boxShadow='0 0 0 3px '+TEAM_C[p.team];
-    li.append(i,document.createTextNode(p.name),sm);if(p.id===lead){const c=document.createElement('em');c.textContent='♛';li.append(c)}ul.append(li)}
-  if(!players.size)ul.innerHTML='<li class="none">Naskenuj QR kód mobilom alebo pridaj botov</li>';
+  const tim=SET.mode==='tim';if(tim)fillTeams();
+  const list=[...players.values()],key=JSON.stringify([tim,SET.diff,lead,list.map(p=>[p.id,p.name,p.c,p.kind,tim&&p.team])]);
+  $('mPlT').textContent=tim?'TÍMY – KLEPNI NA HRÁČA A PRESUŇ HO':'PRIPOJENÍ HRÁČI';
+  if(key!==menuKey){menuKey=key;const ul=$('mPl');ul.innerHTML='';ul.classList.toggle('tim',tim);
+    const row=p=>{const li=document.createElement('li'),i=document.createElement('i');i.style.backgroundImage='url(gfx/t_'+COLS[p.c][3]+'.webp)';i.style.backgroundColor=COLS[p.c][0]+'55';
+      const sm=document.createElement('small');sm.textContent=p.kind==='bot'?(tim?'bot':SET.diff==='hard'?'bot · náročný':'bot · stredný'):p.kind==='kb'?'klávesnica':'';
+      li.append(i,document.createTextNode(p.name),sm);if(p.id===lead){const c=document.createElement('em');c.textContent='♛';li.append(c)}if(tim)li.onclick=()=>setTeam(p.id,p.team?0:1);return li};
+    if(tim)for(const t of [0,1]){const c=document.createElement('li'),h=document.createElement('b'),u=document.createElement('ul');c.className='t'+t;h.textContent=TEAM_N[t].toUpperCase();u.append(...list.filter(p=>p.team===t).map(row));c.append(h,u);ul.append(c)}
+    else ul.append(...list.map(row));
+    if(!list.length)ul.innerHTML='<li class="none">Naskenuj QR kód mobilom alebo pridaj botov</li>'}
   $('mCnt').textContent=[...players.values()].filter(p=>p.kind!=='bot').length+'/8';
 }
 const pic=n=>{const i=new Image();i.src='gfx/'+n+'.webp';i.alt='';return i};
@@ -1060,7 +1076,7 @@ function showJoin(){
 
 // ---------------- hlavná slučka ----------------
 rebuildBots();drawMenu();showJoin();$('menu').className='on';
-let fpsN=0,fpsT=0,qT=performance.now()+4000,prevT=0,last=performance.now(),acc=0,sendT=0,hudT=0,menuT=0;const t0=last;
+let fpsN=0,fpsT=0,qT=performance.now()+4000,last=performance.now(),acc=0,sendT=0,hudT=0,menuT=0;const t0=last;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(0.1,(now-last)/1000);last=now;const t=(now-t0)/1000;
@@ -1074,12 +1090,14 @@ function frame(now){
   if(phase==='end'){phaseT-=dt;if(phaseT<=0)toMenu()}
   // medzi dvoma krokmi výpočtu sa poloha dopočíta, aby bol pohyb plynulý pri každej frekvencii obrazovky
   const mix=1-acc*60,lerped=[];for(const p of players.values()){if(p.ox===undefined||window.NAK.pause)continue;const dx=p.ox-p.x,dy=p.oy-p.y,dz=p.oz-p.z;if(dx*dx+dy*dy+dz*dz>4)continue;lerped.push([p,p.x,p.y,p.z]);p.x+=dx*mix;p.y+=dy*mix;p.z+=dz*mix}
-  for(const p of players.values()){if(!p.view)p.view=makeChar(p);p.view.sync(t,dt);p.view.G.visible=p.view.tag.visible=p.view.ring.visible=p.view.blob.visible=phase!=='menu'&&!p.out;if(window.NAK.camOverride)p.view.tag.visible=false}
-  updateCamera(dt);occlusion(dt);for(const [p,x,y,z] of lerped){p.x=x;p.y=y;p.z=z}
+  const inMenu=phase==='menu';
+  if(!inMenu)for(const p of players.values()){if(!p.view)p.view=makeChar(p);p.view.sync(t,dt);p.view.G.visible=p.view.tag.visible=p.view.ring.visible=p.view.blob.visible=!p.out;if(window.NAK.camOverride)p.view.tag.visible=false}
+  if(!inMenu){updateCamera(dt);occlusion(dt)}for(const [p,x,y,z] of lerped){p.x=x;p.y=y;p.z=z}
   // automatická kvalita: keď hra nestíha (< 48 snímok/s), zníži rozlíšenie, vypne žiaru a nakoniec tiene
-  fpsN++;fpsT+=dt;if(fpsT>=1.5){const fps=fpsN/fpsT;fpsN=0;fpsT=0;if(qFix===null&&fps<48&&quality>0&&now-qT>2000&&!document.hidden){quality--;qT=now;applyQuality()}}
-  draw();
-  if(phase==='menu'&&now-prevT>700){prevT=now;const pc=$('prev'),cv=renderer.domElement,w=cv.width,h=cv.height,sw=Math.min(w,h*16/9),sh=sw*9/16;pc.getContext('2d').drawImage(cv,(w-sw)/2,(h-sh)/2,sw,sh,0,0,pc.width,pc.height)}
+  if(!inMenu){fpsN++;fpsT+=dt;if(fpsT>=1.5){const fps=fpsN/fpsT;fpsN=0;fpsT=0;if(qFix===null&&fps<48&&quality>0&&now-qT>2000&&!document.hidden){quality--;qT=now;applyQuality()}}}
+  // za menu je nehybný obrázok mapy: nakreslí sa len pri zmene, aby menu nebrzdilo
+  if(!inMenu)draw();
+  else if(menuPaint>0&&!wantMap){menuPaint--;updateCamera(1);draw();const pc=$('prev'),cv=renderer.domElement,w=cv.width,h=cv.height,sw=Math.min(w,h*16/9),sh=sw*9/16;pc.getContext('2d').drawImage(cv,(w-sw)/2,(h-sh)/2,sw,sh,0,0,pc.width,pc.height)}
   sendT-=dt;if(sendT<=0){sendT=0.2;sendState()}
   hudT-=dt;if(hudT<=0){hudT=0.25;hud();if(phase==='menu'){menuT-=1;if(menuT<=0){menuT=4;drawMenu()}}}
   document.body.dataset.phase=phase;document.body.dataset.gm=SET.mode;
