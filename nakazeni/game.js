@@ -17,8 +17,8 @@ const mkCode=()=>{const a='ABCDEFGHJKLMNPRSTUVXYZ23456789';let s='';for(let i=0;
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 
 // ---------------- pravidlá ----------------
-const SPEED=8.25, INF_BONUS=1.02, GRAV=26, JUMP=13.2, R=0.6, H=3.3;
-const COUNTDOWN=20, SPRINT_T=4, SHIELD_T=5, DJ_T=10, SLOW_TIME=3, FREEZE_TIME=2, ZONE_T=10, ZONE_R=3.4, HIT_R=2.5, HIT_CD=0.55, TRAP_TIME=2.5, BLAST_R=3.6, LUNGE_CD=4, PULSE_R=3.8, PULL_R=15, SMOKE_T=6, SMOKE_R=4.5;
+const SPEED=8.66, INF_BONUS=1.02, GRAV=26, JUMP=13.2, R=0.6, H=3.3;
+const COUNTDOWN=20, SPRINT_T=4, SHIELD_T=5, DJ_T=10, SLOW_TIME=3, FREEZE_TIME=2, ZONE_T=10, ZONE_R=3.4, HIT_R=2.5, HIT_CD=0.55, PUSH_R=2.6, PUSH_CD=1.1, TRAP_TIME=2.5, BLAST_R=3.6, LUNGE_CD=4, PULSE_R=3.8, PULL_R=15, SMOKE_T=6, SMOKE_R=4.5;
 const SET={min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid',map:store.get('nak-map')||'lab'};
 
 // ---------------- scéna ----------------
@@ -131,7 +131,8 @@ function makeChar(p){
         T.s0=S*0.85*r;T.s1=-S*0.85*r;T.e0=-0.35-0.8*r;T.e1=-0.35-0.8*r;T.sz=0.12;
         T.lean=0.08+0.2*r+Math.max(-0.15,Math.min(0.2,accF*0.012));T.bob=Math.abs(C)*0.07*r+(r<0.05?Math.sin(t*2.2)*0.008:0);T.tilt=Math.max(-0.25,Math.min(0.25,-yawRate*0.03*r))}
       if(p.inf&&!p.climb){T.s0=-1.45+S*0.15*r;T.s1=-1.45-S*0.15*r;T.e0=-0.1;T.e1=-0.1;T.sz=0.05}
-      if(p.hitA>0){const k2=p.hitA/0.3;T.s1=-3.0+(1-k2)*2.6;T.e1=-0.2;T.lean+=0.25*(1-k2);T.sz=0.05}
+      if(p.hitA>0&&p.pushA>0){const k2=p.hitA/0.3;T.s0=T.s1=-1.6+(1-k2)*0.2-k2*0.6;T.e0=T.e1=-0.1-k2*0.9;T.lean+=0.3*(1-k2)}
+      else if(p.hitA>0){const k2=p.hitA/0.3;T.s1=-3.0+(1-k2)*2.6;T.e1=-0.2;T.lean+=0.25*(1-k2);T.sz=0.05}
       if(p.ko>0){T.lean=-0.5;T.s0=T.s1=-2.4;T.sz=1}
       const k=frozen?0:Math.min(1,dt*16),L2=(o,ax,v)=>{o.rotation[ax]+=(v-o.rotation[ax])*k};
       L2(hip[0],'x',T.h0);L2(hip[1],'x',T.h1);L2(knee[0],'x',T.k0);L2(knee[1],'x',T.k1);
@@ -156,13 +157,14 @@ function makeChar(p){
 const players=new Map(); // id -> hráč
 function newPlayer(id,kind,name,c,ch){
   const p={id,kind,name,c,ch,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,onGround:true,climb:false,anim:0,
-    inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,item:null,in:{wx:0,wz:0,mx:0,my:0,jh:false,jc:0,uc:0,hc:0},jcSeen:0,ucSeen:0,hcSeen:0,jumpBuf:0,
+    inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,pcd:0,item:null,in:{wx:0,wz:0,mx:0,my:0,jh:false,jc:0,uc:0,hc:0,pc:0},jcSeen:0,ucSeen:0,hcSeen:0,pcSeen:0,jumpBuf:0,
     bot:null,score:0,seen:performance.now(),ready:false};
   players.set(id,p);return p;
 }
 function freeCol(skip){const used=new Set([...players.values()].filter(q=>q!==skip).map(q=>q.c));for(let i=0;i<COLS.length;i++)if(!used.has(i))return i;return 0}
 
 // ---------------- fyzika ----------------
+function nearLadder(p){return L.ladders.find(l=>p.x>l.x0-0.8&&p.x<l.x1+0.8&&p.z>l.z0-0.8&&p.z<l.z1+0.8&&p.y<l.top-0.3&&p.y>=(l.bot||0)-0.3)||null}
 function insideLadder(p){for(const l of L.ladders)if(p.x>l.x0-0.15&&p.x<l.x1+0.15&&p.z>l.z0-0.15&&p.z<l.z1+0.15&&p.y<l.top-0.02)return l;return null}
 function ladN(l){const cx=(l.x0+l.x1)/2,cz=(l.z0+l.z1)/2,dx=l.bx-cx,dz=l.bz-cz,d=Math.hypot(dx,dz)||1;return {cx,cz,nx:dx/d,nz:dz/d,bot:l.bot||0}}
 function ladderAtTop(p){for(const l of L.ladders){if(Math.abs(p.y-l.top)>0.35)continue;if(p.x>l.x0-0.5&&p.x<l.x1+0.5&&p.z>l.z0-0.5&&p.z<l.z1+0.5)return l}return null}
@@ -241,7 +243,7 @@ function tick(p,dt){
     else if(h.type==='hammer'){if(p.y<2.2&&p.ko<=0){const ca=Math.cos(h.ang),sa=Math.sin(h.ang),rx=p.x-h.x,rz=p.z-h.z,along=rx*ca+rz*sa,perp=-rx*sa+rz*ca;
       if(Math.abs(along)<h.len&&Math.abs(along)>0.9&&Math.abs(perp)<0.95){const sg=Math.sign(along)*Math.sign(h.spin);p.vx=-sa*sg*16+ca*Math.sign(along)*4;p.vz=ca*sg*16+sa*Math.sign(along)*4;p.vy=8;p.onGround=false;p.ko=0.6;evt(p,'hit')}}}
   }
-  for(const k of ['slow','frz','dj','spd','shd','ko','dash','lcd','trap','tox','hcd','hitA'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);
+  for(const k of ['slow','frz','dj','spd','shd','ko','dash','lcd','trap','tox','hcd','hitA','pcd'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);
 }
 
 // ---------------- predmety, pasce, strely ----------------
@@ -338,10 +340,21 @@ function zoneAt(type,x,y,z,owner){
   zones.push({type,x,y,z,g,disc,edge,parts,t:0,owner});
   feed(fire?'Hnilý oheň horí 10 sekúnd!':'Ľadová plocha spomaľuje nakazených',col);
 }
+// sotenie: ktokoľvek strčí najbližšieho hráča pred sebou o kúsok (len na zlosť, nikoho nenakazí)
+function push(p){
+  if(p.pcd>0||p.frz>0||p.trap>0||p.lad)return false;
+  p.pcd=PUSH_CD;p.hitA=0.3;p.pushA=0.3;evt(p,'swing');
+  let best=null,bd=1e9;
+  for(const q of players.values()){if(q===p)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>PUSH_R||Math.abs(q.y-p.y)>2.2)continue;
+    const front=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(d||1);if(d>1.3&&front<0.2)continue;if(d<bd){bd=d;best=q}}
+  if(!best)return false;
+  const dx=best.x-p.x,dz=best.z-p.z,d=Math.hypot(dx,dz)||1,k=best.shd>0?5:9;
+  best.vx=dx/d*k;best.vz=dz/d*k;best.vy=4.5;best.onGround=false;best.ko=0.3;best.lad=null;evt(best,'hit');dust(best.x,best.y,best.z,0.4);return true;
+}
 // úder nakazeného: nakazí len zdravého, ktorého trafí pred sebou
 function hit(p){
   if(!p.inf||p.hcd>0||p.frz>0||p.trap>0||p.lad)return false;
-  p.hcd=HIT_CD;p.hitA=0.3;evt(p,'swing');
+  p.hcd=HIT_CD;p.hitA=0.3;p.pushA=0;evt(p,'swing');
   let best=null,bd=1e9;
   for(const q of players.values()){if(q.inf||q===p)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>HIT_R||Math.abs(q.y-p.y)>2.2)continue;
     const front=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(d||1);if(d>1.3&&front<0.25)continue;if(d<bd){bd=d;best=q}}
@@ -434,6 +447,8 @@ function botDrive(p,dt){
   // nakazený: keď je zdravý na dosah pred ním, udrie (stredný bot s oneskorením)
   if(p.inf&&p.hcd<=0){let nearH=false;for(const q of players.values()){if(q.inf)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<HIT_R-0.2&&Math.abs(q.y-p.y)<2){nearH=true;if(d>0.3)p.yaw=Math.atan2(dx,dz);break}}
     if(nearH){b.hw=(b.hw??(hard?0.05:0.18+Math.random()*0.25))-dt;if(b.hw<=0){b.hw=null;hit(p)}}else b.hw=null}
+  // zdravý bot občas sotí nakazeného, ktorý je tesne pri ňom
+  if(!p.inf&&p.pcd<=0){for(const q of players.values()){if(!q.inf)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<2.0&&Math.abs(q.y-p.y)<1.5&&Math.random()<(hard?0.12:0.04)){p.yaw=Math.atan2(dx,dz);push(p);break}}}
   // nakazený blízko cieľa: priamo za ním
   if(p.inf&&b.chase&&!b.chase.inf&&Math.hypot(b.chase.x-p.x,b.chase.z-p.z)<4&&Math.abs(b.chase.y-p.y)<1.5){
     const dx=b.chase.x-p.x,dz=b.chase.z-p.z,d=Math.hypot(dx,dz)||1;p.in.wx=dx/d;p.in.wz=dz/d;smoothIn(p,tw,tz,dt);return}
@@ -443,8 +458,8 @@ function botDrive(p,dt){
   if(d<1.1&&Math.abs(n.y-p.y)<1.4&&b.pi<path.length-1){b.pi++;b.prog=1e9;n=L.nav[path[b.pi]];dx=n.x-p.x;dz=n.z-p.z;d=Math.hypot(dx,dz)}
   if(n.tag==='ladder'&&Math.hypot(n.x-p.x,n.z-p.z)<2.2&&(b.desc||(p.onGround&&p.y>n.y+1.5))){b.desc=p.y>n.y+0.3;p.in.down=b.desc;if(d>0.3){p.in.wx=dx/d*0.6;p.in.wz=dz/d*0.6}else p.in.wx=p.in.wz=0;return}
   b.desc=false;
-  if(n.tag==='ladtop'&&insideLadder(p)){p.in.jh=true;p.in.wx=dx*0.3;p.in.wz=dz*0.3;return}
-  if(n.tag==='ladder'&&d<1.2&&insideLadder(p)&&b.pi<path.length-1&&L.nav[path[b.pi+1]].tag==='ladtop'){b.pi++;p.in.jh=true;return}
+  if(n.tag==='ladtop'&&nearLadder(p)){p.in.jh=true;p.in.wx=dx*0.3;p.in.wz=dz*0.3;return}
+  if(n.tag==='ladder'&&d<1.4&&nearLadder(p)&&b.pi<path.length-1&&L.nav[path[b.pi+1]].tag==='ladtop'){b.pi++;p.in.jh=true;return}
   if(d<0.4){p.in.wx=p.in.wz=0}else{p.in.wx=dx/d;p.in.wz=dz/d;smoothIn(p,tw,tz,dt)}
   if(p.onGround){
     if(n.y>p.y+0.7&&d<3.8&&n.tag!=='ladtop')p.jumpBuf=0.1;
@@ -468,14 +483,14 @@ function rebuildBots(){
 function startGame(){
   const list=[...players.values()];
   if(list.length<2){big('Treba aspoň 2 hráčov','Pridaj botov alebo sa pripoj mobilom',2200);return}
-  let i=0;for(const p of list){const s=L.spawns[i++%L.spawns.length];Object.assign(p,{x:s.x+(Math.random()-0.5),y:0,z:s.z,vx:0,vy:0,vz:0,inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,item:null,yaw:Math.PI,lad:null});if(p.bot)Object.assign(p.bot,{goal:null,path:null,timer:0})}
+  let i=0;for(const p of list){const s=L.spawns[i++%L.spawns.length];Object.assign(p,{x:s.x+(Math.random()-0.5),y:0,z:s.z,vx:0,vy:0,vz:0,inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,pcd:0,item:null,yaw:Math.PI,lad:null});if(p.bot)Object.assign(p.bot,{goal:null,path:null,timer:0})}
   for(const o of [...items])removeObj(items,o);for(const o of [...traps])removeObj(traps,o);for(const s of shots)scene.remove(s.g);shots.length=0;for(const sm of smokes)scene.remove(sm.g);smokes.length=0;for(const z of zones)scene.remove(z.g);zones.length=0;
   phase='count';phaseT=COUNTDOWN;timeLeft=SET.min*60;winner=null;nextItem=4;nextTrap=12+Math.random()*10;
   $('menu').className='';big('UTEKAJ!','O 20 sekúnd sa niekto nakazí',2500);feed('Hra začala','#ffc21a');
 }
 let nextItem=0,nextTrap=0;
 function update(dt,t){
-  for(const p of players.values()){if(p.bot&&phase!=='menu'&&phase!=='end')botDrive(p,dt);else if(p.bot)p.in={wx:0,wz:0,jh:false,jc:p.in.jc,uc:p.in.uc,hc:p.in.hc};if(phase!=='menu')step(p,dt)}
+  for(const p of players.values()){if(p.bot&&phase!=='menu'&&phase!=='end')botDrive(p,dt);else if(p.bot)p.in={wx:0,wz:0,jh:false,jc:p.in.jc,uc:p.in.uc,hc:p.in.hc,pc:p.in.pc};if(phase!=='menu')step(p,dt)}
   if(phase==='count'){phaseT-=dt;if(phaseT<=0){phase='play';const list=[...players.values()];const z=list[Math.floor(Math.random()*list.length)];z.inf=true;evt(z,'inf');big(z.name+' je NAKAZENÝ!','Utekajte pred ním',2600);feed(z.name+' je prvý nakazený',TOX)}}
   if(phase==='play'||phase==='count'){
     if(phase==='play'){timeLeft-=dt;
@@ -488,6 +503,7 @@ function update(dt,t){
       if(!p.item)for(const o of items){if(Math.hypot(o.x-p.x,o.z-p.z)<1.8&&Math.abs(o.y-p.y)<2.4&&canTake(p,o.type)){p.item=o.type;evt(p,'item');removeObj(items,o);break}}
       if(p.in.uc!==p.ucSeen){p.ucSeen=p.in.uc;if(p.frz<=0&&p.trap<=0)useBtn(p)}
       if(p.in.hc!==p.hcSeen){p.hcSeen=p.in.hc;hit(p)}
+      if(p.in.pc!==p.pcSeen){p.pcSeen=p.in.pc;push(p)}
       for(const o of [...traps]){if(o.t<1)continue;if(Math.hypot(o.x-p.x,o.z-p.z)<1.2&&Math.abs(o.y-p.y)<0.8){p.trap=TRAP_TIME;p.vx=p.vz=0;evt(p,'trap');feed(p.name+' šliapol do pasce!','#ff5a5a');removeObj(traps,o)}}
     }
   }
@@ -582,7 +598,12 @@ const HS=Math.random().toString(36).slice(2,8);let stN=0,lead=null,go=null;
 const padSeq=new Map();
 function onPad(d){
   if(typeof d.pid!=='string'||d.pid.length>40)return;
-  const last=padSeq.get(d.pid);if(last&&last.s===d.s&&d.n<=last.n)return;padSeq.set(d.pid,{s:d.s,n:Number(d.n)||0});
+  // rovnaké ID z inej karty/zariadenia: kým aktuálne posiela, cudzie správy ignorujeme (inak by sa jeho počítadlá
+  // tlačidiel striedali s naším a postavička by sama skákala či použila schopnosť)
+  const now=performance.now(),last=padSeq.get(d.pid);
+  if(last&&last.s===d.s&&d.n<=last.n)return;
+  if(last&&last.s!==d.s&&now-last.t<2500)return;
+  const fresh=!last||last.s!==d.s;padSeq.set(d.pid,{s:d.s,n:Number(d.n)||0,t:now});
   let p=players.get(d.pid);
   const c=Number.isInteger(d.c)&&d.c>=0&&d.c<COLS.length?d.c:null,ch=Number.isInteger(d.ch)&&d.ch>=0&&d.ch<CHARS.length?d.ch:0;
   const name=String(d.name||'Hráč').slice(0,14);
@@ -597,12 +618,13 @@ function onPad(d){
   if(name!==p.name||ch!==p.ch||look){p.name=name;p.ch=ch;if(look)p.c=c;if(p.view){p.view.dispose();p.view=null}}
   p.ready=!!d.rd;
   if(typeof d.mx==='number'){p.in.mx=Math.max(-1,Math.min(1,d.mx));p.in.my=Math.max(-1,Math.min(1,d.my))}
-  p.in.jh=!!d.jh;if(Number.isInteger(d.jc))p.in.jc=d.jc;if(Number.isInteger(d.uc))p.in.uc=d.uc;if(Number.isInteger(d.hc))p.in.hc=d.hc;
+  p.in.jh=!!d.jh;if(Number.isInteger(d.jc))p.in.jc=d.jc;if(Number.isInteger(d.uc))p.in.uc=d.uc;if(Number.isInteger(d.hc))p.in.hc=d.hc;if(Number.isInteger(d.pc))p.in.pc=d.pc;
+  if(fresh){p.jcSeen=p.in.jc;p.ucSeen=p.in.uc;p.hcSeen=p.in.hc;p.pcSeen=p.in.pc}
   if(typeof d.cmd==='string'&&Number.isInteger(d.cn)&&d.cn!==p.cn){p.cn=d.cn;if(d.pid===lead)command(d.cmd)}
 }
 const net=window.NakNet.host(code,onPad,st=>{$('net').textContent=(st.p2p||st.mqtt?'Pripojenie OK':'Pripájam…')+' · priame '+(st.p2p?'✓':'✗')+' · servery '+st.mqtt+'/2'});
 function sendState(){
-  const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,lc:+p.lcd.toFixed(1),hd:+p.hcd.toFixed(1),dj:+p.dj.toFixed(1),sh:+p.shd.toFixed(1),sp:+p.spd.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1)};
+  const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,lc:+p.lcd.toFixed(1),hd:+p.hcd.toFixed(1),pd:+p.pcd.toFixed(1),dj:+p.dj.toFixed(1),sh:+p.shd.toFixed(1),sp:+p.spd.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1)};
   const used=[...players.values()].map(p=>p.c);
   net.send({t:'st',s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner});
 }
@@ -626,9 +648,9 @@ function toLobby(){go='../?r='+code+'&auto=1';big('Späť do lobby…','',0);sen
 const keys=new Set();
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
-  if(['w','a','s','d',' ','e','f'].includes(k)){e.preventDefault();keys.add(k);
+  if(['w','a','s','d',' ','e','f','q'].includes(k)){e.preventDefault();keys.add(k);
     if(!keyboard&&(phase==='menu'||phase==='end')){keyboard=newPlayer('kb','kb','Počítač',freeCol(),0);drawMenu()}
-    if(keyboard&&k===' '&&!e.repeat)keyboard.in.jc++;if(keyboard&&k==='e'&&!e.repeat)keyboard.in.uc++;if(keyboard&&k==='f'&&!e.repeat)keyboard.in.hc++;return}
+    if(keyboard&&k===' '&&!e.repeat)keyboard.in.jc++;if(keyboard&&k==='e'&&!e.repeat)keyboard.in.uc++;if(keyboard&&k==='f'&&!e.repeat)keyboard.in.hc++;if(keyboard&&k==='q'&&!e.repeat)keyboard.in.pc++;return}
   if(phase==='menu'||phase==='end'){
     if(k==='b'){useBloom=!useBloom;store.set('nak-bloom',useBloom?'1':'0')}
     const m={'arrowleft':'min-','arrowright':'min+','arrowdown':'bot-','arrowup':'bot+','enter':'start','m':'map'}[k];if(m){e.preventDefault();command(m)}

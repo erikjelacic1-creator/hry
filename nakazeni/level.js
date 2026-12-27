@@ -80,8 +80,11 @@ export function buildLevel(scene,mapId){
     if(side==='z0'){z0=b.z0-0.25;z1=b.z0+0.6;x0=cx-0.6;x1=cx+0.6;bz=b.z0+1.0;bx=cx;rz=b.z0-0.15;rx=cx;along='x'}
     if(side==='z1'){z0=b.z1-0.6;z1=b.z1+0.25;x0=cx-0.6;x1=cx+0.6;bz=b.z1-1.0;bx=cx;rz=b.z1+0.15;rx=cx;along='x'}
     const hgt=top-bot;
-    for(const o of [-0.45,0.45])vbox(0.09,hgt+0.9,0.09,col,rx+(along==='x'?o:0),bot+(hgt+0.9)/2,rz+(along==='z'?o:0));
-    for(let y=bot+0.5;y<top+0.8;y+=0.5)vbox(along==='x'?0.9:0.07,0.07,along==='z'?0.9:0.07,col,rx,y,rz);
+    // dobre viditeľný rebrík: hrubé bočnice, priečky a svietiaci pásik hore
+    const lm=M['lad'+col]||=new THREE.MeshStandardMaterial({color:col,roughness:0.35,emissive:col,emissiveIntensity:0.35});
+    for(const o of [-0.55,0.55])vbox(0.2,hgt+1.2,0.2,col,rx+(along==='x'?o:0),bot+(hgt+1.2)/2,rz+(along==='z'?o:0),null,lm);
+    for(let y=bot+0.45;y<top+1.0;y+=0.55)vbox(along==='x'?1.1:0.14,0.14,along==='z'?1.1:0.14,col,rx,y,rz,null,lm);
+    for(const o of [-0.55,0.55])nbox(0.24,0.24,0.24,'#ffffff',rx+(along==='x'?o:0),top+1.25,rz+(along==='z'?o:0),null,2);
     ladders.push({x0,x1,z0,z1,top:top+0.05,bot,bx,bz,auto:true});
   }
   // vežový žeriav: rebrík, plošinka hore, lávka po ramene, zavesený kontajner
@@ -285,7 +288,7 @@ export function buildLevel(scene,mapId){
   else if(mapId==='sklenik'){
     B={x0:-34,x1:34,z0:-22,z1:22};
     theme={sky:['#0f2b2a','#2d5a4a','#d9a35a'],fog:['#2c4a3e',90,240],hemi:['#ffe2b0','#1d3b2c',1.15],sun:['#ffd59a',2.6],exposure:1.05};
-    Object.assign(T,{deck:'#b79e84',step:'#a48c72',rail:'#7a4f2a',trim:'#7c9a3a',ladder:'#b3542e',pillar:'#8d7a66',strip:'#4dffc3'});
+    Object.assign(T,{deck:'#b79e84',step:'#a48c72',rail:'#7a4f2a',trim:'#7c9a3a',ladder:'#ff7a3a',pillar:'#8d7a66',strip:'#4dffc3'});
     tiles('#5a5f4c','#666b55','#3d4234',0.85);
     // bazény s vodou a leknami
     for(const [x,z,w,d] of [[-2,6,10,7],[22,-16,9,6],[-26,-2,6,6],[-8,-4,6,5],[30,-2,5,8],[-14,18,8,4]]){
@@ -361,7 +364,7 @@ export function buildLevel(scene,mapId){
   else if(mapId==='kuchyna'){
     B={x0:-34,x1:34,z0:-22,z1:22};
     theme={sky:['#2a1840','#5a2a6a','#c0607a'],fog:['#4a2a5a',160,340],hemi:['#ffe8d0','#6a3a8a',0.8],sun:['#ffe0b8',2.3],exposure:0.92};
-    Object.assign(T,{deck:'#c88a52',step:'#a86a3a',rail:'#8a5a32',trim:'#7a4a28',ladder:'#d8a060',pillar:'#8a5a32',strip:'#ffb860'});
+    Object.assign(T,{deck:'#c88a52',step:'#a86a3a',rail:'#8a5a32',trim:'#7a4a28',ladder:'#ff5a4a',pillar:'#8a5a32',strip:'#ffb860'});
     const cv=(draw,s=256)=>{const c=document.createElement('canvas');c.width=c.height=s;draw(c.getContext('2d'),s);return c};
     const texM=(c,rx,ry,o={})=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return new THREE.MeshStandardMaterial({map:t,roughness:0.55,...o})};
     const woodCv=(a,b)=>cv((x,s)=>{x.fillStyle=a;x.fillRect(0,0,s,s);x.globalAlpha=0.3;x.strokeStyle=b;for(let i=0;i<34;i++){x.lineWidth=1+rnd()*3;x.beginPath();const y=rnd()*s;x.moveTo(0,y);x.bezierCurveTo(s*.3,y+8*rnd(),s*.6,y-8*rnd(),s,y);x.stroke()}x.globalAlpha=1});
@@ -449,8 +452,14 @@ export function buildLevel(scene,mapId){
     // ---- polica pri stene (výška 6.4) s pohármi a korením ----
     const shelf=platform(-6,-18.4,44,5,6.4,{tex:(w,d)=>woodM(w,d,WOOD2),trim:false,legs:false,kind:'slab'});
     for(let x=-26;x<=14;x+=10){vbox(0.6,6.2,4.4,null,x,3.1,-19.6,null,woodM(1,6,WOOD2));boxes.push({x0:x-0.3,x1:x+0.3,y0:0,y1:6.2,z0:-21.8,z1:-17.4,walk:false,kind:'col'})}
-    for(const [x,c,h] of [[-22,'#e05a3a',2.2],[-14,'#f0b030',1.6],[-2,'#5ab04a',2.4],[6,'#a04ad8',1.6]]){cylBox(1.0,h,new THREE.MeshStandardMaterial({color:'#d8eef4',transparent:true,opacity:0.6,roughness:0.08}),x,-19.4,{y:6.4});cyl(1.05,0.5,null,x,6.4+h+0.2,-19.4,null,mat(c),20);cyl(0.85,h*0.6,null,x,6.4+h*0.3,-19.4,null,mat(c,{roughness:0.8}),16)}
-    for(let i=0;i<5;i++)cyl(0.4,1.0,null,-9+i*0.9,6.9,-20.2,null,mat(['#c84a2a','#e8c040','#6a8a3a','#8a4a2a','#d8d0c0'][i]),12);
+    for(const [x,c,h] of [[-24,'#e05a3a',2.2],[-3,'#5ab04a',2.4],[14,'#a04ad8',1.6]]){cylBox(1.0,h,new THREE.MeshStandardMaterial({color:'#d8eef4',transparent:true,opacity:0.6,roughness:0.08}),x,-19.4,{y:6.4});cyl(1.05,0.5,null,x,6.4+h+0.2,-19.4,null,mat(c),20);cyl(0.85,h*0.6,null,x,6.4+h*0.3,-19.4,null,mat(c,{roughness:0.8}),16)}
+    for(let i=0;i<5;i++)cyl(0.4,1.0,null,-27+i*0.9,6.9,-20.6,null,mat(['#c84a2a','#e8c040','#6a8a3a','#8a4a2a','#d8d0c0'][i]),12);
+    // poschodia nad policou na skákanie: dve dosky (9.8) a navrchu malá doska (13.0), schodíky z krabičiek
+    const board=(x,w,y)=>{const b=box(w,0.4,3.6,null,x,y-0.2,-19.8,{kind:'box',m:woodM(w,4,WOOD2)});for(const sx of [-1,1]){const br=vbox(0.3,1.6,1.4,null,x+sx*(w/2-0.8),y-1.2,-21.3,null,woodM(1,2,WOOD2));}vbox(w,0.14,0.14,'#ffb860',x,y+0.02,-18.0,null,neon('#ffb860',1.2));return b};
+    board(-13,14,9.8);board(6,12,9.8);board(-3,5,13.0);
+    // krabičky: čaj (na polici → doska vľavo), kakao (na doske → vrch), sušienky (vpravo → vrch)
+    const tin=(x,y,h,c,lbl)=>{box(2,h,2,null,x,y+h/2,-19.4,{kind:'box',m:mat(c,{roughness:0.4})});vbox(1.6,h*0.45,0.05,'#fff6e0',x,y+h*0.5,-18.38,null,mat(lbl||'#fff6e0'))};
+    tin(-21,6.4,1.7,'#3a8ad8');tin(-9.2,9.8,1.6,'#c84a6a');tin(2.4,9.8,1.6,'#e8a030');tin(12.4,6.4,1.7,'#5ab04a');
     // ---- toster vzadu vľavo (vysoký blok) ----
     box(7,4.6,4,null,-27,2.3,-9,{kind:'slab',m:mat('#d8dde8',{metalness:0.75,roughness:0.25})});for(const s of [-1,1]){vbox(2.6,0.12,0.6,'#222',-27+s*1.8,4.62,-9);vbox(2.2,1.6,0.25,'#d8a060',-27+s*1.8,5.2,-9,null,woodM(1,1,WOOD3))}vbox(0.5,1.4,0.6,'#222',-23.3,2.6,-9);
     // ---- chlieb ----
@@ -601,7 +610,7 @@ export function buildLevel(scene,mapId){
     let added=0;
     for(const b of todo){
       const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;const rs=b.rails||'';
-      const sides=[['x0',b.x0+0.3,cz,'w'],['x1',b.x1-0.3,cz,'e'],['z0',cx,b.z0+0.3,'n'],['z1',cx,b.z1-0.3,'s']].filter(s=>!rs.includes(s[3])).sort((a,c)=>Math.hypot(a[1],a[2]-6)-Math.hypot(c[1],c[2]-6));
+      const sides=[['x0',b.x0+0.3,cz,'w'],['x1',b.x1-0.3,cz,'e'],['z0',cx,b.z0+0.3,'n'],['z1',cx,b.z1-0.3,'s']].filter(s=>!rs.includes(s[3])).sort((a,c)=>{const sc=s=>(s[0]==='z1'?0:s[0]==='z0'?40:12)+Math.hypot(s[1],s[2]-6)*0.3;return sc(a)-sc(c)});
       for(const [side,px,pz] of sides){
         if(px<B.x0+1.5||px>B.x1-1.5||pz<B.z0+1.5||pz>B.z1-1.5)continue;
         const bot=groundAt({boxes,ramps:[]},px,pz,b.y0-0.05,0.1);
