@@ -8,7 +8,7 @@ import {OutputPass} from './vendor/jsm/postprocessing/OutputPass.js';
 import {ShaderPass} from './vendor/jsm/postprocessing/ShaderPass.js';
 import {RoomEnvironment} from './vendor/jsm/environments/RoomEnvironment.js';
 import {buildFruit,loadFruits,KINDS,RIM} from './fruit.js';
-import {loadMapGfx,mapReady,BAKED,lavaU,lavaMat,lavaField,phaseTag} from './gfx.js';
+import {loadMapGfx,mapReady,BAKED,lavaU,lavaMat,lavaField,phaseTag,freeMaps} from './gfx.js';
 import {WEAPONS,loadWeapons,weaponModel,pickupModel,hexShield,muzzleFlash} from './weapons.js';
 
 const $=id=>document.getElementById(id);
@@ -29,7 +29,7 @@ const loadEl=$('load');
 await Promise.all([loadFruits(),loadWeapons(),loadMapGfx(SET.map),document.fonts?.load("800 54px 'Baloo 2'",'FÁZA 2').catch(()=>0)]);if(loadEl)loadEl.classList.remove('on');
 // ---------------- scéna ----------------
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(1);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 $('view').appendChild(renderer.domElement);
@@ -66,7 +66,7 @@ function loadMap(id){
   if(!mapReady(id)){wantMap=id;if(loadEl)loadEl.classList.add('on');loadMapGfx(id).then(()=>{if(wantMap!==id)return;wantMap=null;if(loadEl)loadEl.classList.remove('on');loadMap(id);drawMenu()});return}
   wantMap=null;
   if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose()})}
-  faded.clear();world=new THREE.Group();scene.add(world);L=buildLevel(world,id,SET.mode);SET.map=L.map;applyTheme();lockOv.length=0;
+  faded.clear();world=new THREE.Group();scene.add(world);L=buildLevel(world,id,SET.mode);SET.map=L.map;applyTheme();lockOv.length=0;freeMaps(id);
 }
 loadMap(SET.map);
 // odlesky prostredia (lesklé postavičky a kov), vyhladzovanie hrán aj so žiarou, farebná úprava a vinetácia
@@ -78,10 +78,11 @@ composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'
 let useBloom=store.get('nak-bloom')!=='0';
 function draw(){if(useBloom&&quality>=2&&!L.baked)composer.render();else renderer.render(scene,camera)}
 function applyQuality(){
-  const pr=quality>=2?Math.min(devicePixelRatio,1.5):quality===1?1:0.75;renderer.setPixelRatio(pr);composer.setPixelRatio(pr);
-  renderer.shadowMap.enabled=quality>0;scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true});resize();
+  const sh=quality>0;if(renderer.shadowMap.enabled!==sh){renderer.shadowMap.enabled=sh;if(!L.baked)scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true})}resize();
 }
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;camera.updateProjectionMatrix()}
+// najviac toľko bodov obrazu sa kreslí (na 4K obrazovke by inak karta nestíhala); nižšia kvalita = menej bodov
+const PIX=[0.75e6,1.3e6,2.2e6];
+function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio,1.5,Math.sqrt(PIX[quality]/(w*h)));renderer.setPixelRatio(pr);composer.setPixelRatio(pr);renderer.setSize(w,h);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();if(qFix!==null&&qFix<2)setTimeout(applyQuality,0);
 
 // ---------------- postavičky ----------------
@@ -432,7 +433,7 @@ const WD={noz:{melee:34,rate:0.42},pistol:{dmg:13,rate:0.3,ammo:30,spr:0.03,rng:
   laser:{dps:75,ammo:5,beam:1,auto:1,rng:70},grenade:{dmg:75,rate:0.8,ammo:3,proj:'hgren',splash:5,rng:30}};
 const W_TIER={noz:0,pistol:1,grenade:1.5,smg:2,rifle:2,shotgun:2,sniper:2,plasma:2,granat:3,bazuka:3,pulse:4,laser:4};
 const GROUND_W=[['pistol',2.4],['smg',2.4],['rifle',2.2],['shotgun',2],['sniper',1.2],['noz',0.8],['bazuka',0.9],['granat',1.1],['grenade',1.6],['pulse',0.6],['laser',0.5]];
-const FIST=10,AIM_CONE=0.6,BOT_CONE=1.6,AIM_ERR=0.035;const chests=[],pickups=[],projs=[],beams=new Map();
+const FIST=10,AIM_CONE=0.78,BOT_CONE=1.6,AIM_ERR=0.0245;const chests=[],pickups=[],projs=[],beams=new Map();
 const ammoTxt=(w,n)=>!w?'':WD[w].melee?'∞':WD[w].beam?n.toFixed(1).replace('.',',')+' s':String(Math.ceil(n));
 function giveW(p,w){const W=WD[w];if(p.w===w&&W.ammo)p.mag=Math.min(W.ammo*2,p.mag+W.ammo);else{p.w=w;p.mag=W.ammo||0}p.res=0;p.rl=0}
 function canTakeW(p,w){if(!p.w||p.w===w)return true;const W=WD[p.w];if(!W.melee&&p.mag<=0)return true;return W_TIER[w]>W_TIER[p.w]}
@@ -452,7 +453,7 @@ function dmgP(q,amt,dx,dz,a,kn,quiet){
 function melee(p,dmg){p.fcd=0.42;p.hitA=0.3;p.pushA=0;evt(p,'swing');let best=null,bd=1e9;
   for(const q of players.values()){if(!foeOf(p,q))continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>2.9||Math.abs(q.y-p.y)>2.2)continue;const f=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(d||1);if(d>1.3&&f<0.2)continue;if(d<bd){bd=d;best=q}}
   if(best){dmgP(best,dmg,best.x-p.x,best.z-p.z,p,8);sparkFx(best.x,best.y+1.8,best.z,'#ffffff',5)}}
-// smer streľby: autoaim má polovičný uhol a nie je presný (malá náhodná chyba)
+// smer streľby: autoaim má obmedzený uhol a nie je úplne presný (malá náhodná chyba)
 function aimDir(p,W){const bot=p.bot,tg=aimTarget(p,W.rng,bot?BOT_CONE:AIM_CONE);if(tg)p.yaw=Math.atan2(tg.x-p.x,tg.z-p.z);
   const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw),ox=p.x+fx*1.4,oy=p.y+1.95,oz=p.z+fz*1.4;
   let dx=fx,dy=0,dz=fz;if(tg){const ax=tg.x-ox,ay=tg.y+1.5-oy,az=tg.z-oz,d=Math.hypot(ax,ay,az);dx=ax/d;dy=ay/d;dz=az/d}
@@ -920,9 +921,10 @@ const ray=new THREE.Raycaster();let occT=0;
 function occlusion(dt){
   occT-=dt;const hit=new Set();
   if(phase!=='menu'&&!window.NAK.camOverride){
-    if(occT<=0){occT=0.15;occlusion.hit=hit;
+    // zapečené mapy sú jedna veľká sieť, ktorú netreba (a je drahé) prehľadávať – skúšame len samostatné predmety
+    if(occT<=0){occT=0.15;occlusion.hit=hit;const cand=[];world.traverse(o=>{if(o.isMesh&&!o.userData.merged&&!Array.isArray(o.material))cand.push(o)});
       for(const p of players.values()){_c.set(p.x,p.y+1.8,p.z);const dir=_c.sub(camera.position);const d=dir.length();dir.multiplyScalar(1/d);ray.set(camera.position,dir);ray.far=d-1.2;
-        for(const h of ray.intersectObject(world,true))if(h.object.isMesh&&!h.object.userData.merged&&!Array.isArray(h.object.material))hit.add(h.object)}}
+        for(const h of ray.intersectObjects(cand,false))hit.add(h.object)}}
     else for(const o of occlusion.hit||[])hit.add(o);
   }
   for(const o of hit)if(!faded.has(o)){const om=o.material,m=om.clone();m.transparent=true;m.depthWrite=false;const base=om.transparent?om.opacity:1;faded.set(o,{om,m,a:base,base});o.material=m}
@@ -1015,11 +1017,13 @@ function drawMenu(){
   $('mCnt').textContent=[...players.values()].filter(p=>p.kind!=='bot').length+'/8';
 }
 const pic=n=>{const i=new Image();i.src='gfx/'+n+'.webp';i.alt='';return i};
-const SCORE0=document.getElementById('score').innerHTML;let hudMode='';
+const SCORE0=document.getElementById('score').innerHTML;let hudMode='',sideKey='';
 function hud(){
   if(hudMode!==SET.mode){hudMode=SET.mode;$('score').innerHTML=SET.mode==='nakaza'?SCORE0:SET.mode==='lava'?'<h3>🌋 PODLAHA JE LÁVA</h3><div class="h">Nažive: <span id="nAl">0</span></div>':'<h3>🎯 OVOCNÁ STRIEĽAČKA</h3><div class="h" id="sSub">'+(SET.mode==='tim'?'Červení vs Modrí':'Každý proti každému')+'</div><div class="i">Nažive: <span id="nAl">0</span></div>'}
   if(SET.mode!=='nakaza'){const list=[...players.values()];if($('nAl'))$('nAl').textContent=alive().length+' / '+list.length;
     if(SET.mode==='lava'){const D={1:'Láva zaberá štvorce – uteč zo značených!',2:'Nové plošiny a vyššie poschodie',3:'Láva stúpa nahor – drž sa navrchu!'};$('tm').textContent=phase==='count'?String(Math.ceil(phaseT)):'FÁZA '+(LV.ph||1)+' / 3';$('tml').textContent=phase==='count'?'ŠTART O':D[LV.ph||1]}
+    // zoznam prekreslíme len vtedy, keď sa v ňom niečo zmenilo
+    const key=SET.mode+SET.lives+list.map(p=>[p.id,p.name,p.c,p.team,p.out,p.lives,p.w,p.w&&ammoTxt(p.w,p.mag),Math.ceil(p.hp),Math.ceil(p.ar)].join()).join('|');if(key===sideKey)return;sideKey=key;
     const side=$('side');side.innerHTML='';for(const p of list.slice().sort((a,c)=>(a.out-c.out)||(c.lives-a.lives))){const d=document.createElement('div');if(p.out)d.className='out';d.style.borderColor=SET.mode==='tim'?TEAM_C[p.team||0]:COLS[p.c][0];
       const nm=document.createElement('b');nm.append(pic('t_'+COLS[p.c][3]),p.name);d.append(nm);const hs=document.createElement('span');hs.textContent=p.out?'VYPADOL':(SET.lives>5?'♥ '+p.lives+'/'+SET.lives:'♥'.repeat(Math.max(0,p.lives))+'♡'.repeat(Math.max(0,SET.lives-p.lives)));if(isShoot()&&!p.out){if(p.w)hs.append(pic('w_'+p.w),ammoTxt(p.w,p.mag));else hs.append('  👊')}d.append(hs);
       if(isShoot()&&!p.out){const bar=document.createElement('i');bar.style.setProperty('--h',Math.max(0,p.hp)+'%');bar.style.setProperty('--a',Math.min(100,p.ar)+'%');d.append(bar)}side.append(d)}
@@ -1050,12 +1054,14 @@ function frame(now){
   for(const p of players.values())if(p.kind!=='bot'){p.in.wx=ax.rx*p.in.mx+ax.fx*p.in.my;p.in.wz=ax.rz*p.in.mx+ax.fz*p.in.my}
   // odpojené mobily
   for(const [id,p] of players)if(p.kind==='pad'&&now-p.seen>8000){p.view&&p.view.dispose();players.delete(id);if(lead===id)lead=[...players.values()].find(q=>q.kind==='pad')?.id||null;drawMenu()}
-  if(window.NAK.pause)acc=0;else acc+=dt;while(acc>=1/60){update(1/60,t);acc-=1/60}
+  if(window.NAK.pause)acc=0;else acc+=dt;while(acc>=1/60){for(const p of players.values()){p.ox=p.x;p.oy=p.y;p.oz=p.z}update(1/60,t);acc-=1/60}
   if(phase==='end'){phaseT-=dt;if(phaseT<=0)toMenu()}
+  // medzi dvoma krokmi výpočtu sa poloha dopočíta, aby bol pohyb plynulý pri každej frekvencii obrazovky
+  const mix=1-acc*60,lerped=[];for(const p of players.values()){if(p.ox===undefined||window.NAK.pause)continue;const dx=p.ox-p.x,dy=p.oy-p.y,dz=p.oz-p.z;if(dx*dx+dy*dy+dz*dz>4)continue;lerped.push([p,p.x,p.y,p.z]);p.x+=dx*mix;p.y+=dy*mix;p.z+=dz*mix}
   for(const p of players.values()){if(!p.view)p.view=makeChar(p);p.view.sync(t,dt);p.view.G.visible=p.view.tag.visible=p.view.ring.visible=p.view.blob.visible=phase!=='menu'&&!p.out;if(window.NAK.camOverride)p.view.tag.visible=false}
-  updateCamera(dt);occlusion(dt);
-  // automatická kvalita: keď hra nestíha (< 40 snímok/s), zníži rozlíšenie, vypne žiaru a nakoniec tiene
-  fpsN++;fpsT+=dt;if(fpsT>=2){const fps=fpsN/fpsT;fpsN=0;fpsT=0;if(qFix===null&&fps<40&&quality>0&&now-qT>3000&&!document.hidden){quality--;qT=now;applyQuality()}}
+  updateCamera(dt);occlusion(dt);for(const [p,x,y,z] of lerped){p.x=x;p.y=y;p.z=z}
+  // automatická kvalita: keď hra nestíha (< 48 snímok/s), zníži rozlíšenie, vypne žiaru a nakoniec tiene
+  fpsN++;fpsT+=dt;if(fpsT>=1.5){const fps=fpsN/fpsT;fpsN=0;fpsT=0;if(qFix===null&&fps<48&&quality>0&&now-qT>2000&&!document.hidden){quality--;qT=now;applyQuality()}}
   draw();
   if(phase==='menu'&&now-prevT>700){prevT=now;const pc=$('prev'),cv=renderer.domElement,w=cv.width,h=cv.height,sw=Math.min(w,h*16/9),sh=sw*9/16;pc.getContext('2d').drawImage(cv,(w-sw)/2,(h-sh)/2,sw,sh,0,0,pc.width,pc.height)}
   sendT-=dt;if(sendT<=0){sendT=0.2;sendState()}
