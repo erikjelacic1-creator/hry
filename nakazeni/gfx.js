@@ -1,7 +1,7 @@
 // Nová grafika: mapy a rekvizity vymodelované v Blenderi so svetlom zapečeným v textúre.
 // Hra ich len zobrazí (žiadne svetlá ani tieňové mapy), preto beží plynulo aj na slabšom počítači.
 import * as THREE from './vendor/three.module.min.js';
-const VER='13',cache=new Map(),TL=new THREE.TextureLoader();
+const VER='14',cache=new Map(),TL=new THREE.TextureLoader();
 
 // stiahnuté súbory ostávajú uložené v prehliadači, druhýkrát sa už neťahajú; pri zmene grafiky treba zvýšiť VER
 const CN='nak-gfx-'+VER,shelf=window.caches?caches.open(CN).catch(()=>null):Promise.resolve(null);
@@ -48,10 +48,10 @@ export const BAKED={
   stavba:{packs:['stavba','stavba_o','stavba_d'],bg:'#b890a8',cam:46,light:{sky:'#fff0e6',gnd:'#d8a080',back:'#ffc890',rim:'#ffd8a8'}}
 };
 // keď sa súbor nestiahne ani na druhý pokus, mapa sa ukáže v pôvodnom vzhľade, aby sa dalo hrať
-export const loadMapGfx=async id=>{for(let i=0;i<2&&BAKED[id];i++){const l=[...BAKED[id].packs,'props'];try{await Promise.all(l.map(pack));return}catch(e){console.warn(e);const c=await shelf;l.forEach(n=>{if(!PACKS[n]){cache.delete(n);c?.delete(geoUrl(n));c?.delete(texUrl(n))}})}}delete BAKED[id]};
+export const loadMapGfx=async id=>{for(let i=0;i<2&&BAKED[id];i++){const l=[...BAKED[id].packs,'props','pohyb'];try{await Promise.all(l.map(pack));return}catch(e){console.warn(e);const c=await shelf;l.forEach(n=>{if(!PACKS[n]){cache.delete(n);c?.delete(geoUrl(n));c?.delete(texUrl(n))}})}}delete BAKED[id]};
 // uvoľní z pamäte mapy, ktoré sa práve nehrajú (pri návrate sa načítajú z cache prehliadača)
-export function freeMaps(...ids){const on=['props',...ids.flatMap(id=>BAKED[id]?.packs||[])];for(const [n,p] of Object.entries(PACKS))if(!on.includes(n)){p.mat.map.image.close?.();p.mat.map.dispose();p.mat.dispose();for(const g of Object.values(p.parts))g.dispose();delete PACKS[n];cache.delete(n)}}
-export const mapReady=id=>!BAKED[id]||[...BAKED[id].packs,'props'].every(n=>PACKS[n]);
+export function freeMaps(...ids){const on=['props','pohyb',...ids.flatMap(id=>BAKED[id]?.packs||[])];for(const [n,p] of Object.entries(PACKS))if(!on.includes(n)){p.mat.map.image.close?.();p.mat.map.dispose();p.mat.dispose();for(const g of Object.values(p.parts))g.dispose();delete PACKS[n];cache.delete(n)}}
+export const mapReady=id=>!BAKED[id]||[...BAKED[id].packs,'props','pohyb'].every(n=>PACKS[n]);
 export function meshOf(name,part){const p=PACKS[name],m=new THREE.Mesh(p.parts[part],p.mat);m.userData.merged=true;m.matrixAutoUpdate=true;return m}
 
 // mäkký tieň pod predmetom (jedna spoločná textúra)
@@ -74,17 +74,17 @@ let _nt=null;function noiseTex(){if(_nt)return _nt;const P=32,S=512,d=new Uint16
   for(let b=0;b<S;b++)for(let a=0;a<S;a++){const x=(a+.5)*P/S,y=(b+.5)*P/S,i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,U=w(u),V=w(v),t=G(i,j,u,v)*(1-U)+G(i+1,j,u-1,v)*U,q=G(i,j+1,u,v-1)*(1-U)+G(i+1,j+1,u-1,v-1)*U;d[b*S+a]=THREE.DataUtils.toHalfFloat(t*(1-V)+q*V)}
   _nt=new THREE.DataTexture(d,S,S,THREE.RedFormat,THREE.HalfFloatType);_nt.wrapS=_nt.wrapT=THREE.RepeatWrapping;_nt.magFilter=_nt.minFilter=THREE.LinearFilter;_nt.needsUpdate=true;return _nt}
 export const lavaU={t:{value:0}};
-export function lavaMat(k=0.4){return new THREE.ShaderMaterial({uniforms:{t:lavaU.t,k:{value:k},nT:{value:noiseTex()}},vertexShader:`varying vec3 w;void main(){vec4 p=vec4(position,1.);
+export function lavaMat(k=0.4){return new THREE.ShaderMaterial({uniforms:{t:lavaU.t,k:{value:k},top:{value:-1e6},nT:{value:noiseTex()}},vertexShader:`varying vec3 w;void main(){vec4 p=vec4(position,1.);
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;
 #endif
 p=modelMatrix*p;w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-fragmentShader:`varying vec3 w;uniform sampler2D nT;uniform float t,k;
+fragmentShader:`varying vec3 w;uniform sampler2D nT;uniform float top;uniform float t,k;
 vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return -1.+2.*fract(sin(p)*43758.5453);}
 float n(vec2 p){return texture2D(nT,p*.03125).r;}
 float H(vec2 p){vec2 q=vec2(n(p*.7+t*.05),n(p*.7+7.3-t*.04));p+=q*.42;return n(p*1.28)*.80+n(p*2.6+3.1)*.13;}
 vec2 cell(vec2 p){float a=9.,id=0.;vec2 i=floor(p);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=i+vec2(x,y);vec2 o=h2(g)*.5+.5;float d=length(p-g-o);if(d<a){a=d;id=o.x;}}return vec2(a,id);}
-void main(){vec2 p=w.xz*k;float e=.05;float h=H(p),hx=H(p+vec2(e,0.)),hz=H(p+vec2(0.,e));
+void main(){vec2 p=w.xz*k;float dn=max(0.,top-.02-w.y);if(dn>0.)p=vec2(w.x+w.z,w.y*.55+t*.9)*k;float e=.05;float h=H(p),hx=H(p+vec2(e,0.)),hz=H(p+vec2(0.,e));
  float th=-.03;float a=smoothstep(th-.008,th+.022,h);
  float ed=exp(-pow((h-th-.03)/.035,2.));
  vec3 hot=mix(vec3(1.,.30,.01),vec3(1.,.62,.03),smoothstep(-.03,-.17,h));hot=mix(hot,vec3(1.,.80,.14),smoothstep(-.16,-.40,h));
@@ -94,6 +94,7 @@ void main(){vec2 p=w.xz*k;float e=.05;float h=H(p),hx=H(p+vec2(e,0.)),hz=H(p+vec
  vec3 V=normalize(cameraPosition-w),L=normalize(vec3(.35,.9,-.55));float sp=pow(max(dot(N,normalize(L+V)),0.),26.);
  float lam=dot(N,normalize(vec3(.2,.6,-.75)));c*=mix(1.,.62+.62*lam,a);c+=vec3(1.,.42,.16)*sp*a*.30;c+=vec3(1.,.25,.02)*ed*.22*a;
  vec2 b=cell(p*1.15+3.);float r=.09+.13*b.y;float ph=fract(b.y*7.+t*.12);r*=step(.72,b.y)*sin(min(ph*1.25,1.)*3.1416);if(b.x<r){float q=b.x/r;float z=sqrt(1.-q*q);c=mix(vec3(1.,.20,.01),vec3(1.,.52,.05),z);c+=vec3(1.,.8,.5)*smoothstep(.88,.97,z)*.35;c*=mix(.86,1.,smoothstep(1.,.8,q));}
+ c*=1.-.55*smoothstep(0.,14.,dn);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`})}

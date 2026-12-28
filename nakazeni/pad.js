@@ -95,6 +95,7 @@ function render(){
   $('fx').textContent=fx.join(' · ');
   const tl=st.ph==='count'?st.cd:st.tl;$('pTime').textContent=st.ph==='play'||st.ph==='count'?String(Math.floor(tl/60)).padStart(2,'0')+':'+String(tl%60).padStart(2,'0'):'';
   if(gm!=='nakaza'){$('fx').textContent=shoot&&me?'❤ '+me.hp+'  🛡 '+me.ar:'';$('pTime').textContent='';P.classList.remove('inf');P.classList.toggle('out',!!(me&&me.out));
+    P.classList.toggle('glv',gm==='lava'&&!!me&&me.w==='glove');if(gm==='lava'&&me&&me.w==='glove'){const k='glove'+me.mg;if($('useT').dataset.w!==k){$('useT').dataset.w=k;$('useT').innerHTML='<img alt="" src="gfx/w_glove.webp">VYSTREĽ<br>'+'●'.repeat(me.mg)+'○'.repeat(Math.max(0,3-me.mg))}}
     if(shoot&&me){const w=me.w,W=WPN[w];
       if($('useT').dataset.w!==(w||'')){$('useT').dataset.w=w||'';const im=w?'<img alt="" src="gfx/w_'+w+'.webp">':'';
         $('useT').innerHTML=!w?'👊 ÚDER':im+(w==='noz'?'ÚDER':w==='grenade'?'HOĎ':'STRIEĽAJ');$('ammoW').textContent=!w?'BEZ ZBRANE':W[1].toUpperCase()}
