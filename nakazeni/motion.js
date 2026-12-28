@@ -46,7 +46,7 @@ export function moveAll(movers,t,dt,players){
   for(const p of players)if(p.onGround&&!p.mvOn)p.cvx=p.cvz=0;
 }
 // kreslenie medzi dvoma krokmi výpočtu
-export function drawMovers(movers,mix){for(const m of movers){if(!m.g)continue;const g=m.g;g.visible=m.on&&m.y>-1.5;if(!g.visible)continue;
+export function drawMovers(movers,mix){for(const m of movers){if(!m.g)continue;const g=m.g;g.visible=m.on&&!m.hide&&m.y>-1.5;if(!g.visible)continue;
   g.position.set(m.x+(m.px-m.x)*mix+(m.sx||0),m.y+(m.py-m.y)*mix,m.z+(m.pz-m.z)*mix);g.rotation.y=m.ang+(m.pa-m.ang)*mix;if(m.roll!==undefined)g.rotation.z=m.roll+((m.pr??m.roll)-m.roll)*mix}}
 // model z balíka „pohyb“ tak, aby jeho vrch bol v nule
 export function model(part,w,d){
@@ -132,28 +132,53 @@ export function kitMovers(kit,boxes){
   kit.ped.forEach((g,i)=>out.push(P(g[0],g[1],0,5,'stupien','ped',{r:1.3,x:{off:i*2.9}})));
   kit.raft.forEach((r,i)=>{const n=8;let low=0;for(let s=-n;s<=n;s++){const x=r.x+r.dx*r.L*s/n,z=r.z+r.dz*r.L*s/n;for(const b of boxes)if(b.y1<=2.7&&x+2.6>b.x0&&x-2.6<b.x1&&z+2.6>b.z0&&z-2.6<b.z1)low=Math.max(low,b.y1)}
     out.push(P(r.x-r.dx*r.L,r.z-r.dz*r.L,4.8,1.5,'plt','raft',{d:3.8,x:{r,low,ang:Math.atan2(-r.dz,r.dx),off:i*4}}))});
+  // kde sa dve plte nezmestili, sú pripravené náhradné: vynoria sa až vo fáze 5
+  for(let i=kit.raft.length;i<2;i++)out.push(P(kit.pil[0][0],kit.pil[0][1],4.8,1.5,'plt','raft',{d:3.8,x:{res:true,r:null,low:0,off:i*4}}));
   kit.pop.forEach(g=>out.push(P(g[0],g[1],2.6,3.4,'box','pop',{x:{late:!!g.late}})));
   return out;
 }
+// fáza 5: plť 5 s bliká, zmizne a v tej chvíli sa neďaleko vynorí nová s vlastnou dráhou; druhá plť sa strieda s posunom
+const BLINK=5,RAFT_LIFE=6;
+function raftSwap(m,ms,e,S,dt){
+  if(!m.bl){m.life=(m.life||(m===ms.find(q=>q.k==='raft'&&!q.res)?0.01:RAFT_LIFE))-dt;if(m.life>0)return;m.life=0;m.bl=BLINK}
+  m.bl-=dt;if(m.bl>0){m.hide=Math.floor(m.bl*(m.bl<1.6?9:4))%2===1;return}
+  m.bl=0;m.hide=false;m.life=RAFT_LIFE;raftPut(m,raftLane(m,ms,e)||m.r,e,S)}
+function raftPut(m,q,e,S){
+  if(q!==m.r){m.r=q;m.low=0}const k=swing(e.st.rt,2*q.L,3,1.4,m.off)*2-1,x=q.x+q.dx*q.L*k,z=q.z+q.dz*q.L*k;
+  // premiestni sa naraz, takže hráči z nej padajú a neposunú sa s ňou
+  place(m,x,S-1.6,z,Math.atan2(-q.dz,q.dx));m.px=m.tx=x;m.pz=m.tz=z;m.py=m.ty=m.y;m.pa=m.ang}
+// voľná dráha blízko plte m: nesmie viesť cez stĺpy, kolesá, inú plť ani cez to, čo ešte trčí nad hladinou
+function raftLane(m,ms,e){
+  const high=e.boxes.filter(b=>!b.mv&&b.y1>e.cap+0.2&&b.y0<e.cap+4),pil=ms.filter(q=>q.k==='pil'),oth=ms.filter(q=>q.k==='raft'&&q!==m&&q.r);let best=null,bs=1e9;
+  for(let i=0;i<160;i++){const a=Math.random()*TAU,d=5.5+Math.random()*3,L=3+Math.random()*4,b=Math.random()*Math.PI,r={dx:Math.cos(b),dz:Math.sin(b),L};
+    // nová plť sa vynorí na mieste dráhy, ktoré práve zodpovedá času
+    const k=swing(e.st.rt,2*L,3,1.4,m.off)*2-1;r.x=m.x+Math.cos(a)*d-r.dx*L*k;r.z=m.z+Math.sin(a)*d-r.dz*L*k;let ok=true;
+    for(let s=-L;s<=L+0.01&&ok;s+=L/4){const x=r.x+r.dx*s,z=r.z+r.dz*s;
+      ok=x>e.B.x0+3&&x<e.B.x1-3&&z>e.B.z0+3&&z<e.B.z1-3&&!pil.some(q=>Math.hypot(q.x-x,q.z-z)<4.4)&&!e.wheels.some(w=>Math.hypot(Math.max(0,Math.abs(x-w.x)-w.R),z-w.z)<4.6)&&!high.some(b=>x+2.6>b.x0&&x-2.6<b.x1&&z+2.6>b.z0&&z-2.6<b.z1)
+        &&!oth.some(q=>{const u=q.r,c=clamp((x-u.x)*u.dx+(z-u.z)*u.dz,-u.L,u.L);return Math.hypot(x-u.x-u.dx*c,z-u.z-u.dz*c)<5.2})}
+    if(ok&&d-L*0.3<bs){bs=d-L*0.3;best=r}}
+  return best}
 const toward=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
 // e = {ph,t,sheet,cap,fin (s od najvyššej hladiny),warn(m)}; mení len ciele, posun robí moveAll
-export function kitReset(ms){for(const m of ms){m.st=0;m.t=0;m.ty=-3;m.sx=0;place(m,m.x,-3,m.z,m.ang);m.py=-3}}
+export function kitReset(ms){for(const m of ms){m.st=0;m.t=0;m.ty=-3;m.sx=0;m.bl=m.life=0;m.hide=false;if(m.res)m.r=null;else if(m.r0){m.r=m.r0;m.low=m.low0;m.ang=m.pa=Math.atan2(-m.r.dz,m.r.dx)}place(m,m.x,-3,m.z,m.ang);m.py=-3}}
 export function kitTick(ms,e,dt){
   const S=Math.max(0,e.sheet),pil=ms.filter(m=>m.k==='pil');
-  e.st.dive=(e.st.dive??8)-dt;e.st.pop=(e.st.pop??1)-dt;
+  e.st.dive=(e.st.dive??8)-dt*e.box;e.st.pop=(e.st.pop??1)-dt*e.box;e.st.rt=(e.st.rt||0)+dt*e.all;
   // stĺpy sa striedavo ponárajú: najprv zriedka, pri najvyššej hladine čoraz častejšie, nakoniec sa už nevrátia
-  if(e.ph===3&&e.sheet>2.5&&e.st.dive<=0){e.st.dive=e.fin>0?Math.max(1.6,4-e.fin*0.05):6.5;const up=pil.filter(m=>m.st===0&&m.y>0),keep=e.fin>55?0:e.fin>25?1:Math.max(2,pil.length-2-Math.floor(e.fin/6));
+  if(e.ph>=3&&e.sheet>2.5&&e.st.dive<=0){e.st.dive=e.fin>0?Math.max(1.6,4-e.fin*0.05):6.5;const up=pil.filter(m=>m.st===0&&m.y>0),keep=e.fin>55?0:e.fin>25?1:Math.max(2,pil.length-2-Math.floor(e.fin/6));
     if(up.length>keep){const m=up[Math.floor(Math.random()*up.length)];m.st=1;m.t=1.5}}
-  if(e.ph>=2&&e.st.pop<=0){e.st.pop=e.ph===3?1.5:2.4;const fr=ms.filter(m=>m.k==='pop'&&m.st===0&&!(m.late&&e.sheet<1.8));if(fr.length){const m=fr[Math.floor(Math.random()*fr.length)];m.st=1;m.t=1;e.warn(m)}}
+  if(e.ph>=2&&e.st.pop<=0){e.st.pop=e.ph>=3?1.5:2.4;const fr=ms.filter(m=>m.k==='pop'&&m.st===0&&!(m.late&&e.sheet<1.8));if(fr.length){const m=fr[Math.floor(Math.random()*fr.length)];m.st=1;m.t=1;e.warn(m)}}
   for(const m of ms){m.sx=0;
     if(m.k==='pil'){if(e.ph<2||(m.late&&e.sheet<1.8)||e.sheet<m.hold){m.ty=-3;continue}if(m.y<S-1.5)m.y=m.py=S-1.5;
       if(m.st===1){m.t-=dt;m.sx=Math.sin(e.t*46)*0.07;if(m.t<=0){m.st=2;m.t=e.fin>55?1e9:3.2}}
       else if(m.st===2){m.t-=dt;if(m.t<=0)m.st=0}
-      m.ty=toward(m.y,m.st===2?S-1.4:S+PIL_UP,dt*(m.st===2?4.5:3))}
-    else if(m.k==='ped'){const q=(e.t+m.off)%7.5;m.ty=e.ph<2?-3:toward(m.y,e.ph===3&&e.sheet>1.1?-3:!m.gl&&q<1.7?-0.7:1.9,dt*3.4)}
-    else if(m.k==='raft'){const r=m.r,on=e.ph===3&&e.sheet>m.low-0.4+0.5&&e.fin<90;if(on&&m.y<0){m.y=m.py=S-1}
-      m.ty=on?toward(m.y,S+0.95+Math.sin(e.t*1.7+m.off)*0.1,dt*2.5):m.y<-2?-3:toward(m.y,S-2.5,dt*1.5);const k=swing(e.t,2*r.L,3,1.4,m.off)*2-1;m.tx=r.x+r.dx*r.L*k;m.tz=r.z+r.dz*r.L*k}
-    else if(m.k==='pop'){m.t-=dt;if(m.st===1&&m.t<=0){m.st=2;m.t=4.6;if(m.y<S-2)m.y=m.py=S-2}else if(m.st===2&&m.t<=0){m.st=3;m.t=1.4}else if(m.st===3&&m.t<=0){m.st=0;m.ty=-3;m.y=-3;continue}
-      if(m.st===2&&m.t<0.9)m.sx=Math.sin(e.t*46)*0.06;m.ty=m.st===2?toward(m.y,S+2.1,dt*5):m.st===3?toward(m.y,S-2,dt*4):-3}
+      m.ty=toward(m.y,m.st===2?S-1.4:S+PIL_UP,dt*e.box*(m.st===2?4.5:3))}
+    else if(m.k==='ped'){const q=(e.t+m.off)%7.5;m.ty=e.ph<2?-3:toward(m.y,e.ph>=3&&e.sheet>1.1?-3:!m.gl&&q<1.7?-0.7:1.9,dt*3.4)}
+    else if(m.k==='raft'){if(!m.r){m.ty=-3;if(e.ph<5)continue;const o=pil[Math.floor(Math.random()*pil.length)];m.x=o.x;m.z=o.z;const q=raftLane(m,ms,e);if(!q)continue;raftPut(m,q,e,S);m.life=RAFT_LIFE}
+      if(!m.res)m.r0??=m.r;m.low0??=m.low;const r=m.r,on=e.ph>=3&&e.sheet>m.low-0.4+0.5&&e.fin<90;if(on&&m.y<0){m.y=m.py=S-1}
+      m.ty=on?toward(m.y,S+0.95+Math.sin(e.t*1.7+m.off)*0.1,dt*2.5):m.y<-2?-3:toward(m.y,S-2.5,dt*1.5);const k=swing(e.st.rt,2*r.L,3,1.4,m.off)*2-1;m.tx=r.x+r.dx*r.L*k;m.tz=r.z+r.dz*r.L*k;
+      m.hide=false;if(e.ph>=5&&on)raftSwap(m,ms,e,S,dt)}
+    else if(m.k==='pop'){m.t-=dt;if(m.st===1&&m.t<=0){m.st=2;m.t=4.6/e.box;if(m.y<S-2)m.y=m.py=S-2}else if(m.st===2&&m.t<=0){m.st=3;m.t=1.4}else if(m.st===3&&m.t<=0){m.st=0;m.ty=-3;m.y=-3;continue}
+      if(m.st===2&&m.t<0.9)m.sx=Math.sin(e.t*46)*0.06;m.ty=m.st===2?toward(m.y,S+2.1,dt*5*e.box):m.st===3?toward(m.y,S-2,dt*4*e.box):-3}
   }
 }

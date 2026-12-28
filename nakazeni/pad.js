@@ -58,7 +58,7 @@ function send(force){
 let lastSend=0,dirty=false;
 setInterval(()=>{const now=performance.now();if(dirty&&now-lastSend>45){dirty=false;send(false)}else if(now-lastSend>400)send(true)},30);
 // mobil so starou stránkou z pamäte prehliadača si sám stiahne novú, keď má obrazovka novšiu verziu
-const PADV=17;let fr_=false;
+const PADV=18;let fr_=false;
 async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['pad.js','net.js','icons.js','modes.js','gamepad.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
 function onSt(d){
   if(d.pv>PADV&&d.pv>+(/[?&]v=(\d+)/.exec(location.search)?.[1]||0)){fresh(d.pv);return}
@@ -89,7 +89,7 @@ function render(){
   if(isLead){$('lMin').textContent=st.set.min+' min';$('lLiv').textContent=(st.set.lives||3)+' ♥';$('lBots').textContent=st.set.bots;$('lDiff').textContent=st.set.diff==='hard'?'Náročná':'Stredná';$('lMap').textContent=(window.NAK_MAPS||{})[st.set.map]||st.set.map||''}
   const r=$('role');
   if(st.ph==='menu'){r.textContent=isLead?'TY SPÚŠŤAŠ HRU':'ČAKÁ SA NA ŠTART';r.className=''}
-  else if(st.ph==='end'){r.textContent=(st.mt&&me?me.pt+' b. · ':'')+(st.wn||(st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ'));r.className=''}
+  else if(st.ph==='end'){r.textContent=(st.mt&&me?me.pt+' b. · ':'')+(shoot&&me?'zabití '+me.kl+' · ':'')+(st.wn||(st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ'));r.className=''}
   else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+hearts(me.lv):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+hearts(me.lv)+(me.dd?' · K.O.':'');if(st.mt)r.textContent+=' · '+me.pt+' b.';r.className=me.out||me.dd?'inf':''}
   else if(me&&me.out){r.textContent='VYPADOL – SLEDUJ';r.className='inf'}
   else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!'+(me.bh?' '+'♥'.repeat(3-me.bh)+'♡'.repeat(me.bh):''):st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
