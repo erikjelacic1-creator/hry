@@ -69,8 +69,11 @@ export function wheelMovers(w){
     out.push({part:'kosM',k:w.lava?'wheel':undefined,wh:w,parts:[{lx:0,lz:0,hw:1.4,hd:1.4,y0:-0.5,y1:0}],z:w.z,...at(0),path:at})}
   return out;
 }
-export function wheelReset(ws){for(const w of ws)w.y=w.y0}
-export function wheelTick(ws,sheet,fin,dt){for(const w of ws){const y=Math.max(0,sheet)+w.R*0.55-Math.min(w.R*1.8,Math.max(0,fin-62)*0.22);w.y=toward(w.y,y,dt*2)}}
+export function wheelReset(ws){for(const w of ws){w.y=w.y0;w.dip=0;w.fast=false}}
+// w.dip = koľko sekúnd ešte ostane ponorené koleso, na ktorom vo fáze 5 niekto stál
+export function wheelTick(ws,sheet,fin,dt){for(const w of ws){w.dip=Math.max(0,(w.dip||0)-dt);const down=w.dip>0&&w.dip<WHEEL_DIP;
+  const y=Math.max(0,sheet)+w.R*0.55-(down?w.R*1.8:Math.min(w.R*1.8,Math.max(0,fin-62)*0.22));w.y=toward(w.y,y,dt*(down?7:w.dip||w.fast?4:2));w.fast=down||(w.fast&&w.y<y-0.1)}}
+export const WHEEL_DIP=2.6;
 // žeriav dlho stojí, potom sa pomaly otočí, chvíľu počká a vráti sa
 export const slew=(A,off,rest=9,go=6,hold=4)=>t=>{const T=2*(rest+go+hold+go),q=(t+off)%T,h=T/2,k=q%h,s=q<h?1:-0.7;return {ang:A*s*(k<rest?0:k<rest+go?ease((k-rest)/go):k<rest+go+hold?1:1-ease((k-rest-go-hold)/go))}};
 
@@ -131,54 +134,68 @@ export function kitMovers(kit,boxes){
   kit.pil.forEach(g=>out.push(P(g[0],g[1],3,6,'pilier','pil',{x:{late:!!g.late,hold:Math.max(0,...boxes.filter(b=>b.y1<kit.cap&&g[0]+1.6>b.x0&&g[0]-1.6<b.x1&&g[1]+1.6>b.z0&&g[1]-1.6<b.z1).map(b=>!(g[0]-1.5>b.x0&&g[0]+1.5<b.x1&&g[1]-1.5>b.z0&&g[1]+1.5<b.z1)?b.y1<=5.3?b.y1+0.2:0:b.y0>=0.5?b.y1-1.7:0))}})));
   kit.ped.forEach((g,i)=>out.push(P(g[0],g[1],0,5,'stupien','ped',{r:1.3,x:{off:i*2.9}})));
   kit.raft.forEach((r,i)=>{const n=8;let low=0;for(let s=-n;s<=n;s++){const x=r.x+r.dx*r.L*s/n,z=r.z+r.dz*r.L*s/n;for(const b of boxes)if(b.y1<=2.7&&x+2.6>b.x0&&x-2.6<b.x1&&z+2.6>b.z0&&z-2.6<b.z1)low=Math.max(low,b.y1)}
-    out.push(P(r.x-r.dx*r.L,r.z-r.dz*r.L,4.8,1.5,'plt','raft',{d:3.8,x:{r,low,ang:Math.atan2(-r.dz,r.dx),off:i*4}}))});
-  // kde sa dve plte nezmestili, sú pripravené náhradné: vynoria sa až vo fáze 5
-  for(let i=kit.raft.length;i<2;i++)out.push(P(kit.pil[0][0],kit.pil[0][1],4.8,1.5,'plt','raft',{d:3.8,x:{res:true,r:null,low:0,off:i*4}}));
+    out.push(P(r.x-r.dx*r.L,r.z-r.dz*r.L,4.8,1.5,'plt','raft',{d:3.8,x:{r,r0:r,low,low0:low,ang:Math.atan2(-r.dz,r.dx),off:i*4}}))});
+  // náhradné plte: vynoria sa až vo fáze 5 a striedajú sa s tými, čo zmiznú
+  for(let i=kit.raft.length;i<4;i++)out.push(P(kit.pil[0][0],kit.pil[0][1],4.8,1.5,'plt','raft',{d:3.8,x:{r:null,low:0,off:i*4}}));
   kit.pop.forEach(g=>out.push(P(g[0],g[1],2.6,3.4,'box','pop',{x:{late:!!g.late}})));
   return out;
 }
-// fáza 5: plť 5 s bliká, zmizne a v tej chvíli sa neďaleko vynorí nová s vlastnou dráhou; druhá plť sa strieda s posunom
-const BLINK=5,RAFT_LIFE=6;
+// fáza 5: plávajú dve plte; každá po čase 5 s bliká a zmizne, nová sa neďaleko vynorí už sekundu predtým
+const BLINK=5,RAFT_LIFE=6,RAFT_LEAD=1.2;
 function raftSwap(m,ms,e,S,dt){
-  if(!m.bl){m.life=(m.life||(m===ms.find(q=>q.k==='raft'&&!q.res)?0.01:RAFT_LIFE))-dt;if(m.life>0)return;m.life=0;m.bl=BLINK}
-  m.bl-=dt;if(m.bl>0){m.hide=Math.floor(m.bl*(m.bl<1.6?9:4))%2===1;return}
-  m.bl=0;m.hide=false;m.life=RAFT_LIFE;raftPut(m,raftLane(m,ms,e)||m.r,e,S)}
+  if(!m.bl){m.life-=dt;if(m.life>0)return;m.bl=BLINK;m.next=false}
+  m.bl-=dt;
+  if(m.bl<RAFT_LEAD&&!m.next){const q=ms.find(o=>o.k==='raft'&&!o.r),r=q&&raftLane(q,ms,e,m);if(r){raftPut(q,r,e,S);q.life=RAFT_LIFE;q.bl=q.wt=0;m.next=true}}
+  if(m.bl>0){m.hide=Math.floor(m.bl*(m.bl<1.6?9:4))%2===1;return}
+  m.bl=0;m.hide=false;
+  // ak sa pre novú nenašlo miesto, vynorí sa znova na tej istej dráhe
+  if(!m.next){m.life=RAFT_LIFE;raftPut(m,m.r,e,S)}else{m.r=null;place(m,m.x,-3,m.z,m.ang);m.py=m.ty=-3}}
 function raftPut(m,q,e,S){
   if(q!==m.r){m.r=q;m.low=0}const k=swing(e.st.rt,2*q.L,3,1.4,m.off)*2-1,x=q.x+q.dx*q.L*k,z=q.z+q.dz*q.L*k;
   // premiestni sa naraz, takže hráči z nej padajú a neposunú sa s ňou
   place(m,x,S-1.6,z,Math.atan2(-q.dz,q.dx));m.px=m.tx=x;m.pz=m.tz=z;m.py=m.ty=m.y;m.pa=m.ang}
-// voľná dráha blízko plte m: nesmie viesť cez stĺpy, kolesá, inú plť ani cez to, čo ešte trčí nad hladinou
-function raftLane(m,ms,e){
-  const high=e.boxes.filter(b=>!b.mv&&b.y1>e.cap+0.2&&b.y0<e.cap+4),pil=ms.filter(q=>q.k==='pil'),oth=ms.filter(q=>q.k==='raft'&&q!==m&&q.r);let best=null,bs=1e9;
-  for(let i=0;i<160;i++){const a=Math.random()*TAU,d=5.5+Math.random()*3,L=3+Math.random()*4,b=Math.random()*Math.PI,r={dx:Math.cos(b),dz:Math.sin(b),L};
+// voľná dráha pre plť m blízko miesta o: nesmie viesť cez stĺpy, kolesá, inú plť ani cez to, čo ešte trčí nad hladinou
+function raftLane(m,ms,e,o){
+  const high=e.boxes.filter(b=>!b.mv&&b.y1>e.cap+0.2&&b.y0<e.cap+4),pil=ms.filter(q=>q.k==='pil'),oth=ms.filter(q=>q.k==='raft'&&q!==m&&q!==o&&q.r);let best=null,bs=1e9;
+  for(let i=0;i<160;i++){const a=Math.random()*TAU,d=6.6+Math.random()*2.4,L=3+Math.random()*4,b=Math.random()*Math.PI,r={dx:Math.cos(b),dz:Math.sin(b),L};
     // nová plť sa vynorí na mieste dráhy, ktoré práve zodpovedá času
-    const k=swing(e.st.rt,2*L,3,1.4,m.off)*2-1;r.x=m.x+Math.cos(a)*d-r.dx*L*k;r.z=m.z+Math.sin(a)*d-r.dz*L*k;let ok=true;
+    const k=swing(e.st.rt,2*L,3,1.4,m.off)*2-1;r.x=o.x+Math.cos(a)*d-r.dx*L*k;r.z=o.z+Math.sin(a)*d-r.dz*L*k;let ok=true;
+    // starú plť, ktorá ešte chvíľu pláva, nesmie prejsť
+    if(o.r)for(let t=0.3;t<=RAFT_LEAD*e.all+0.31&&ok;t+=0.3){const u=o.r,k1=swing(e.st.rt+t,2*L,3,1.4,m.off)*2-1,k2=swing(e.st.rt+t,2*u.L,3,1.4,o.off)*2-1;ok=Math.hypot(r.x+r.dx*L*k1-u.x-u.dx*u.L*k2,r.z+r.dz*L*k1-u.z-u.dz*u.L*k2)>5.4}
     for(let s=-L;s<=L+0.01&&ok;s+=L/4){const x=r.x+r.dx*s,z=r.z+r.dz*s;
       ok=x>e.B.x0+3&&x<e.B.x1-3&&z>e.B.z0+3&&z<e.B.z1-3&&!pil.some(q=>Math.hypot(q.x-x,q.z-z)<4.4)&&!e.wheels.some(w=>Math.hypot(Math.max(0,Math.abs(x-w.x)-w.R),z-w.z)<4.6)&&!high.some(b=>x+2.6>b.x0&&x-2.6<b.x1&&z+2.6>b.z0&&z-2.6<b.z1)
         &&!oth.some(q=>{const u=q.r,c=clamp((x-u.x)*u.dx+(z-u.z)*u.dz,-u.L,u.L);return Math.hypot(x-u.x-u.dx*c,z-u.z-u.dz*c)<5.2})}
     if(ok&&d-L*0.3<bs){bs=d-L*0.3;best=r}}
   return best}
 const toward=(v,t,d)=>v<t?Math.min(t,v+d):Math.max(t,v-d);
-// e = {ph,t,sheet,cap,fin (s od najvyššej hladiny),warn(m)}; mení len ciele, posun robí moveAll
-export function kitReset(ms){for(const m of ms){m.st=0;m.t=0;m.ty=-3;m.sx=0;m.bl=m.life=0;m.hide=false;if(m.res)m.r=null;else if(m.r0){m.r=m.r0;m.low=m.low0;m.ang=m.pa=Math.atan2(-m.r.dz,m.r.dx)}place(m,m.x,-3,m.z,m.ang);m.py=-3}}
+// e = {ph,t,sheet,cap,fin (s od najvyššej hladiny),p5 (s od začiatku fázy 5),on (na čom práve niekto stojí),warn(m)}; mení len ciele, posun robí moveAll
+// vo fáze 5 sa všetko, na čo niekto doskočí, po chvíľke potopí, takže sa treba stále presúvať
+export const holdT=p5=>Math.max(0.35,0.7-p5*0.015);
+export function kitReset(ms){for(const m of ms){m.st=0;m.t=0;m.ty=-3;m.sx=0;m.bl=m.life=m.wt=0;m.hide=m.next=false;if(m.k==='raft')m.r=m.r0||null;if(m.r0){m.low=m.low0;m.ang=m.pa=Math.atan2(-m.r.dz,m.r.dx)}place(m,m.x,-3,m.z,m.ang);m.py=-3}}
 export function kitTick(ms,e,dt){
   const S=Math.max(0,e.sheet),pil=ms.filter(m=>m.k==='pil');
-  e.st.dive=(e.st.dive??8)-dt*e.box;e.st.pop=(e.st.pop??1)-dt*e.box;e.st.rt=(e.st.rt||0)+dt*e.all;
+  e.st.dive=(e.st.dive??8)-dt*e.box;e.st.pop=(e.st.pop??1)-dt*e.box;e.st.rt=(e.st.rt||0)+dt*e.all;const hold=holdT(e.p5),gone=e.fin>55||e.p5>30;
   // stĺpy sa striedavo ponárajú: najprv zriedka, pri najvyššej hladine čoraz častejšie, nakoniec sa už nevrátia
   if(e.ph>=3&&e.sheet>2.5&&e.st.dive<=0){e.st.dive=e.fin>0?Math.max(1.6,4-e.fin*0.05):6.5;const up=pil.filter(m=>m.st===0&&m.y>0),keep=e.fin>55?0:e.fin>25?1:Math.max(2,pil.length-2-Math.floor(e.fin/6));
-    if(up.length>keep){const m=up[Math.floor(Math.random()*up.length)];m.st=1;m.t=1.5}}
+    if(up.length>keep){const m=up[Math.floor(Math.random()*up.length)];m.st=1;m.t=1.5/e.box}}
   if(e.ph>=2&&e.st.pop<=0){e.st.pop=e.ph>=3?1.5:2.4;const fr=ms.filter(m=>m.k==='pop'&&m.st===0&&!(m.late&&e.sheet<1.8));if(fr.length){const m=fr[Math.floor(Math.random()*fr.length)];m.st=1;m.t=1;e.warn(m)}}
+  // plte neblikajú naraz: druhá začne o polovicu cyklu neskôr
+  if(e.ph>=5&&!e.st.r5){e.st.r5=true;ms.filter(m=>m.k==='raft'&&m.r).forEach((m,i)=>m.life=i*5.5)}
   for(const m of ms){m.sx=0;
     if(m.k==='pil'){if(e.ph<2||(m.late&&e.sheet<1.8)||e.sheet<m.hold){m.ty=-3;continue}if(m.y<S-1.5)m.y=m.py=S-1.5;
-      if(m.st===1){m.t-=dt;m.sx=Math.sin(e.t*46)*0.07;if(m.t<=0){m.st=2;m.t=e.fin>55?1e9:3.2}}
+      if(e.ph>=5&&e.on.has(m)&&(!m.st||(m.st===1&&m.t>hold))){m.st=1;m.t=hold}
+      if(m.st===1){m.t-=dt;m.sx=Math.sin(e.t*46)*0.07;if(m.t<=0){m.st=2;m.t=gone?1e9:3.2/e.box}}
       else if(m.st===2){m.t-=dt;if(m.t<=0)m.st=0}
       m.ty=toward(m.y,m.st===2?S-1.4:S+PIL_UP,dt*e.box*(m.st===2?4.5:3))}
     else if(m.k==='ped'){const q=(e.t+m.off)%7.5;m.ty=e.ph<2?-3:toward(m.y,e.ph>=3&&e.sheet>1.1?-3:!m.gl&&q<1.7?-0.7:1.9,dt*3.4)}
-    else if(m.k==='raft'){if(!m.r){m.ty=-3;if(e.ph<5)continue;const o=pil[Math.floor(Math.random()*pil.length)];m.x=o.x;m.z=o.z;const q=raftLane(m,ms,e);if(!q)continue;raftPut(m,q,e,S);m.life=RAFT_LIFE}
-      if(!m.res)m.r0??=m.r;m.low0??=m.low;const r=m.r,on=e.ph>=3&&e.sheet>m.low-0.4+0.5&&e.fin<90;if(on&&m.y<0){m.y=m.py=S-1}
-      m.ty=on?toward(m.y,S+0.95+Math.sin(e.t*1.7+m.off)*0.1,dt*2.5):m.y<-2?-3:toward(m.y,S-2.5,dt*1.5);const k=swing(e.st.rt,2*r.L,3,1.4,m.off)*2-1;m.tx=r.x+r.dx*r.L*k;m.tz=r.z+r.dz*r.L*k;
+    else if(m.k==='raft'){
+      if(!m.r){m.ty=-3;if(e.ph<5||e.fin>=90||ms.filter(q=>q.k==='raft'&&q.r).length>=2)continue;const o=pil[Math.floor(Math.random()*pil.length)],q=raftLane(m,ms,e,{x:o.x,z:o.z});if(!q)continue;raftPut(m,q,e,S);m.life=RAFT_LIFE}
+      const r=m.r,on=e.ph>=3&&e.sheet>m.low-0.4+0.5&&e.fin<90;if(on&&m.y<0){m.y=m.py=S-1}
+      // wt: kladné = ako dlho na nej niekto stojí, záporné = ešte je ponorená
+      if(e.ph>=5){if(m.wt<0)m.wt=Math.min(0,m.wt+dt);else if(m.wt>0||e.on.has(m)){m.wt+=dt;m.sx=Math.sin(e.t*46)*0.06;if(m.wt>hold)m.wt=-1.4}}
+      m.ty=on?toward(m.y,m.wt<0?S-1.2:S+0.95+Math.sin(e.t*1.7+m.off)*0.1,dt*(e.ph>=5?6:2.5)):m.y<-2?-3:toward(m.y,S-2.5,dt*1.5);const k=swing(e.st.rt,2*r.L,3,1.4,m.off)*2-1;m.tx=r.x+r.dx*r.L*k;m.tz=r.z+r.dz*r.L*k;
       m.hide=false;if(e.ph>=5&&on)raftSwap(m,ms,e,S,dt)}
-    else if(m.k==='pop'){m.t-=dt;if(m.st===1&&m.t<=0){m.st=2;m.t=4.6/e.box;if(m.y<S-2)m.y=m.py=S-2}else if(m.st===2&&m.t<=0){m.st=3;m.t=1.4}else if(m.st===3&&m.t<=0){m.st=0;m.ty=-3;m.y=-3;continue}
+    else if(m.k==='pop'){m.t-=dt;if(e.ph>=5&&m.st===2&&m.t>hold&&e.on.has(m))m.t=hold;if(m.st===1&&m.t<=0){m.st=2;m.t=4.6/e.box;if(m.y<S-2)m.y=m.py=S-2}else if(m.st===2&&m.t<=0){m.st=3;m.t=1.4}else if(m.st===3&&m.t<=0){m.st=0;m.ty=-3;m.y=-3;continue}
       if(m.st===2&&m.t<0.9)m.sx=Math.sin(e.t*46)*0.06;m.ty=m.st===2?toward(m.y,S+2.1,dt*5*e.box):m.st===3?toward(m.y,S-2,dt*4*e.box):-3}
   }
 }
