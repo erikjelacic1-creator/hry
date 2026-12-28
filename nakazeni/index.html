@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en">
-<head>
+<html lang="en" translate="no" class="notranslate">
+<head><meta name="google" content="notranslate">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
@@ -282,20 +282,20 @@ document.body.dataset.mode=new URLSearchParams(location.search).has('r')?'pad':'
 (function(){const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><mask id="m"><rect width="100" height="100" fill="#fff"/><g fill="#000"><circle cx="50.0" cy="31.0" r="13.5"/><circle cx="69.9" cy="65.5" r="13.5"/><circle cx="30.1" cy="65.5" r="13.5"/><circle cx="50" cy="54" r="6"/></g><circle cx="50" cy="54" r="12" fill="none" stroke="#000" stroke-width="2.5"/></mask></defs><g mask="url(#m)"><g fill="#000"><circle cx="50.0" cy="39.0" r="21"/><circle cx="63.0" cy="61.5" r="21"/><circle cx="37.0" cy="61.5" r="21"/></g><circle cx="50" cy="54" r="21" fill="none" stroke="#000" stroke-width="5"/></g></svg>';
 document.documentElement.style.setProperty('--bioimg','url("data:image/svg+xml,'+encodeURIComponent(s)+'")')})();
 </script>
-<script src="lang.js"></script>
+<script src="lang.js?v=21"></script>
 <script>Lang.scan()</script>
-<script src="modes.js"></script>
-<script src="icons.js"></script>
-<script src="pravidla.js"></script>
+<script src="modes.js?v=21"></script>
+<script src="icons.js?v=21"></script>
+<script src="pravidla.js?v=21"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js"></script>
-<script src="gamepad.js"></script>
+<script src="net.js?v=21"></script>
+<script src="gamepad.js?v=21"></script>
 <script>
 if(document.body.dataset.mode==='host'){
   const q=document.createElement('script');q.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';document.head.append(q);
-  const s=document.createElement('script');s.type='module';s.src='game.js';q.onload=q.onerror=()=>document.body.append(s);
-}else{const s=document.createElement('script');s.src='pad.js';document.body.append(s)}
+  const s=document.createElement('script');s.type='module';s.src='game.js?v=21';q.onload=q.onerror=()=>document.body.append(s);
+}else{const s=document.createElement('script');s.src='pad.js?v=21';document.body.append(s)}
 </script>
 </body>
 </html>
