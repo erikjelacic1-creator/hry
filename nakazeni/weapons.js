@@ -6,7 +6,7 @@ import {PACKS,prop,unzip} from './gfx.js';
 export const WEAPONS={
   noz:{name:'Nôž',col:'#c8ccd8'},pistol:{name:'Pištoľ',col:'#3a8ad8'},smg:{name:'Samopal',col:'#a04ad8'},rifle:{name:'Útočná puška',col:'#f0a020'},
   shotgun:{name:'Brokovnica',col:'#b0603a'},sniper:{name:'Ostreľovačka',col:'#2aa8b8'},bazuka:{name:'Bazuka',col:'#5ab04a'},plasma:{name:'Plazmová puška',col:'#c060ff'},
-  granat:{name:'Granátomet',col:'#7a9a3a'},pulse:{name:'Pulzné delo',col:'#3ac8ff'},laser:{name:'Laserové delo',col:'#ff2a6a'},grenade:{name:'Granáty',col:'#ff7a2a'}};
+  granat:{name:'Granátomet',col:'#7a9a3a'},pulse:{name:'Pulzné delo',col:'#3ac8ff'},laser:{name:'Laserové delo',col:'#ff2a6a'},grenade:{name:'Granáty',col:'#ff7a2a'},glove:{name:'Boxerská rukavica',col:'#ff3a4a'}};
 // všetky zbrane zdieľajú jednu geometriu a jeden materiál; farby a tienenie kútov sú vo vrcholoch
 const PARTS={};let MAT=null;
 export async function loadWeapons(){
@@ -28,7 +28,12 @@ export async function loadWeapons(){
 }
 const part=k=>{const m=new THREE.Mesh(PARTS[k],MAT);m.userData.merged=true;return m};
 const MUZZLE={bazuka:1.95,sniper:2.35,shotgun:1.5,rifle:1.9,smg:1.45,plasma:1.32,noz:0,grenade:0,granat:1.32,pulse:1.5,laser:1.42};
-export function weaponModel(kind){const g=new THREE.Group();g.add(part(kind));g.userData.muzzle=MUZZLE[kind]??0.9;return g}
+export function weaponModel(kind){const g=new THREE.Group();if(kind==='glove'){const h=part('rukavH');h.position.set(0,0.22,0.5);h.scale.setScalar(1.15);g.add(part('rukavT'),h);g.userData.head=h}else g.add(part(kind));g.userData.muzzle=MUZZLE[kind]??0.9;return g}
+// vystrelená päsť na pružine: hlava + špirála, ktorá sa naťahuje v smere +z
+let _sp=null;export function gloveFx(){
+  if(!_sp){const pts=[];for(let i=0;i<=180;i++){const a=i/180*Math.PI*2*10;pts.push(new THREE.Vector3(Math.cos(a)*0.17,Math.sin(a)*0.17,i/180))}
+    _sp=[new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),260,0.035,6),new THREE.MeshStandardMaterial({color:'#dfe3f2',metalness:0.35,roughness:0.3})];_sp[0].userData.keep=_sp[1].userData.keep=true}
+  const g=new THREE.Group(),spring=new THREE.Mesh(_sp[0],_sp[1]),head=part('rukavH');spring.userData.merged=true;head.scale.setScalar(1.5);g.add(spring,head);return {g,spring,head}}
 export const pickupModel=t=>part(t==='ar'?'stit':'lekar');
 // tajomná truhla (spawn náhodnej zbrane)
 let gm=null;
