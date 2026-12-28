@@ -246,7 +246,7 @@ const TXT={
 'dvojitý skok {n} s':'double jump {n} s|Doppelsprung {n} s|doble salto {n} s|double saut {n} s|二段跳 {n} 秒|2段ジャンプ {n} 秒|dobbelthop {n} s|dobbelthopp {n} s',
 'šprint {n} s':'sprint {n} s|Sprint {n} s|esprint {n} s|sprint {n} s|冲刺 {n} 秒|ダッシュ {n} 秒|sprint {n} s|sprint {n} s',
 };
-for(const k in TXT)TXT[k]=TXT[k].split('|');
+const add=o=>{for(const k in o)TXT[k]=o[k].split('|')};add(TXT);
 
 // vlajky ako obrázky, lebo Windows vlajkové emoji nezobrazuje
 const R=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
@@ -266,22 +266,22 @@ const flag=l=>'<svg class="lgf" viewBox="0 0 36 24" preserveAspectRatio="xMidYMi
 
 const has=l=>LIST.some(x=>x[0]===l),ls=(o,k,v)=>{try{return v===undefined?o().getItem(k):o().setItem(k,v)}catch(e){return null}};
 const L=()=>localStorage,S=()=>sessionStorage,KEY='hry-lang';
-// vlastný výber > jazyk obrazovky z QR kódu > jazyk prehliadača > angličtina
-const nav=()=>{for(const q of navigator.languages||[navigator.language||'']){let l=String(q).toLowerCase().split('-')[0];if(l==='nb'||l==='nn')l='no';if(l==='cs')l='sk';if(has(l))return l}return 'en'};
+// vlastný výber > jazyk obrazovky z QR kódu > angličtina (Erik chce angličtinu ako predvolenú, jazyk prehliadača sa neberie)
 const ql=new URLSearchParams(location.search).get('l');if(has(ql))ls(S,KEY,ql);
-const pick=()=>{const a=ls(L,KEY),b=ls(S,KEY);return has(a)?a:has(b)?b:nav()};
+const pick=()=>{const a=ls(L,KEY),b=ls(S,KEY);return has(a)?a:has(b)?b:'en'};
 let cur=pick();const subs=[],nodes=[];
 function T(k,v){
   let s=k;if(cur!=='sk'){const r=TXT[k];if(r)s=r[COLS.indexOf(cur)]||r[0];else if(typeof k==='string')Lang.missing.add(k)}
   return v?String(s).replace(/\{(\w+)\}/g,(m,n)=>n in v?v[n]:m):s}
 // texty napísané priamo v HTML: zapamätá si ich a pri zmene jazyka prepíše
 function scan(){
+  const old=new Set(nodes.map(n=>n[2]));
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
-  while(n=w.nextNode()){const n0=n,s=n.data,k=s.trim();if(k&&TXT[k]&&!/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName)&&!n.parentNode.closest('.lgw'))nodes.push([k,q=>{n0.data=s.replace(k,()=>q)}])}
+  while(n=w.nextNode()){const n0=n,s=n.data,k=s.trim();if(k&&TXT[k]&&!/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName)&&!n.parentNode.closest('.lgw'))if(!old.has(n0))nodes.push([k,q=>{n0.data=s.replace(k,()=>q)},n0])}
   for(const a of ['placeholder','aria-label','title'])for(const e of document.querySelectorAll('['+a+']')){const k=e.getAttribute(a);if(TXT[k])nodes.push([k,q=>e.setAttribute(a,q)])}
-  if(TXT[document.title]){const k=document.title;nodes.push([k,q=>{document.title=q}])}
+  const te=document.querySelector('title'),k=te&&(te.dataset.k||te.textContent);if(TXT[k]){nodes.push([k,q=>{document.title=q}])}
   paint()}
-function paint(){document.documentElement.lang=cur==='zh'?'zh-Hans':cur==='no'?'nb':cur;for(const [k,f] of nodes)f(T(k))}
+function paint(){document.documentElement.dataset.lang=cur;document.documentElement.lang=cur==='zh'?'zh-Hans':cur==='no'?'nb':cur;for(const [k,f] of nodes)f(T(k))}
 function apply(l){if(!has(l)||l===cur)return;cur=l;paint();for(const f of subs)f(l)}
 function set(l){if(!has(l))return;ls(L,KEY,l);apply(l)}
 // jazyk zmenený v inom okne (lobby ↔ hra v ráme)
@@ -313,6 +313,6 @@ function menu(host,open){
 function strip(host){const d=document.createElement('div');d.className='lgs';d.setAttribute('role','group');host.append(d);
   const draw=()=>{d.setAttribute('aria-label',T('Jazyk'));d.innerHTML=LIST.map(x=>'<button type="button" data-l="'+x[0]+'" aria-label="'+x[1]+'" title="'+x[1]+'" class="'+(x[0]===cur?'sel':'')+'">'+flag(x[0])+'</button>').join('')};
   d.addEventListener('click',e=>{const q=e.target.closest('[data-l]');if(q)set(q.dataset.l)});subs.push(draw);draw()}
-const Lang=window.Lang={T,set,scan,menu,strip,LIST,TXT,get cur(){return cur},on:f=>subs.push(f),missing:new Set()};
+const Lang=window.Lang={T,add,set,scan,menu,strip,LIST,TXT,get cur(){return cur},on:f=>subs.push(f),missing:new Set()};
 window.T=T;
 })();
