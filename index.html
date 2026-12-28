@@ -135,7 +135,7 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
 // Hra dostane pri spustení: veľká obrazovka  <url>?room=KÓD&mode=MÓD,  mobily  <url>?r=KÓD&auto=1
 // Späť do lobby: mobilom pošle go:'../?r=KÓD&auto=1' a obrazovka (hra beží v ráme) pošle parent.postMessage({hry:'lobby'})
 const GAMES=[
-  {id:'nakazeni',name:'Nakazení',url:'nakazeni/',col:'#ff3a4a',desc:'Zelenina proti nákaze, láve aj sebe navzájom. 2 až 8 hráčov, chýbajúcich doplnia boti.',
+  {id:'nakazeni',name:'Crunchy Punch',url:'nakazeni/',col:'#ff3a4a',desc:'Zelenina proti nákaze, láve aj sebe navzájom. 2 až 8 hráčov, chýbajúcich doplnia boti.',
    art:'<img src="nakazeni/card.jpg" alt="">',modes:NAK_MODES.map(m=>({...m,art:'<img src="nakazeni/gfx/m_'+m.id+'.webp" alt="">'}))},
   {id:'arena',name:'Arena Battle',url:null,col:'#2fa8ff',desc:'Pripravujeme',art:'<svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 320 240" aria-hidden="true"><defs><radialGradient id="ga"><stop offset="0" stop-color="#3a7bff"/><stop offset="1" stop-color="#0b1230"/></radialGradient></defs><rect width="320" height="240" fill="url(#ga)"/><path d="M160 40 210 70v50c0 40-25 60-50 75-25-15-50-35-50-75V70z" fill="none" stroke="#9fd0ff" stroke-width="10"/><path d="M130 150l60-60M190 150l-60-60" stroke="#ffd84a" stroke-width="10" stroke-linecap="round"/></svg>'},
   {id:'body',name:'Zber bodov',url:null,col:'#b05cff',desc:'Pripravujeme',art:'<svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 320 240" aria-hidden="true"><defs><radialGradient id="gb"><stop offset="0" stop-color="#7a3aff"/><stop offset="1" stop-color="#160a30"/></radialGradient></defs><rect width="320" height="240" fill="url(#gb)"/><path d="M160 50 215 100 160 190 105 100z" fill="#c07bff" stroke="#f0d8ff" stroke-width="6"/><path d="M105 100h110M160 50l-20 50 20 90 20-90z" fill="none" stroke="#f0d8ff" stroke-width="4"/></svg>'},
@@ -152,6 +152,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==u
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="nakazeni/net.js"></script>
+<script src="nakazeni/gamepad.js"></script>
 <script>
 function initHost(){
   const conns=new Map(),HS=Math.random().toString(36).slice(2,9);
@@ -230,7 +231,7 @@ function initPad(){
   function onSt(d){
     if(d.s!==hs){hs=d.s;stN=-1}if(!(d.n>stN))return;stN=d.n;
     // obrazovka je už v hre: mobil ide za ňou
-    if(!leaving&&(safeGo(d.go)||(d.lb===undefined&&d.set))){leaving=true;$('ps').textContent='Spúšťam hru…';const u=safeGo(d.go)?d.go:'nakazeni/?r='+code+'&auto=1';setTimeout(()=>location.href=u,150);return}
+    if(!leaving&&(safeGo(d.go)||(d.lb===undefined&&d.set&&!d.go))){leaving=true;$('ps').textContent='Spúšťam hru…';const u=safeGo(d.go)?d.go:'nakazeni/?r='+code+'&auto=1';setTimeout(()=>location.href=u,150);return}
     if(d.lb===undefined)return;st=d;stAt=performance.now();render()}
   function render(){
     if(!joined)return;const ok=st&&performance.now()-stAt<4000,me=ok&&st.pl&&st.pl[pid];$('ps').textContent=!ok?(st?'Spojenie vypadlo, pripájam znova…':'Hľadám miestnosť '+code+'…'):me?'Pripojené':'Pripájam sa…';
@@ -246,6 +247,9 @@ function initPad(){
   for(const ev of ['gesturestart','gesturechange','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
   addEventListener('contextmenu',e=>e.preventDefault());
   setInterval(()=>{if(joined)send()},1000);setInterval(render,1000);
+  // ovládač pripojený k mobilu: páčka alebo šípky vyberajú, X potvrdí, krúžok je späť
+  let was='';window.NakGamepad({connect(){},stick(x,y){const d=Math.max(Math.abs(x),Math.abs(y))<0.6?'':Math.abs(x)>Math.abs(y)?(x>0?'r':'l'):y>0?'u':'d';if(d&&d!==was&&joined)press(d);was=d},
+    button(b,on){if(!on)return;if(!joined){if(b==='x'||b==='opt')join();return}if(b==='x'||b==='opt')press('ok');else if(b==='o')press('back')}});
   // Návrat z hry: meno už poznáme, tak sa pripojíme hneď.
   if(code&&name&&qs.get('auto')==='1')join();
 }

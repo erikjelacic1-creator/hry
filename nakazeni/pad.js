@@ -1,4 +1,4 @@
-// NAKAZENÍ – ovládač v mobile: joystick, skok, schopnosť a obrazovka pripojenia.
+// CRUNCHY PUNCH – ovládač v mobile: joystick, skok, schopnosť a obrazovka pripojenia.
 (function(){
 const $=id=>document.getElementById(id);
 const COLS=window.NAK_COLS,CHARS=window.NAK_CHARS;
@@ -47,7 +47,7 @@ function drawTeams(){
   $('tpH').textContent=[0,1].every(t=>ros.some(r=>r[3]===t))?(st.lead===pid?'Klepni na hráča a presuň ho do druhého tímu':'Klepni na tím, v ktorom chceš hrať'):'V každom tíme musí byť aspoň jeden hráč';
   for(const c of document.querySelectorAll('.tc')){const d=c.lastElementChild;d.innerHTML='';for(const r of ros)if(r[3]===+c.dataset.t){const b=document.createElement('button'),im=new Image();im.src='gfx/t_'+COLS[r[2]][3]+'.webp';im.alt='';b.dataset.id=r[0];b.classList.toggle('me',r[0]===pid);b.append(im,r[1]);d.append(b)}}
 }
-$('lstart').addEventListener('click',cmd);
+for(const id of ['lstart','pzp','ppz'])$(id).addEventListener('click',cmd);
 
 // ---------- sieť ----------
 const net=window.NakNet.pad(code,onSt);
@@ -58,8 +58,8 @@ function send(force){
 let lastSend=0,dirty=false;
 setInterval(()=>{const now=performance.now();if(dirty&&now-lastSend>45){dirty=false;send(false)}else if(now-lastSend>400)send(true)},30);
 // mobil so starou stránkou z pamäte prehliadača si sám stiahne novú, keď má obrazovka novšiu verziu
-const PADV=16;let fr_=false;
-async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['pad.js','net.js','icons.js','modes.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
+const PADV=17;let fr_=false;
+async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['pad.js','net.js','icons.js','modes.js','gamepad.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
 function onSt(d){
   if(d.pv>PADV&&d.pv>+(/[?&]v=(\d+)/.exec(location.search)?.[1]||0)){fresh(d.pv);return}
   if(d.s!==hs){hs=d.s;stN=-1}if(d.n<=stN)return;stN=d.n;st=d;stAt=performance.now();
@@ -93,7 +93,7 @@ function render(){
   else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+hearts(me.lv):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+hearts(me.lv)+(me.dd?' · K.O.':'');if(st.mt)r.textContent+=' · '+me.pt+' b.';r.className=me.out||me.dd?'inf':''}
   else if(me&&me.out){r.textContent='VYPADOL – SLEDUJ';r.className='inf'}
   else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!'+(me.bh?' '+'♥'.repeat(3-me.bh)+'♡'.repeat(me.bh):''):st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
-  $('lstart').classList.toggle('on',isLead);
+  $('lstart').classList.toggle('on',isLead);$('pzp').classList.toggle('on',st.ph!=='menu');$('ppz').classList.toggle('on',!!st.pz&&!st.go);
   P.classList.toggle('inf',!!(me&&me.inf));
   const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený');if(me.sh>0)fx.push('štít '+me.sh+' s');if(me.dj>0)fx.push('dvojitý skok '+me.dj+' s');if(me.sp>0)fx.push('šprint '+me.sp+' s')}
   $('fx').textContent=fx.join(' · ');
@@ -141,6 +141,24 @@ for(const ev of ['pointerup','pointercancel','pointerleave'])$('pushb').addEvent
 $('hitb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{$('hitb').setPointerCapture(e.pointerId)}catch(x){}$('hitb').classList.add('on');inp.hc++;inp.hh=true;buzz(30);send(true)});
 for(const ev of ['pointerup','pointercancel'])$('hitb').addEventListener(ev,()=>{$('hitb').classList.remove('on');inp.hh=false;send(true)});
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('use').addEventListener(ev,()=>$('use').classList.remove('on'));
+
+// ---------- ovládač PlayStation / Xbox pripojený k mobilu cez Bluetooth ----------
+// ľavá páčka = pohyb, X skok, krúžok sotiť, štvorček schopnosť (v strieľačke úder), R1/R2 streľba (v láve rukavica), Options pauza alebo štart
+const gdo=(c)=>{inp.cmd=c;inp.cn++;send(true);if(c==='start'){ready=true;P.classList.remove('open')}};
+const hold=(id,on)=>$(id).classList.toggle('on',on);
+window.NakGamepad({
+  connect(on){$('gpad').classList.toggle('on',on)},
+  stick(x,y){if(sid!==null)return;inp.mx=x;inp.my=y;knob.style.transform=x||y?'translate('+x*R+'px,'+-y*R+'px)':'';dirty=true},
+  button(b,on){
+    const gm=P.dataset.gm,shoot=gm==='ffa'||gm==='tim',menu=!st||st.ph==='menu',tap=()=>{buzz(15);send(true)};
+    if(P.classList.contains('open')){if(on&&(b==='x'||b==='opt'))$('ok').click();return}
+    if(st&&st.pz){if(on&&(b==='x'||b==='opt'))gdo('resume');return}
+    if(b==='opt'){if(on){if(!menu)gdo('pause');else if(st&&st.lead===pid)gdo('start')}return}
+    if(b==='x'){hold('jump',on);inp.jh=on;if(on)inp.jc++;return tap()}
+    if(b==='o'){hold('pushb',on);if(on){inp.pc++;tap()}return}
+    if(b==='sq'&&shoot){hold('hitb',on);inp.hh=on;if(on)inp.hc++;return tap()}
+    if((b==='sq'&&gm==='nakaza')||(b==='r'&&gm!=='nakaza')){hold('use',on);inp.fh=on;if(on)inp.uc++;return tap()}
+  }});
 
 // ---------- nič sa nesmie zväčšovať ani posúvať ----------
 for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
