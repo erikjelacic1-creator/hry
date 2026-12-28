@@ -59,14 +59,14 @@ const swing=(t,len,sp,stop,off)=>{const go=len/sp,T=2*(go+stop),q=((t+off)%T+T)%
 export const glide=(part,a,b,y,{w=5,d=3.4,h=0.6,sp=3,stop=1.6,off=0,mw,md}={})=>{const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
   return {part,mw,md,sweep:[a,b,Math.max(w,d)/2],parts:[{lx:0,lz:0,hw:w/2,hd:d/2,y0:-h,y1:0}],x:a[0],y,z:a[1],path:t=>{const k=swing(t,len,sp,stop,off);return {x:a[0]+(b[0]-a[0])*k,z:a[1]+(b[1]-a[1])*k}}}};
 export const lift=(part,x,z,y0,y1,{w=3.8,d=3.8,sp=2.6,stop=2.2,off=0,mw,md}={})=>({part,mw,md,floor:true,sweep:[[x,z],[x,z],Math.max(w,d)/2],parts:[{lx:0,lz:0,hw:w/2,hd:d/2,y0:-0.6,y1:0}],x,z,y:y0,path:t=>({y:y0+(y1-y0)*swing(t,y1-y0,sp,stop,off)})});
-// ruské koleso: rám sa točí v zvislej rovine a na ňom visí šesť vodorovných plošín; w.y je výška osi.
+// ruské koleso: rám sa točí v zvislej rovine a na ňom visia tri vodorovné plošiny, ďaleko od seba; w.y je výška osi.
 // V láve je os nízko a stúpa s hladinou, takže plošiny sa do nej stále ponárajú a vynárajú.
 export const WHEEL_R=4;
 export const wheel=(x,z,{om=0.3,off=0}={})=>({wheel:true,floor:true,x,z,R:WHEEL_R,om,off,y:WHEEL_R+0.9,y0:WHEEL_R+0.9,sweep:[[x-WHEEL_R,z],[x+WHEEL_R,z],1.9]});
 export function wheelMovers(w){
   const out=[{part:'stojan',parts:[],x:w.x,y:w.y,z:w.z,path:()=>({y:w.y})},{part:'ram',parts:[],x:w.x,y:w.y,z:w.z,roll:0,path:t=>({y:w.y,roll:t*w.om+w.off})}];
-  for(let i=0;i<6;i++){const at=t=>{const a=t*w.om+w.off+i*TAU/6;return {x:w.x+Math.cos(a)*w.R,y:w.y+Math.sin(a)*w.R}};
-    out.push({part:i%2?'kosO':'kosM',k:w.lava?'wheel':undefined,wh:w,parts:[{lx:0,lz:0,hw:1.4,hd:1.4,y0:-0.5,y1:0}],z:w.z,...at(0),path:at})}
+  for(let i=0;i<6;i+=2){const at=t=>{const a=t*w.om+w.off+i*TAU/6;return {x:w.x+Math.cos(a)*w.R,y:w.y+Math.sin(a)*w.R}};
+    out.push({part:'kosM',k:w.lava?'wheel':undefined,wh:w,parts:[{lx:0,lz:0,hw:1.4,hd:1.4,y0:-0.5,y1:0}],z:w.z,...at(0),path:at})}
   return out;
 }
 export function wheelReset(ws){for(const w of ws)w.y=w.y0}

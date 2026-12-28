@@ -1,7 +1,7 @@
 // Nová grafika: mapy a rekvizity vymodelované v Blenderi so svetlom zapečeným v textúre.
 // Hra ich len zobrazí (žiadne svetlá ani tieňové mapy), preto beží plynulo aj na slabšom počítači.
 import * as THREE from './vendor/three.module.min.js';
-const VER='15',cache=new Map(),TL=new THREE.TextureLoader();
+const VER='16',cache=new Map(),TL=new THREE.TextureLoader();
 
 // stiahnuté súbory ostávajú uložené v prehliadači, druhýkrát sa už neťahajú; pri zmene grafiky treba zvýšiť VER
 const CN='nak-gfx-'+VER,shelf=window.caches?caches.open(CN).catch(()=>null):Promise.resolve(null);

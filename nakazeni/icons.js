@@ -5,8 +5,7 @@ const AB={
   shield:{col:'#2fa8ff',name:'ŠTÍT',sub:'ochrana pred infekciou',team:'h'},
   djump:{col:'#2fd8ff',name:'DVOJITÝ SKOK',sub:'vyššia mobilita',team:'h'},
   ice:{col:'#7fe3ff',name:'ĽAD',sub:'zmrazí nakazených',team:'h'},
-  bomb:{col:'#ff5a4a',name:'BOMBA',sub:'spomalí súperov',team:'a'},
-  lunge:{col:'#ff2a3a',name:'VÝPAD',sub:'rýchly útok vpred',team:'i'},
+  bomb:{col:'#ff5a4a',name:'BOMBA',sub:'horí 2 s, tretí zásah nakazeného zničí',team:'a'},
   pulse:{col:'#ff3a2a',name:'INFEKČNÝ PULZ',sub:'nakazí blízkych',team:'i'},
   smoke:{col:'#ff6a5a',name:'DYMOVÁ CLONA',sub:'zhorší viditeľnosť',team:'i'},
   pull:{col:'#ff3a7a',name:'PRITIAHNUTIE',sub:'pritiahne hráča',team:'i'}
@@ -25,7 +24,6 @@ function draw(x,kind,S,tile=true){
   else if(kind==='ice'){x.lineWidth=4.5;for(let i=0;i<6;i++){const an=i*Math.PI/3,cc=Math.cos(an),s=Math.sin(an);x.beginPath();x.moveTo(32,32);x.lineTo(32+cc*20,32+s*20);x.stroke();
     for(const t of [10,15]){const bx=32+cc*t,by=32+s*t;for(const d of [-1,1]){const a2=an+d*0.9;x.beginPath();x.moveTo(bx,by);x.lineTo(bx+Math.cos(a2)*6,by+Math.sin(a2)*6);x.stroke()}}}}
   else if(kind==='bomb'){x.beginPath();x.arc(30,37,15,0,7);x.fill();x.fillRect(34,16,9,9);x.lineWidth=3;x.beginPath();x.moveTo(40,17);x.quadraticCurveTo(46,8,52,12);x.stroke();x.fillStyle='#ffe27a';x.beginPath();x.arc(52,12,3.5,0,7);x.fill();x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.arc(24,31,4,0,7);x.fill()}
-  else if(kind==='lunge'){x.lineWidth=6;for(const o of [-11,0,11]){x.beginPath();x.moveTo(22+o,50);x.quadraticCurveTo(30+o,30,44+o,12);x.stroke()}}
   else if(kind==='pulse'){x.beginPath();for(let i=0;i<16;i++){const an=i*Math.PI/8,r=i%2?11:22;x.lineTo(32+Math.cos(an)*r,32+Math.sin(an)*r)}x.closePath();x.fill();x.fillStyle='#fff';x.beginPath();x.arc(32,32,5,0,7);x.fill()}
   else if(kind==='smoke'){for(const [cx,cy,r] of [[22,38,10],[34,30,13],[44,40,9],[30,44,9]]){x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}}
   else if(kind==='pull'){x.lineWidth=10;x.lineCap='butt';x.beginPath();x.arc(32,30,13,Math.PI,0,true);x.stroke();x.beginPath();x.moveTo(19,30);x.lineTo(19,48);x.moveTo(45,30);x.lineTo(45,48);x.stroke();x.fillStyle='#fff';x.fillRect(14,44,10,7);x.fillRect(40,44,10,7)}
