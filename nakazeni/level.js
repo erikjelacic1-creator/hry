@@ -630,6 +630,7 @@ export function buildLevel(root,mapId,mode='nakaza'){
     sklenik:()=>[glide('hojdacka',[-12,10.5],[17,10.5],4,{sp:3.4}),lift('lekno',17.3,-12.6,0.8,9.1,{w:3.4,d:3.4}),wheel(2,1.5),wheel(-7,15,{om:-0.3,off:0.5})],
     strecha:()=>[glide('gondola',[-13.2,-4],[9.8,-4],6.1,{d:3.2,h:0.7,sp:3.2}),lift('vytah',13.5,12,0.8,6.2),wheel(-11,4.5),wheel(2,15.5,{om:-0.3,off:0.5})],
     stavba:()=>[lift('vytah',3.6,10,0.8,13.1),wheel(-12,1),wheel(-28,-9.5,{om:-0.3,off:0.5})]}[mapId]||(()=>[]))());
+  const rise=[];
   // ---------- doplnky podľa módu: kryty pre strieľačku, plošiny na skákanie pre lávu ----------
   if(NEW)dressMap();
   {const kit_=mapId==='kuchyna';
@@ -641,6 +642,8 @@ export function buildLevel(root,mapId,mode='nakaza'){
       if(spawns.some(([a,c])=>Math.hypot(a-x,c-z)<r+1.5))return false;
       if(!shooter&&moves.some(m=>{const [a,b,q]=m.sweep,vx=b[0]-a[0],vz=b[1]-a[1],l=vx*vx+vz*vz,k=l?Math.max(0,Math.min(1,((x-a[0])*vx+(z-a[1])*vz)/l)):0;return Math.hypot(x-a[0]-vx*k,z-a[1]-vz*k)<q+r+0.6}))return false;
       return true};
+    // miesta, kde sa môže vysunúť kus zeme: voľná podlaha a nad ňou nič do výšky troch poschodí a postavičky
+    if(mode==='nakaza'&&NEW)for(let x=B.x0+5;x<B.x1-4;x+=1.5)for(let z=B.z0+5;z<B.z1-4;z+=1.5)if(freeAt(x,z,1.9)&&!boxes.some(b=>b.y0<17&&x+3>b.x0&&x-3<b.x1&&z+3>b.z0&&z-3<b.z1)&&!cranes.some(c=>(c.turn||[]).some(b=>b.y0<17&&Math.hypot(x-c.x,z-c.z)<3.6+Math.hypot(Math.max(Math.abs(b.x0-c.x),Math.abs(b.x1-c.x)),Math.max(Math.abs(b.z0-c.z),Math.abs(b.z1-c.z))))))rise.push([x,z]);
     const spots=[];for(let x=B.x0+4;x<B.x1-3;x+=3.2)for(let z=B.z0+4;z<B.z1-3;z+=3.2)spots.push([x+(rnd()-0.5)*1.2,z+(rnd()-0.5)*1.2]);
     for(let i=spots.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]]}
     const wood=(w,h,d,x,y,z)=>{box(w,h,d,'#a8703c',x,y+h/2,z,{kind:'box'});if(NEW){root.add(prop(h<1.6?'bednaS':h>w?'bednaV':'bedna',w,h,d,x,y,z));return}const e='#6e4524';for(const o of [-1,1]){vbox(w+0.06,0.18,0.18,e,x,y+h/2+o*(h/2-0.09),z+d/2);vbox(w+0.06,0.18,0.18,e,x,y+h/2+o*(h/2-0.09),z-d/2);vbox(0.18,0.18,d+0.06,e,x+w/2,y+h/2+o*(h/2-0.09),z);vbox(0.18,0.18,d+0.06,e,x-w/2,y+h/2+o*(h/2-0.09),z)}
@@ -711,10 +714,10 @@ export function buildLevel(root,mapId,mode='nakaza'){
     if(wall.length){const rs=new Map(nav.map(n=>[n.x.toFixed(2)+','+n.y.toFixed(2)+','+n.z.toFixed(2),n.reach]));nav=buildNav([...boxes,...wall],ramps,ladders,B);for(const n of nav)n.reach=rs.get(n.x.toFixed(2)+','+n.y.toFixed(2)+','+n.z.toFixed(2))??true}
     cranes.forEach((c,i)=>{if(!c.g)return;const parts=c.turn.map(b=>({lx:(b.x0+b.x1)/2-c.x,lz:(b.z0+b.z1)/2-c.z,hw:(b.x1-b.x0)/2,hd:(b.z1-b.z0)/2,y0:b.y0,y1:b.y1,b}));
       const m=mover({part:'žeriav',x:c.x,z:c.z,y:0,parts,g:c.g,path:slew([0.5,-0.5,0.55][i]*(mapId==='strecha'?0.7:1),i*7+2)});m.crane=true;movers.push(m)});
-    for(const o of [...moves.flatMap(m=>m.wheel?wheelMovers(Object.assign(m,{lava:mode==='lava'})):[m]),...(kit?kitMovers(kit,boxes):[])]){const m=mover(o);m.g=o.part==='box'?new THREE.Group().add(Object.assign(prop('volny2',2.6,3.4,2.6,0,-3.4,0,0,false))):model(o.part,o.mw,o.md);m.g.userData.dyn=true;m.g.position.set(m.x,m.y,m.z);m.g.visible=m.y>-1.5;root.add(m.g);movers.push(m);boxes.push(...m.bs)}
+    for(const o of [...moves.flatMap(m=>m.wheel?wheelMovers(Object.assign(m,{lava:mode==='lava'})):[m]),...(kit?kitMovers(kit,boxes):[]),...(rise.length?[{part:'zem',k:'rise',x:rise[0][0],z:rise[0][1],y:-3,ty:-3,parts:[{lx:0,lz:0,hw:2.5,hd:2.5,y0:-12.6,y1:0}]}]:[])]){const m=mover(o);m.g=o.part==='box'?new THREE.Group().add(Object.assign(prop('volny2',2.6,3.4,2.6,0,-3.4,0,0,false))):model(o.part,o.mw,o.md);m.g.userData.dyn=true;m.g.position.set(m.x,m.y,m.z);m.g.visible=m.y>-1.5;root.add(m.g);movers.push(m);boxes.push(...m.bs)}
   }
   if(!NEW)mergeStatic(scene);
-  return {boxes,ramps,ladders,cranes,hazards,movers,kit:movers.filter(m=>m.k),wheels:shooter?[]:moves.filter(m=>m.wheel),cap:kit?kit.cap:0,nav,spawns:spawns.map(([x,z])=>({x,z})),B,theme,map:mapId,mode,baked:NEW};
+  return {boxes,ramps,ladders,cranes,hazards,movers,kit:movers.filter(m=>m.k),rise,wheels:shooter?[]:moves.filter(m=>m.wheel),cap:kit?kit.cap:0,nav,spawns:spawns.map(([x,z])=>({x,z})),B,theme,map:mapId,mode,baked:NEW};
 }
 
 // výška povrchu pod bodom (x,z), ktorý nie je vyššie než maxY

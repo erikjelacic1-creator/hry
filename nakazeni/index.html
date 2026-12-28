@@ -34,16 +34,15 @@ body[data-mode=pad] #P{display:block}
 #big b{display:block;font:400 clamp(36px,6vw,84px)/1.05 "Russo One",sans-serif;color:var(--yel);text-shadow:0 0 24px rgba(255,194,26,.6),0 5px 0 #000}
 #big small{display:inline-block;margin-top:10px;font-size:22px;font-weight:800;background:rgba(10,15,30,.88);padding:8px 18px;border-radius:999px}
 body[data-phase=menu] #info{display:none}
-body:not([data-gm=nakaza]) .tcas{display:none}body[data-gm=nakaza] .tziv{display:none}
-#menu .set .mode b{min-width:260px}
+body:not([data-gm=nakaza]) .tcas,body[data-gm=nakaza] .tziv,body[data-gm=nakaza] .tgoal{display:none}
 
 /* miestnosť */
 #menu{position:fixed;inset:0;z-index:3;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(7,11,22,.55),rgba(7,11,22,.9))}
 #menu.on{display:flex}
-.room{width:min(1180px,96vw);background:linear-gradient(#111a30,#0b1224);border-radius:22px;box-shadow:var(--glow),0 30px 80px rgba(0,0,0,.6);padding:22px 26px 18px;display:grid;gap:16px}
+.room{width:min(1180px,96vw);background:linear-gradient(#111a30,#0b1224);border-radius:22px;box-shadow:var(--glow),0 30px 80px rgba(0,0,0,.6);padding:18px 24px 14px;display:grid;gap:12px;max-height:98vh;overflow:auto}
 .rhead{display:flex;align-items:center;gap:16px}
-.rhead h1{font-size:40px;display:flex;align-items:center;gap:12px;flex:1;font-style:italic}
-.rhead h1 .bio{color:var(--red);font-size:46px;filter:drop-shadow(0 0 8px rgba(255,42,58,.7))}
+.rhead h1{font-size:34px;display:flex;align-items:center;gap:12px;flex:1;font-style:italic}
+.rhead h1 .bio{color:var(--red);font-size:40px;filter:drop-shadow(0 0 8px rgba(255,42,58,.7))}
 .pill{background:#0a1020;border-radius:12px;box-shadow:var(--glow);padding:8px 18px;font:400 22px "Russo One",sans-serif;display:flex;align-items:center;gap:10px}
 .pill b{color:var(--yel);font-weight:400}
 .rbody{display:grid;grid-template-columns:260px 1fr 1.25fr;gap:16px;align-items:stretch}
@@ -61,19 +60,37 @@ body:not([data-gm=nakaza]) .tcas{display:none}body[data-gm=nakaza] .tziv{display
 #mPl.tim{grid-template-columns:1fr 1fr;gap:10px;flex:1}#mPl.tim>li{display:block;border:0;border-radius:14px;padding:10px;background:#d8303a33;box-shadow:inset 0 0 0 2px #ff4a4a}#mPl.tim>li.t1{background:#2a7ae033;box-shadow:inset 0 0 0 2px #3a9aff}#mPl.tim>li>b{display:block;text-align:center;font:400 17px "Russo One",sans-serif;margin-bottom:6px}#mPl.tim ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}#mPl.tim ul li{cursor:pointer;background:#0b1430cc;border:0;border-radius:10px;font-size:15px;gap:8px;overflow:hidden}
 #mPl li.none{color:var(--mut);font-size:15px;border:0}
 .mapbox{padding:8px;position:relative}
-#prev{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;display:block;object-fit:cover}
+#prev{width:100%;aspect-ratio:2.35/1;border-radius:12px;background:#000;display:block;object-fit:cover}
 .mapnav{display:flex;align-items:center;gap:8px}
 .mapnav b{flex:1;text-align:center;font:400 20px "Russo One",sans-serif}
 .mapnav button,.set button{min-width:40px;min-height:40px;background:#1b2744;color:#fff;font-weight:800;font-size:20px;box-shadow:var(--glow)}
+#mTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#mTabs button{min-height:50px;padding:0 12px;background:#141d36;box-shadow:inset 0 0 0 2px rgba(120,160,255,.22);font:400 17px "Russo One",sans-serif;color:#b9c5e2;display:flex;align-items:center;justify-content:center;gap:9px}
+#mTabs i{font-style:normal;font-size:21px}
+#mTabs button.sel{color:#fff;background:color-mix(in srgb,var(--mc) 30%,#141d36);box-shadow:inset 0 0 0 3px var(--mc)}
+#mInfo{display:grid;grid-template-columns:260px 1fr;gap:4px 16px;align-items:center;background:#0a1122;border-radius:14px;padding:10px 16px;border-left:5px solid var(--mc)}
+#mInfo b{font:400 19px/1.25 "Russo One",sans-serif;color:#fff}#mInfo ul{margin:0;padding-left:18px;color:#cfd8ee;font-size:15px;line-height:1.5}
+#mInfo li::marker{color:var(--mc)}
+.set.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.set.grid>div{justify-content:space-between}.set.grid span{flex:1}.set button.on{background:#ffc21a;color:#1a1200}
+/* tabuľka bodov medzi kolami */
+#res{position:fixed;inset:0;z-index:4;display:none;place-items:center;background:rgba(5,8,18,.55);padding:3vh 3vw}
+#res.on{display:grid}
+.rs{width:min(860px,94vw);background:linear-gradient(#141f3cf5,#0b1226f5);border-radius:24px;box-shadow:var(--glow),0 30px 80px rgba(0,0,0,.6);padding:clamp(14px,2.6vh,28px) clamp(18px,3vw,36px);text-align:center}
+.rs small{font:400 18px "Russo One",sans-serif;color:var(--mut);letter-spacing:.12em}.rs h2{font-size:clamp(28px,4.4vh,46px);color:var(--yel);margin:4px 0 14px}
+.rs ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.rs li{display:grid;grid-template-columns:34px 40px minmax(90px,1.1fr) 2fr 52px 58px;align-items:center;gap:12px;background:#0a1122;border-radius:12px;padding:5px 14px;font-size:20px;font-weight:600;text-align:left;height:clamp(38px,6.6vh,54px)}
+.rs li.top{box-shadow:inset 0 0 0 2px var(--yel)}
+.rs li b{color:var(--mut);font:400 18px "Russo One",sans-serif}.rs li i{height:100%;min-height:32px;background:center/contain no-repeat;border-radius:9px}.rs li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs u{height:12px;border-radius:9px;background:#1b2744;overflow:hidden;text-decoration:none}.rs u s{display:block;height:100%;border-radius:9px;background:var(--c)}
+.rs em{font:400 19px "Russo One",sans-serif;color:#7dea6a;text-align:right}.rs em.z{color:#5d6a88}.rs strong{font:400 26px "Russo One",sans-serif;text-align:right}
+.rs p{margin:14px 0 0;color:#cfd8ee;font-size:17px;font-weight:600}
 .rfoot{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.steps{display:flex;gap:22px;flex:1;color:#cfd8ee;font-size:15px;font-weight:600}
-.steps span i{display:inline-grid;place-items:center;width:24px;height:24px;border:2px solid #cfd8ee;border-radius:50%;font-style:normal;font-size:13px;margin-right:6px}
-#go{min-height:58px;padding:0 34px;font-size:24px}
+#go{min-height:54px;padding:0 34px;font-size:24px}
 .set{display:flex;gap:16px;flex-wrap:wrap;color:var(--mut);font-size:14px;align-items:center}
 .set>div{display:flex;align-items:center;gap:8px}
-.set b{color:#fff;font:400 16px "Russo One",sans-serif;min-width:54px;text-align:center}
+.set b{color:#fff;font:400 16px "Russo One",sans-serif;min-width:74px;text-align:center}
 .set button.wide{min-width:96px;font-size:14px;font-family:"Russo One",sans-serif}
-#keys{font-size:12px;color:#6d7a96;line-height:1.6}
+#keys{flex:1;font-size:13px;color:#6d7a96;line-height:1.6}
 kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color:#cfd8ee}
 
 /* ---------- mobil: ovládač ---------- */
@@ -103,7 +120,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 #use{width:124px;height:124px;right:calc(max(26px,env(safe-area-inset-right)) + 128px);bottom:62px;background:radial-gradient(circle at 45% 35%,#1a5aa0,#0b2850);box-shadow:0 0 0 4px #43b9ff,0 0 26px rgba(67,185,255,.8),0 8px 20px rgba(0,0,0,.5)}
 #P.inf .base{background:radial-gradient(circle,#4a1420 0,#2a0a12 62%,#1a060c 100%);box-shadow:0 0 0 3px rgba(255,90,110,.3),0 0 0 9px rgba(30,6,12,.9),0 0 0 11px rgba(255,90,110,.2),0 10px 30px rgba(0,0,0,.5)}
 #use img{width:84px;height:84px;pointer-events:none}
-#use.inf{background:radial-gradient(circle at 45% 35%,#a01020,#4a0610);box-shadow:0 0 0 4px #ff3a4a,0 0 26px rgba(255,42,58,.85),0 8px 20px rgba(0,0,0,.5)}
+#use.inf:not(.empty){background:radial-gradient(circle at 45% 35%,#a01020,#4a0610);box-shadow:0 0 0 4px #ff3a4a,0 0 26px rgba(255,42,58,.85),0 8px 20px rgba(0,0,0,.5)}
 #use.empty{filter:saturate(.25) brightness(.65)}
 #use.cd::after{content:attr(data-cd);position:absolute;inset:0;display:grid;place-items:center;font:400 34px "Russo One",sans-serif;color:#fff;background:rgba(0,0,0,.45);border-radius:50%}
 #use.on,#jump.on,#hitb.on{transform:scale(.93)}
@@ -154,7 +171,7 @@ body[data-mode=pad] #load{display:none}
 #P:not([data-gm=nakaza]) .rmin{display:none}
 #ammo{display:none;position:absolute;right:calc(max(22px,env(safe-area-inset-right)) + 134px);bottom:max(16px,env(safe-area-inset-bottom));z-index:3;pointer-events:none;background:#fff;color:#1a1030;border:4px solid #1a1030;border-radius:18px;padding:4px 14px 6px;text-align:center;min-width:96px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
 #ammo small{display:block;font:400 12px "Russo One",sans-serif;letter-spacing:.5px}#ammo b{display:block;font:400 30px "Russo One",sans-serif;line-height:1.05}#ammo.low b{color:#e8402a}
-#P[data-gm=ffa] #ammo,#P[data-gm=tim] #ammo{display:block}#P[data-gm=ffa] #itn,#P[data-gm=tim] #itn{display:none}#P[data-gm=nakaza] .rliv{display:none}
+#P[data-gm=ffa] #ammo,#P[data-gm=tim] #ammo{display:block}#P[data-gm=ffa] #itn,#P[data-gm=tim] #itn{display:none}#P[data-gm=nakaza] .rliv,#P[data-gm=nakaza] .rgoal{display:none}#lInfo{margin:0;font-size:13px;line-height:1.45;color:#b9c5e2}#lInfo b{display:block;color:#fff;font:400 14px "Russo One",sans-serif;text-align:left}
 /* výber tímov pred zápasom */
 #tpick{display:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:max(104px,calc(env(safe-area-inset-top) + 98px));bottom:max(60px,calc(env(safe-area-inset-bottom) + 58px));width:min(680px,94vw);grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:6px 10px;background:#0a1124f2;border-radius:18px;padding:8px 10px 10px;box-shadow:var(--glow)}
 #tpick.on{display:grid}#tpick p{grid-column:1/3;margin:0;text-align:center;font-size:14px;font-weight:700;color:#cfe2ff}
@@ -172,25 +189,29 @@ body[data-mode=pad] #load{display:none}
   <div id="view"></div>
   <div class="hud" id="info"></div>
   <div class="hud" id="big"></div>
+  <div id="res"></div>
   <div id="menu"><div class="room">
-    <div class="rhead"><h1><i class="bio"></i>NAKAZENÍ</h1><div class="pill">MIESTNOSŤ <b id="code">····</b><b id="codeH">#····</b></div><div class="pill">👥 <span id="mCnt">0/6</span></div></div>
+    <div class="rhead"><h1><i class="bio"></i>NAKAZENÍ</h1><div class="pill">MIESTNOSŤ <b id="code">····</b><b id="codeH">#····</b></div><div class="pill">👥 <span id="mCnt">0/8</span></div><button id="fsb" class="pill">⛶ Celá obrazovka</button></div>
+    <div id="mTabs"></div>
+    <div id="mInfo"></div>
     <div class="rbody">
       <div class="box"><h3>PRIPOJ SA HROU</h3><div id="qr"></div><div id="lnk"></div><div id="net">Pripájam…</div></div>
       <div class="box"><h3 id="mPlT">PRIPOJENÍ HRÁČI</h3><ul id="mPl"></ul></div>
       <div class="box mapbox"><img id="prev" alt="">
         <div class="mapnav"><button data-c="map-" aria-label="Predošlá mapa">‹</button><b id="mMap"></b><button data-c="map" aria-label="Ďalšia mapa">›</button></div>
-        <div class="set"><div class="mode">Mód <button data-c="mode-" aria-label="Predošlý mód">‹</button><b id="mMode"></b><button data-c="mode" aria-label="Ďalší mód">›</button></div></div>
-        <div class="set"><div class="tcas">Čas <button data-c="min-" aria-label="Menej minút">–</button><b id="mMin"></b><button data-c="min+" aria-label="Viac minút">+</button></div>
-          <div class="tziv">Životy <button data-c="liv-" aria-label="Menej životov">–</button><b id="mLiv"></b><button data-c="liv+" aria-label="Viac životov">+</button></div>
-          <div>Boti <button data-c="bot-" aria-label="Menej botov">–</button><b id="mBots"></b><button data-c="bot+" aria-label="Viac botov">+</button></div>
-          <div><button class="wide" data-c="diff" id="mDiff"></button></div></div>
+        <div class="set grid">
+          <div class="tcas"><span>Čas</span><button data-c="min-" aria-label="Menej minút">–</button><b id="mMin"></b><button data-c="min+" aria-label="Viac minút">+</button></div>
+          <div class="tziv"><span>Životy</span><button data-c="liv-" aria-label="Menej životov">–</button><b id="mLiv"></b><button data-c="liv+" aria-label="Viac životov">+</button></div>
+          <div class="tgoal"><span>Cieľ</span><button data-c="goal-" aria-label="Menej bodov">–</button><b id="mGoal"></b><button data-c="goal+" aria-label="Viac bodov">+</button></div>
+          <div><span>Boti</span><button data-c="bot-" aria-label="Menej botov">–</button><b id="mBots"></b><button data-c="bot+" aria-label="Viac botov">+</button></div>
+          <div><span>Úroveň botov</span><button class="wide" data-c="diff" id="mDiff"></button></div>
+          <div><span>Striedať mapy</span><button class="wide" data-c="swap" id="mSwap"></button></div></div>
       </div>
     </div>
     <div class="rfoot">
-      <div class="steps"><span><i>1</i>Naskenuj QR kód</span><span><i>2</i>Zadaj svoje meno</span><span><i>3</i>Hraj spolu s ostatnými!</span></div>
+      <div id="keys">Na počítači: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť / streľba, <kbd>Q</kbd> sotiť, <kbd>F</kbd> úder, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby</div>
       <button id="go" class="ybtn" data-c="start">▶ SPUSTIŤ HRU</button>
     </div>
-    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>N</kbd> mód, <kbd>T</kbd> tím, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť / streľba, <kbd>Q</kbd> sotiť, <kbd>F</kbd> úder (strieľačka)</div>
   </div></div>
 </div>
 
@@ -214,9 +235,12 @@ body[data-mode=pad] #load{display:none}
     <div><label>Vyber postavičku</label><div id="cols" style="margin-top:8px"></div></div>
     <div id="lead">
       <div class="row"><span>Mód</span><button data-c="mode-">‹</button><b id="lMode" style="font-size:12px"></b><button data-c="mode">›</button></div>
+      <p id="lInfo"></p>
       <div class="row"><span>Mapa</span><button data-c="map-">‹</button><b id="lMap"></b><button data-c="map">›</button></div>
       <div class="row rmin"><span>Dĺžka hry</span><button data-c="min-">–</button><b id="lMin"></b><button data-c="min+">+</button></div>
       <div class="row rliv"><span>Životy</span><button data-c="liv-">–</button><b id="lLiv"></b><button data-c="liv+">+</button></div>
+      <div class="row rgoal"><span>Hrá sa do</span><button data-c="goal-">–</button><b id="lGoal"></b><button data-c="goal+">+</button></div>
+      <div class="row"><span>Striedať mapy po každom kole</span><button data-c="swap" id="lSwap" style="min-width:90px;font-size:14px"></button></div>
       <div class="row"><span>Boti</span><button data-c="bot-">–</button><b id="lBots"></b><button data-c="bot+">+</button></div>
       <div class="row"><span>Obtiažnosť</span><button data-c="diff" id="lDiff" style="min-width:120px;font-size:14px"></button></div>
       <div class="two"><button class="ybtn" data-c="start">▶ ŠTART</button><button data-c="lobby">LOBBY</button></div>
@@ -237,6 +261,7 @@ document.body.dataset.mode=new URLSearchParams(location.search).has('r')?'pad':'
 (function(){const s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><mask id="m"><rect width="100" height="100" fill="#fff"/><g fill="#000"><circle cx="50.0" cy="31.0" r="13.5"/><circle cx="69.9" cy="65.5" r="13.5"/><circle cx="30.1" cy="65.5" r="13.5"/><circle cx="50" cy="54" r="6"/></g><circle cx="50" cy="54" r="12" fill="none" stroke="#000" stroke-width="2.5"/></mask></defs><g mask="url(#m)"><g fill="#000"><circle cx="50.0" cy="39.0" r="21"/><circle cx="63.0" cy="61.5" r="21"/><circle cx="37.0" cy="61.5" r="21"/></g><circle cx="50" cy="54" r="21" fill="none" stroke="#000" stroke-width="5"/></g></svg>';
 document.documentElement.style.setProperty('--bioimg','url("data:image/svg+xml,'+encodeURIComponent(s)+'")')})();
 </script>
+<script src="modes.js"></script>
 <script src="icons.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>

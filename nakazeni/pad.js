@@ -58,8 +58,8 @@ function send(force){
 let lastSend=0,dirty=false;
 setInterval(()=>{const now=performance.now();if(dirty&&now-lastSend>45){dirty=false;send(false)}else if(now-lastSend>400)send(true)},30);
 // mobil so starou stránkou z pamäte prehliadača si sám stiahne novú, keď má obrazovka novšiu verziu
-const PADV=15;let fr_=false;
-async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['pad.js','net.js','icons.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
+const PADV=16;let fr_=false;
+async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['pad.js','net.js','icons.js','modes.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
 function onSt(d){
   if(d.pv>PADV&&d.pv>+(/[?&]v=(\d+)/.exec(location.search)?.[1]||0)){fresh(d.pv);return}
   if(d.s!==hs){hs=d.s;stN=-1}if(d.n<=stN)return;stN=d.n;st=d;stAt=performance.now();
@@ -80,17 +80,19 @@ function render(){
   const me=st.pl&&st.pl[pid];
   if(me&&me.c!==col){col=me.c;store.set('nak-col',col)}
   drawPanel();
-  const isLead=st.lead===pid&&(st.ph==='menu'||st.ph==='end');
+  const inMatch=st.ph==='end'&&st.mt&&!st.mt[1],isLead=st.lead===pid&&(st.ph==='menu'||(st.ph==='end'&&!inMatch));
   $('lead').classList.toggle('on',isLead);
   const gm=(st.set&&st.set.mode)||'nakaza';P.dataset.gm=gm;const shoot=gm==='ffa'||gm==='tim';
   drawTeams();
-  if(isLead)$('lMode').textContent={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý',tim:'Strieľačka – tímy'}[gm];
+  if(isLead){const M=window.NAK_MODES.find(m=>m.id===gm);$('lMode').textContent=M.tab||M.name;$('lGoal').textContent=st.set.goal?st.set.goal+' bodov':'1 kolo';$('lSwap').textContent=st.set.swap?'Áno':'Nie';
+    if($('lInfo').dataset.m!==gm){$('lInfo').dataset.m=gm;$('lInfo').innerHTML='<b></b>';$('lInfo').firstChild.textContent=M.about;$('lInfo').append(M.pts.join(' '))}}
   if(isLead){$('lMin').textContent=st.set.min+' min';$('lLiv').textContent=(st.set.lives||3)+' ♥';$('lBots').textContent=st.set.bots;$('lDiff').textContent=st.set.diff==='hard'?'Náročná':'Stredná';$('lMap').textContent=(window.NAK_MAPS||{})[st.set.map]||st.set.map||''}
   const r=$('role');
   if(st.ph==='menu'){r.textContent=isLead?'TY SPÚŠŤAŠ HRU':'ČAKÁ SA NA ŠTART';r.className=''}
-  else if(st.ph==='end'){r.textContent=st.wn||(st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ');r.className=''}
-  else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+hearts(me.lv):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+hearts(me.lv)+(me.dd?' · K.O.':'');r.className=me.out||me.dd?'inf':''}
-  else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!':st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
+  else if(st.ph==='end'){r.textContent=(st.mt&&me?me.pt+' b. · ':'')+(st.wn||(st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ'));r.className=''}
+  else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+hearts(me.lv):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+hearts(me.lv)+(me.dd?' · K.O.':'');if(st.mt)r.textContent+=' · '+me.pt+' b.';r.className=me.out||me.dd?'inf':''}
+  else if(me&&me.out){r.textContent='VYPADOL – SLEDUJ';r.className='inf'}
+  else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!'+(me.bh?' '+'♥'.repeat(3-me.bh)+'♡'.repeat(me.bh):''):st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
   $('lstart').classList.toggle('on',isLead);
   P.classList.toggle('inf',!!(me&&me.inf));
   const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený');if(me.sh>0)fx.push('štít '+me.sh+' s');if(me.dj>0)fx.push('dvojitý skok '+me.dj+' s');if(me.sp>0)fx.push('šprint '+me.sp+' s')}
@@ -105,14 +107,17 @@ function render(){
       $('ammoN').style.fontSize=!w?'16px':'';$('ammo').classList.toggle('low',!!w&&w!=='noz'&&me.mg<=(w==='laser'?1.5:W[2]))}
     $('pushb').classList.toggle('cd',!!(me&&me.pd>0));return}
   P.classList.remove('out','glv');
-  // tlačidlo schopnosti: predmet, inak výpad (nakazený) / blesk (zdravý, prázdne)
-  const u=$('use'),it=me&&me.it,inf=!!(me&&me.inf);const k=it||(inf?'lunge':'sprint');
+  // tlačidlo schopnosti: predmet z kocky, bez neho je prázdne
+  const u=$('use'),it=me&&me.it,inf=!!(me&&me.inf);const k=it||'sprint';
   if(u.dataset.k!==k){u.dataset.k=k;$('useImg').src=window.NakIcons.url(k,168,false)}
-  u.className='rbtn'+(inf?' inf':'')+(!it&&!inf?' empty':'')+(!it&&inf&&me.lc>0?' cd':'');u.dataset.cd=me&&me.lc>0?Math.ceil(me.lc):'';
+  u.className='rbtn'+(inf?' inf':'')+(!it?' empty':'');
   $('pushb').classList.toggle('cd',!!(me&&me.pd>0));
-  $('itn').textContent=it?window.NakIcons.AB[it].name:inf?'VÝPAD':'ZBER KOCKY';
+  $('itn').textContent=it?window.NakIcons.AB[it].name:'ZBER KOCKY';
 }
 setInterval(render,500);
+
+// celá obrazovka: po príchode z lobby sa zapne pri prvom ťuknutí (prehliadač ju bez dotyku nedovolí)
+addEventListener('pointerup',()=>{try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).then(()=>{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>{})}catch(e){}},{once:true});
 
 // ---------- joystick (vľavo) a tlačidlá (vpravo) ----------
 const R=64,base=$('base'),knob=base.lastElementChild;

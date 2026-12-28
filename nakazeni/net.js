@@ -9,8 +9,8 @@ const mqttConnect=()=>typeof mqtt==='undefined'?null:(mqtt.connect||(mqtt.defaul
 const parse=b=>{try{return JSON.parse(typeof b==='string'?b:b.toString())}catch(e){return null}};
 
 // Obrazovka: prijíma správy z mobilov (onMsg(d, reply)), posiela stav všetkým (send).
-function host(code,onMsg,onStatus){
-  const pcs=new Set(),mq=[];let peer=null,bc=null,dead=false;
+function host(code,onMsg,onStatus,onBusy){
+  const pcs=new Set(),mq=[];let peer=null,bc=null,dead=false,busy=0;
   const st={p2p:false,mqtt:0,bc:false};
   const up=()=>onStatus&&onStatus(st);
   try{bc=new BroadcastChannel('hry-'+code);bc.onmessage=e=>{if(e.data&&e.data.t==='p')onMsg(e.data)};st.bc=true}catch(e){}
@@ -26,13 +26,13 @@ function host(code,onMsg,onStatus){
   function openPeer(){
     if(dead||typeof Peer==='undefined')return;
     peer=new Peer(PREFIX+code.toLowerCase(),PEER_OPTS);
-    peer.on('open',()=>{st.p2p=true;up()});
+    peer.on('open',()=>{st.p2p=true;busy=0;up()});
     peer.on('error',e=>{
-      st.p2p=false;up();
+      if(dead||e.type==='peer-unavailable')return;st.p2p=false;up();
       // ID ešte drží lobby, ktoré sa práve zatvára: skúsime znova o chvíľu.
-      if(e.type==='unavailable-id'){try{peer.destroy()}catch(x){}setTimeout(openPeer,2500)}
+      if(e.type==='unavailable-id'){if(++busy>=5&&onBusy){onBusy();return}try{peer.destroy()}catch(x){}setTimeout(openPeer,2500)}
     });
-    peer.on('disconnected',()=>{st.p2p=false;up();setTimeout(()=>{try{peer.reconnect()}catch(x){}},1500)});
+    peer.on('disconnected',()=>{if(dead)return;st.p2p=false;up();setTimeout(()=>{try{peer.reconnect()}catch(x){}},1500)});
     peer.on('connection',pc=>{pcs.add(pc);pc.on('data',d=>{if(d&&d.t==='p')onMsg(d)});pc.on('close',()=>pcs.delete(pc));pc.on('error',()=>pcs.delete(pc))});
   }
   openPeer();
