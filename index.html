@@ -29,6 +29,7 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
 .logo .bio{width:1.15em;height:1.15em;color:#ff2a3a;flex:none}
 .logo span{background:linear-gradient(90deg,#ff3a4a 0 52%,#fff 52%);padding-right:.18em;-webkit-background-clip:text;background-clip:text;color:transparent}
 .logo small{font-size:1rem;letter-spacing:.24em;color:#dfe8ff;font-style:normal;align-self:end;padding-bottom:.55rem}
+#H>header{position:relative;z-index:4}
 #body{display:grid;grid-template-columns:23rem minmax(0,1fr);gap:1.4rem;min-height:0}
 .pan{background:color-mix(in srgb,var(--pan) 94%,transparent);border-radius:1.4rem;box-shadow:0 0 0 1px var(--line);padding:1.3rem 1.4rem;min-height:0}
 .st{display:flex;align-items:center;gap:.7rem;font-size:1.35rem}
@@ -95,7 +96,7 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
 <div id="H">
   <header>
     <h1 class="logo"><svg class="bio" viewBox="0 0 100 100" aria-hidden="true"><defs><mask id="bm"><rect width="100" height="100" fill="#fff"/><g fill="#000"><circle cx="50.0" cy="31.0" r="13.5"/><circle cx="69.9" cy="65.5" r="13.5"/><circle cx="30.1" cy="65.5" r="13.5"/><circle cx="50" cy="54" r="6"/></g><circle cx="50" cy="54" r="12" fill="none" stroke="#000" stroke-width="2.5"/></mask></defs><g mask="url(#bm)" fill="currentColor"><g><circle cx="50.0" cy="39.0" r="21"/><circle cx="63.0" cy="61.5" r="21"/><circle cx="37.0" cy="61.5" r="21"/></g><circle cx="50" cy="54" r="21" fill="none" stroke="currentColor" stroke-width="5"/></g></svg><span>VIRAL RUN</span><small>PARTY GAMES</small></h1>
-    <button id="fs">⛶ Celá obrazovka</button>
+    <div id="lang"></div><button id="fs">⛶ Celá obrazovka</button>
   </header>
   <div id="body">
     <section class="pan" id="joinP">
@@ -120,6 +121,7 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
 <div id="P">
   <header><i></i><div><span id="pn">Hry</span><span id="ps">Pripojenie</span></div><button id="pfs" aria-label="Celá obrazovka">⛶</button></header>
   <form id="join">
+    <div id="plang"></div>
     <h1>Pripoj sa do hry</h1>
     <p>Zadaj meno, ktoré uvidia ostatní.</p>
     <input id="nm" maxlength="14" placeholder="Tvoje meno" autocomplete="nickname">
@@ -129,6 +131,7 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
   <div id="ctl"><div id="ch"><button id="pb">‹ Hry</button><h2 id="pt">Vyber hru</h2></div><div id="cl"></div><button id="pgo" class="y">▶ HRAŤ</button></div>
 </div>
 
+<script src="nakazeni/lang.js"></script>
 <script src="nakazeni/modes.js"></script>
 <script>
 // ===== Zoznam hier. Novú hru pridáš tak, že sem doplníš záznam a jej priečinok. =====
@@ -140,6 +143,7 @@ const GAMES=[
   {id:'arena',name:'Arena Battle',url:null,col:'#2fa8ff',desc:'Pripravujeme',art:'<svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 320 240" aria-hidden="true"><defs><radialGradient id="ga"><stop offset="0" stop-color="#3a7bff"/><stop offset="1" stop-color="#0b1230"/></radialGradient></defs><rect width="320" height="240" fill="url(#ga)"/><path d="M160 40 210 70v50c0 40-25 60-50 75-25-15-50-35-50-75V70z" fill="none" stroke="#9fd0ff" stroke-width="10"/><path d="M130 150l60-60M190 150l-60-60" stroke="#ffd84a" stroke-width="10" stroke-linecap="round"/></svg>'},
   {id:'body',name:'Zber bodov',url:null,col:'#b05cff',desc:'Pripravujeme',art:'<svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 320 240" aria-hidden="true"><defs><radialGradient id="gb"><stop offset="0" stop-color="#7a3aff"/><stop offset="1" stop-color="#160a30"/></radialGradient></defs><rect width="320" height="240" fill="url(#gb)"/><path d="M160 50 215 100 160 190 105 100z" fill="#c07bff" stroke="#f0d8ff" stroke-width="6"/><path d="M105 100h110M160 50l-20 50 20 90 20-90z" fill="none" stroke="#f0d8ff" stroke-width="4"/></svg>'},
 ];
+Lang.scan();
 const COLS=['#ffd60a','#ff5a50','#4fd06a','#4f9bff','#ff9a2a','#b56cff','#6fd6ff','#ff6fd4','#f2f2f7','#b8ff2e','#2fd0ba','#ffb3a1'];
 const $=id=>document.getElementById(id),qs=new URLSearchParams(location.search);
 const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
@@ -162,19 +166,20 @@ function initHost(){
   if(qs.has('room')){history.replaceState(null,'',location.pathname);scr='modes'}
   mi=Math.max(0,GAMES[0].modes.findIndex(m=>m.id===store.get('nak-mode')));
 
-  const card=(o,i,attr,extra)=>'<button class="g'+extra+'" role="option" data-'+attr+'="'+i+'" style="--gc:'+o.col+'">'+o.art+'<div><h2>'+(o.tab||o.name)+'</h2><p>'+(o.desc||o.about)+'</p>'+(o.modes?'<span class="tags">'+o.modes.map(m=>'<em>'+m.ico+' '+(m.tab||m.name)+'</em>').join('')+'</span>':'')+'</div></button>';
-  $('games').innerHTML=GAMES.map((g,i)=>card(g,i,'g',g.url?' main':' soon')).join('');
+  const card=(o,i,attr,extra)=>'<button class="g'+extra+'" role="option" data-'+attr+'="'+i+'" style="--gc:'+o.col+'">'+o.art+'<div><h2>'+T(o.tab||o.name)+'</h2><p>'+T(o.desc||o.about)+'</p>'+(o.modes?'<span class="tags">'+o.modes.map(m=>'<em>'+m.ico+' '+T(m.tab||m.name)+'</em>').join('')+'</span>':'')+'</div></button>';
+  const drawGames=()=>{$('games').innerHTML=GAMES.map((g,i)=>card(g,i,'g',g.url?' main':' soon')).join('')};drawGames();
+  Lang.menu($('lang'),true);Lang.on(()=>{drawGames();$('mods').dataset.g='';players.k='';players();showCode();if(net)showNet(net.status);draw()});
   $('games').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){b.blur();input('g'+b.dataset.g)}});
   $('mods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){b.blur();input('m'+b.dataset.m)}});
   $('mods').addEventListener('dblclick',()=>input('ok'));
   $('back').onclick=e=>{e.currentTarget.blur();input('back')};$('play').onclick=e=>{e.currentTarget.blur();input('go')};$('fs').onclick=e=>{toggleFS();e.currentTarget.blur()};
 
   function draw(){
-    const G=GAMES[gi],on=scr==='modes';$('pick').classList.toggle('modes',on);$('pT').textContent=on?G.name+': vyber mód':'Vyber hru';
+    const G=GAMES[gi],on=scr==='modes';$('pick').classList.toggle('modes',on);$('pT').textContent=on?T('{g}: vyber mód',{g:T(G.name)}):T('Vyber hru');
     [...$('games').children].forEach((t,i)=>{t.classList.toggle('sel',i===gi);t.setAttribute('aria-selected',i===gi)});
     if(on){if($('mods').dataset.g!==G.id){$('mods').dataset.g=G.id;$('mods').innerHTML=G.modes.map((m,i)=>card(m,i,'m','')).join('')}
       [...$('mods').children].forEach((t,i)=>{t.classList.toggle('sel',i===mi);t.setAttribute('aria-selected',i===mi)});
-      const M=G.modes[mi],d=$('det');d.style.setProperty('--gc',M.col);d.querySelector('h3').textContent=M.name;d.querySelector('ul').replaceChildren(...M.pts.map(p=>el('li','',p)))}
+      const M=G.modes[mi],d=$('det');d.style.setProperty('--gc',M.col);d.querySelector('h3').textContent=T(M.name);d.querySelector('ul').replaceChildren(...M.pts.map(p=>el('li','',T(p))))}
     emit()}
   // k: šípky u d l r, ok, back, go (spustiť), gN (hra), mN (mód) – z mobilu aj z klávesnice
   function input(k){
@@ -187,9 +192,9 @@ function initHost(){
     else if(k==='ok'){if(scr==='home')open();else return launch()}
     else if(k==='go'&&scr==='modes')return launch();
     draw()}
-  function open(){const G=GAMES[gi];if(G.url){scr='modes';if(!G.modes[mi])mi=0}else{ov('Pripravujeme',G.name+' ešte nie je hotová');clearTimeout(soonT);soonT=setTimeout(()=>ov(),1500)}}
+  function open(){const G=GAMES[gi];if(G.url){scr='modes';if(!G.modes[mi])mi=0}else{ov(T('Pripravujeme'),T('{g} ešte nie je hotová',{g:T(G.name)}));clearTimeout(soonT);soonT=setTimeout(()=>ov(),1500)}}
   function launch(){
-    const G=GAMES[gi],M=G.modes[mi];go=G.url+'?r='+code+'&auto=1';ov(M.name,'Mobily sa prepnú samy');emit();const iv=setInterval(emit,200);
+    const G=GAMES[gi],M=G.modes[mi];go=G.url+'?r='+code+'&auto=1';ov(T(M.name),T('Mobily sa prepnú samy'));emit();const iv=setInterval(emit,200);
     setTimeout(()=>{clearInterval(iv);net.close();net=null;
       // hra beží v ráme nad lobby, aby sa pri prechode nevypla celá obrazovka
       frame=el('iframe');frame.id='game';frame.allow='fullscreen; autoplay';frame.src=G.url+'?room='+code+'&mode='+M.id;frame.onload=()=>{try{frame.contentWindow.focus()}catch(e){}};document.body.append(frame);ov()},1300)}
@@ -203,20 +208,20 @@ function initHost(){
     if(!e){const used=new Set([...conns.values()].map(q=>q.ci));let ci=0;while(used.has(ci)&&ci<COLS.length-1)ci++;e={name:'',seq:-1,sid:null,ci,kn:null};conns.set(d.pid,e)}
     if(d.s!==e.sid){e.sid=d.s;e.seq=-1;e.kn=null}
     e.seen=performance.now();const n=Number(d.n)||0;if(n<=e.seq)return;e.seq=n; // tá istá správa prišla aj iným kanálom
-    const nm=String(d.name||'Hráč').slice(0,14);if(nm!==e.name){e.name=nm;players();emit()}
+    const nm=String(d.name||T('Hráč')).slice(0,14);if(nm!==e.name){e.name=nm;players();emit()}
     // tlačidlo má poradové číslo, takže sa pri opakovanom posielaní vykoná len raz
     if(d.kn===undefined&&typeof d.k==='string')input(d.k); // mobil so starou stránkou z pamäte prehliadača
     if(Number.isInteger(d.kn)){const old=e.kn;e.kn=d.kn;if(d.kn!==old&&d.kn>0&&typeof d.k==='string'&&(old!==null||d.kn===1))input(d.k)}}
   function players(){
     const now=performance.now();for(const [id,e] of conns)if(now-e.seen>6000)conns.delete(id);
     const key=JSON.stringify([...conns].map(([i,e])=>[i,e.name,e.ci]));if(players.k===key)return;players.k=key;$('cnt').textContent=conns.size;
-    $('pl').replaceChildren(...(conns.size?[...conns.values()].map(e=>{const l=el('li'),i=el('i','',(e.name||'?')[0].toUpperCase());i.style.background=COLS[e.ci];l.append(i,e.name);return l}):[el('li','none','Zatiaľ nikto. Naskenujte QR kód fotoaparátom v mobile.')]))}
+    $('pl').replaceChildren(...(conns.size?[...conns.values()].map(e=>{const l=el('li'),i=el('i','',(e.name||'?')[0].toUpperCase());i.style.background=COLS[e.ci];l.append(i,e.name);return l}):[el('li','none',T('Zatiaľ nikto. Naskenujte QR kód fotoaparátom v mobile.'))]))}
   function emit(){if(!net)return;last=performance.now();const pl={};for(const [id,e] of conns)pl[id]={c:e.ci};net.send({t:'st',s:HS,n:++seq,lb:2,scr,gi,mi,go,pl})}
+  function showNet(st){const ok=st.p2p||st.mqtt;$('net').textContent=T(ok?'Miestnosť je otvorená':'Pripájam sa…');$('net').className=ok?'ok':''}
   function openNet(){
-    const show=st=>{const ok=st.p2p||st.mqtt;$('net').textContent=ok?'Miestnosť je otvorená':'Pripájam sa…';$('net').className=ok?'ok':''};
-    net=window.NakNet.host(code,onPad,show,()=>{net.close();code=mkCode();store.set('hry-code',code);conns.clear();showCode();openNet()});show(net.status)}
+    net=window.NakNet.host(code,onPad,showNet,()=>{net.close();code=mkCode();store.set('hry-code',code);conns.clear();showCode();openNet()});showNet(net.status)}
   function showCode(){const url=location.origin+location.pathname+'?r='+code;$('code').textContent=code;$('lnk').textContent=url.replace(/^https?:\/\//,'');$('qr').replaceChildren();
-    try{new QRCode($('qr'),{text:url,width:448,height:448,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.L})}catch(e){}}
+    try{new QRCode($('qr'),{text:url+'&l='+Lang.cur,width:448,height:448,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.L})}catch(e){}}
   showCode();openNet();draw();players();setInterval(()=>{players();if(performance.now()-last>900)emit()},1000);
 }
 
@@ -224,6 +229,7 @@ function initPad(){
   const P=$('P'),SID=Math.random().toString(36).slice(2,9);let name=store.get('hry-name')||'',code=clean(qs.get('r'));
   let net=null,st=null,stAt=0,stN=-1,hs=null,n=0,k=null,kn=0,joined=false,leaving=false,key='';
   let pid=store.get('hry-pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,12);store.set('hry-pid',pid)}
+  Lang.strip($('plang'));Lang.on(()=>{key='';render()});
   $('nm').value=name;$('rc').value=code;if(code)$('rc').style.display='none';$('pfs').onclick=toggleFS;
   const send=()=>{if(net)net.send({t:'p',pid,s:SID,n:++n,name,k,kn})};
   const press=q=>{k=q;kn++;try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}send();setTimeout(send,80);setTimeout(send,240)};
@@ -231,17 +237,17 @@ function initPad(){
   function onSt(d){
     if(d.s!==hs){hs=d.s;stN=-1}if(!(d.n>stN))return;stN=d.n;
     // obrazovka je už v hre: mobil ide za ňou
-    if(!leaving&&(safeGo(d.go)||(d.lb===undefined&&d.set&&!d.go))){leaving=true;$('ps').textContent='Spúšťam hru…';const u=safeGo(d.go)?d.go:'nakazeni/?r='+code+'&auto=1';setTimeout(()=>location.href=u,150);return}
+    if(!leaving&&(safeGo(d.go)||(d.lb===undefined&&d.set&&!d.go))){leaving=true;$('ps').textContent=T('Spúšťam hru…');const u=safeGo(d.go)?d.go:'nakazeni/?r='+code+'&auto=1';setTimeout(()=>location.href=u,150);return}
     if(d.lb===undefined)return;st=d;stAt=performance.now();render()}
   function render(){
-    if(!joined)return;const ok=st&&performance.now()-stAt<4000,me=ok&&st.pl&&st.pl[pid];$('ps').textContent=!ok?(st?'Spojenie vypadlo, pripájam znova…':'Hľadám miestnosť '+code+'…'):me?'Pripojené':'Pripájam sa…';
+    if(!joined)return;const ok=st&&performance.now()-stAt<4000,me=ok&&st.pl&&st.pl[pid];$('ps').textContent=!ok?(st?T('Spojenie vypadlo, pripájam znova…'):T('Hľadám miestnosť {c}…',{c:code})):T(me?'Pripojené':'Pripájam sa…');
     if(me)document.documentElement.style.setProperty('--pc',COLS[me.c]||COLS[0]);if(!st)return;
     const G=GAMES[st.gi]||GAMES[0],on=st.scr==='modes'&&!!G.modes,q=on+'|'+st.gi+'|'+st.mi;if(q===key)return;key=q;
-    P.classList.toggle('modes',on);$('pt').textContent=on?'Vyber mód':'Vyber hru';
-    $('cl').innerHTML=(on?G.modes:GAMES).map((o,i)=>'<button class="c'+(on&&i===st.mi?' sel':'')+(!on&&!o.url?' soon':'')+'" data-k="'+(on?'m':'g')+i+'" style="--gc:'+o.col+'">'+o.art+'<div><b>'+(o.tab||o.name)+'</b><span>'+(o.about||o.desc)+'</span></div>'+(on&&i===st.mi?'<ul>'+o.pts.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'')+'</button>').join('')}
+    P.classList.toggle('modes',on);$('pt').textContent=T(on?'Vyber mód':'Vyber hru');
+    $('cl').innerHTML=(on?G.modes:GAMES).map((o,i)=>'<button class="c'+(on&&i===st.mi?' sel':'')+(!on&&!o.url?' soon':'')+'" data-k="'+(on?'m':'g')+i+'" style="--gc:'+o.col+'">'+o.art+'<div><b>'+T(o.tab||o.name)+'</b><span>'+T(o.about||o.desc)+'</span></div>'+(on&&i===st.mi?'<ul>'+o.pts.map(t=>'<li>'+T(t)+'</li>').join('')+'</ul>':'')+'</button>').join('')}
   $('cl').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)});$('pb').onclick=()=>press('back');$('pgo').onclick=()=>press('go');
   function join(){
-    name=$('nm').value.trim().slice(0,14)||'Hráč';code=clean($('rc').value);if(!code){$('rc').style.display='';$('rc').focus();return}
+    name=$('nm').value.trim().slice(0,14)||T('Hráč');code=clean($('rc').value);if(!code){$('rc').style.display='';$('rc').focus();return}
     store.set('hry-name',name);joined=true;try{document.activeElement.blur()}catch(e){}P.classList.add('on');$('pn').textContent=name;net=window.NakNet.pad(code,onSt);send();render()}
   $('join').addEventListener('submit',e=>{e.preventDefault();try{const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen().catch(()=>{})}catch(x){}join()});
   for(const ev of ['gesturestart','gesturechange','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
