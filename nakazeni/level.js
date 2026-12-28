@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import {mergeGeometries} from './vendor/jsm/utils/BufferGeometryUtils.js';
 import {BAKED,PACKS,meshOf,prop,lavaMat,raftMat} from './gfx.js';
-import {over,mover,model,glide,lift,spin,slew,lavaKit,kitMovers} from './motion.js';
+import {over,mover,model,glide,lift,wheel,wheelMovers,slew,lavaKit,kitMovers} from './motion.js';
 
 export const FH=4.2;
 export const Y=f=>f*FH+0.35;
@@ -624,12 +624,12 @@ export function buildLevel(root,mapId,mode='nakaza'){
   }
   // ---------- pohyblivé prvky mapy (v strieľačke nie sú) ----------
   if(!shooter&&NEW)moves.push(...({
-    kuchyna:()=>[glide('doska',[-20,-13.2],[10,-13.2],4.4,{sp:3.6}),spin('tortovnik',-8.5,1,2.8,1.5,0.8)],
-    lab:()=>[glide('hover',[-8,3.3],[1.4,3.3],4.2,{w:4.6,d:3.6,h:0.8}),lift('hover',19.4,-10.5,0.9,8.6,{w:4,d:4,mw:4,md:4}),spin('tanier',9.5,12.3,3,1,-0.8)],
-    lava:()=>[glide('retaz',[-17,3.9],[17,3.9],4,{sp:3.8}),lift('vytah',15.6,-7.6,0.8,7.8,{w:3.4,d:3.4,mw:3.4,md:3.4}),spin('koleso',12,8.6,3,1.4,0.7)],
-    sklenik:()=>[glide('hojdacka',[-12,10.5],[17,10.5],4,{sp:3.4}),lift('lekno',17.3,-12.6,0.8,9.1,{w:3.4,d:3.4}),spin('kvet',-7.5,5.5,2.8,1.5,0.7)],
-    strecha:()=>[glide('gondola',[-13.2,-4],[9.8,-4],6.1,{d:3.2,h:0.7,sp:3.2}),lift('vytah',13.5,12,0.8,6.2),spin('vetrak',-12,14,2.8,1,1.1)],
-    stavba:()=>[lift('vytah',3.6,10,0.8,13.1)]}[mapId]||(()=>[]))());
+    kuchyna:()=>[glide('doska',[-20,-13.2],[10,-13.2],4.4,{sp:3.6}),wheel(-7.5,8.5),wheel(17,10,{om:-0.3,off:0.5})],
+    lab:()=>[glide('hover',[-8,3.3],[1.4,3.3],4.2,{w:4.6,d:3.6,h:0.8}),lift('hover',19.4,-10.5,0.9,8.6,{w:4,d:4,mw:4,md:4}),wheel(7.5,7.5),wheel(-15.5,9.5,{om:-0.3,off:0.5})],
+    lava:()=>[glide('retaz',[-17,3.9],[17,3.9],4,{sp:3.8}),lift('vytah',15.6,-7.6,0.8,7.8,{w:3.4,d:3.4,mw:3.4,md:3.4}),wheel(-4.5,-5.5),wheel(4,12,{om:-0.3,off:0.5})],
+    sklenik:()=>[glide('hojdacka',[-12,10.5],[17,10.5],4,{sp:3.4}),lift('lekno',17.3,-12.6,0.8,9.1,{w:3.4,d:3.4}),wheel(2,1.5),wheel(-7,15,{om:-0.3,off:0.5})],
+    strecha:()=>[glide('gondola',[-13.2,-4],[9.8,-4],6.1,{d:3.2,h:0.7,sp:3.2}),lift('vytah',13.5,12,0.8,6.2),wheel(-11,4.5),wheel(2,15.5,{om:-0.3,off:0.5})],
+    stavba:()=>[lift('vytah',3.6,10,0.8,13.1),wheel(-12,1),wheel(-28,-9.5,{om:-0.3,off:0.5})]}[mapId]||(()=>[]))());
   // ---------- doplnky podľa módu: kryty pre strieľačku, plošiny na skákanie pre lávu ----------
   if(NEW)dressMap();
   {const kit_=mapId==='kuchyna';
@@ -665,9 +665,9 @@ export function buildLevel(root,mapId,mode='nakaza'){
     }
     if(mode==='lava'){
       // výbava lávy (stĺpy, stupienky, plte…) dostane miesto prvá, nízke kamene na skákanie idú okolo nej
-      kit=lavaKit({boxes,ramps,hazards,B,rnd,rampY,busy:moves.map(m=>m.sweep)});
+      kit=lavaKit({boxes,ramps,hazards,B,rnd,rampY,wheels:moves.filter(m=>m.wheel),busy:moves.map(m=>m.sweep)});
       const stoneC=kit_?['#ffd27a','#ff9a7a','#9ad0ff']:['#8a8698','#a08a7a','#7a8aa0'];let n=0;
-      const used=[...kit.pil,...kit.ped,...kit.pop,...kit.disc].map(q=>[q[0],q[1]]);for(const r of kit.raft)for(let q=-r.L;q<=r.L;q+=3)used.push([r.x+r.dx*q,r.z+r.dz*q]);
+      const used=[...kit.pil,...kit.ped,...kit.pop].map(q=>[q[0],q[1]]);for(const r of kit.raft)for(let q=-r.L;q<=r.L;q+=3)used.push([r.x+r.dx*q,r.z+r.dz*q]);
       for(const [x,z] of spots){if(n>=6)break;if(!freeAt(x,z,1.6)||used.some(([a,c])=>Math.hypot(a-x,c-z)<4.6))continue;const h=n%2?1.3:2.1;
         if(NEW)root.add(prop(h<1.6?'kamen':'kamenV',2.6,h,2.6,x,0,z));box(2.6,h,2.6,stoneC[n%3],x,h/2,z,{kind:'box',m:mat(stoneC[n%3],{roughness:0.5})});vbox(2.7,0.14,2.7,'#ffffff',x,h-0.05,z,null,mat('#fff4e0',{emissive:'#ffb040',emissiveIntensity:0.25}));used.push([x,z]);n++}
       // zamknuté prekážky: od začiatku stoja, ale vyskočiť sa na ne dá až vo fáze 2 (lock 1) alebo 3 (lock 2)
@@ -707,14 +707,14 @@ export function buildLevel(root,mapId,mode='nakaza'){
   // pohyblivé diely sa pridajú až po rebríkoch a navigácii; boti obchádzajú miesta, kde diel stojí na zemi
   const movers=[];
   if(!shooter&&NEW){
-    const wall=moves.filter(m=>m.floor).map(m=>({x0:m.x-m.sweep[2],x1:m.x+m.sweep[2],y0:-1,y1:4,z0:m.z-m.sweep[2],z1:m.z+m.sweep[2],walk:false,kind:'col'}));
+    const wall=moves.filter(m=>m.floor).map(m=>({x0:m.sweep[0][0]-m.sweep[2],x1:m.sweep[1][0]+m.sweep[2],y0:-1,y1:4,z0:m.z-m.sweep[2],z1:m.z+m.sweep[2],walk:false,kind:'col'}));
     if(wall.length){const rs=new Map(nav.map(n=>[n.x.toFixed(2)+','+n.y.toFixed(2)+','+n.z.toFixed(2),n.reach]));nav=buildNav([...boxes,...wall],ramps,ladders,B);for(const n of nav)n.reach=rs.get(n.x.toFixed(2)+','+n.y.toFixed(2)+','+n.z.toFixed(2))??true}
     cranes.forEach((c,i)=>{if(!c.g)return;const parts=c.turn.map(b=>({lx:(b.x0+b.x1)/2-c.x,lz:(b.z0+b.z1)/2-c.z,hw:(b.x1-b.x0)/2,hd:(b.z1-b.z0)/2,y0:b.y0,y1:b.y1,b}));
       const m=mover({part:'žeriav',x:c.x,z:c.z,y:0,parts,g:c.g,path:slew([0.5,-0.5,0.55][i]*(mapId==='strecha'?0.7:1),i*7+2)});m.crane=true;movers.push(m)});
-    for(const o of [...moves,...(kit?kitMovers(kit,boxes):[])]){const m=mover(o);m.g=o.part==='box'?new THREE.Group().add(Object.assign(prop('volny2',2.6,3.4,2.6,0,-3.4,0,0,false))):model(o.part,o.mw,o.md);m.g.userData.dyn=true;m.g.position.set(m.x,m.y,m.z);m.g.visible=m.y>-1.5;root.add(m.g);movers.push(m);boxes.push(...m.bs)}
+    for(const o of [...moves.flatMap(m=>m.wheel?wheelMovers(Object.assign(m,{lava:mode==='lava'})):[m]),...(kit?kitMovers(kit,boxes):[])]){const m=mover(o);m.g=o.part==='box'?new THREE.Group().add(Object.assign(prop('volny2',2.6,3.4,2.6,0,-3.4,0,0,false))):model(o.part,o.mw,o.md);m.g.userData.dyn=true;m.g.position.set(m.x,m.y,m.z);m.g.visible=m.y>-1.5;root.add(m.g);movers.push(m);boxes.push(...m.bs)}
   }
   if(!NEW)mergeStatic(scene);
-  return {boxes,ramps,ladders,cranes,hazards,movers,kit:movers.filter(m=>m.k),cap:kit?kit.cap:0,nav,spawns:spawns.map(([x,z])=>({x,z})),B,theme,map:mapId,mode,baked:NEW};
+  return {boxes,ramps,ladders,cranes,hazards,movers,kit:movers.filter(m=>m.k),wheels:shooter?[]:moves.filter(m=>m.wheel),cap:kit?kit.cap:0,nav,spawns:spawns.map(([x,z])=>({x,z})),B,theme,map:mapId,mode,baked:NEW};
 }
 
 // výška povrchu pod bodom (x,z), ktorý nie je vyššie než maxY

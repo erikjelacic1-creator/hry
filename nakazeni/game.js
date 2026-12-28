@@ -1,7 +1,7 @@
 // NAKAZENÍ – veľká obrazovka: 3D svet, simulácia, boti a sieť.
 import * as THREE from './vendor/three.module.min.js';
 import {buildLevel,groundAt,MAPS} from './level.js';
-import {over,pushOut,moveAll,drawMovers,kitTick,kitReset} from './motion.js';
+import {over,pushOut,moveAll,drawMovers,kitTick,kitReset,wheelTick,wheelReset} from './motion.js';
 import {EffectComposer} from './vendor/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from './vendor/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from './vendor/jsm/postprocessing/UnrealBloomPass.js';
@@ -22,7 +22,7 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 // ---------------- pravidlá ----------------
 const SPEED=8.66, INF_BONUS=1.02, GRAV=26, JUMP=13.2, R=0.6, H=3.3;
 const WEAPON_T=7; // každých 7 s pribudne na zemi jedna zbraň
-const COUNTDOWN=20, SPRINT_T=4, SHIELD_T=5, DJ_T=10, SLOW_TIME=3, FREEZE_TIME=2, ZONE_T=10, ZONE_R=3.4, HIT_R=2.5, HIT_CD=0.4, STUN_HITS=10, STUN_T=3, PUSH_R=2.6, PUSH_CD=0.45, TRAP_TIME=2.5, BLAST_R=3.6, LUNGE_CD=4, PULSE_R=3.8, PULL_R=15, SMOKE_T=6, SMOKE_R=4.5;
+const COUNTDOWN=20, SPRINT_T=4, SHIELD_T=5, DJ_T=10, SLOW_TIME=3, FREEZE_TIME=2, ZONE_T=10, ZONE_R=3.4, HIT_CD=0.4, PUSH_R=2.6, PUSH_CD=0.45, TRAP_TIME=2.5, BLAST_R=3.6, LUNGE_CD=4, PULSE_R=3.8, PULL_R=15, SMOKE_T=6, SMOKE_R=4.5;
 const MODES=['nakaza','lava','ffa','tim'],MODE_N={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý proti každému',tim:'Strieľačka – tímy'};
 const SET={mode:MODES.includes(store.get('nak-mode'))?store.get('nak-mode'):'nakaza',min:Number(store.get('nak-min'))||5,bots:store.get('nak-bots')===null?2:Number(store.get('nak-bots')),diff:store.get('nak-diff')||'mid',map:store.get('nak-map')||'kuchyna',lives:Math.max(1,Math.min(10,Number(store.get('nak-lives'))||3))};
 
@@ -134,7 +134,7 @@ function makeChar(p){
   const ice=new THREE.Mesh(new THREE.BoxGeometry(1.3,2.6,1.3),new THREE.MeshStandardMaterial({color:'#9fe8ff',transparent:true,opacity:0.45,roughness:0.1}));ice.position.y=1.3;ice.visible=false;G.add(ice);
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.25,1.5,32),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.75,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring);
   const blob=new THREE.Mesh(new THREE.CircleGeometry(1.1,24),new THREE.MeshBasicMaterial({map:shadowTex(),transparent:true,depthWrite:false,opacity:0.7}));blob.rotation.x=-Math.PI/2;scene.add(blob);
-  const stars=new THREE.Group();for(let i=0;i<4;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:starTex(),fog:false,depthWrite:false}));s.scale.set(0.75,0.75,1);s.renderOrder=9;stars.add(s)}stars.visible=false;scene.add(stars);
+
   const slowFx=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.08,6,20),new THREE.MeshBasicMaterial({color:'#ff7a1a'}));slowFx.rotation.x=Math.PI/2;slowFx.position.y=2.6;slowFx.visible=false;G.add(slowFx);
   const pjFx=new THREE.Sprite(new THREE.SpriteMaterial({map:icon('sprint'),depthTest:false,fog:false}));pjFx.renderOrder=11;pjFx.visible=false;scene.add(pjFx);
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:tagTex(p.name,col,'#111'),depthTest:false,fog:false}));tag.renderOrder=10;
@@ -150,7 +150,7 @@ function makeChar(p){
       if(p.inf!==wasInf||tmc!==wasTeam){wasInf=p.inf;wasTeam=tmc;fr.setRotten(p.inf);
         tag.material.map.dispose();tag.material.map=tmc?tagTex(p.name,tmc,'#fff'):tagTex((p.inf?'☣ ':'')+p.name,p.inf?TOX:col,p.inf?'#fff':['#ffd60a','#f2f2f7','#b8ff2e','#6fd6ff','#ffb3a1'].includes(col)?'#111':'#fff');}
       // výraz tváre a zbraň v rukách
-      const fc=p.dead||p.stun>0?'ko':p.hurt>0||p.burnT>0?'hit':(shooter&&p.w&&phase==='play')?'angry':'scared';if(fc!==face&&!p.inf){face=fc;fr.setFace(fc)}
+      const fc=p.dead?'ko':p.hurt>0||p.burnT>0?'hit':(shooter&&p.w&&phase==='play')?'angry':'scared';if(fc!==face&&!p.inf){face=fc;fr.setFace(fc)}
       const want=p.w&&(shooter||p.w==='glove')?p.w:null;if(want!==wk){wk=want;if(wm){wm.parent.remove(wm);wm=null;flash=null}if(want){wm=weaponModel(want);wm.scale.setScalar(want==='bazuka'?0.8:0.95);wm.rotation.x=Math.PI/2;fr.hand.add(wm);flash=muzzleFlash();flash.position.z=wm.userData.muzzle;flash.visible=false;wm.add(flash)}}
       if(p.gl){if(!glv){glv=gloveFx();scene.add(glv.g)}const l=Math.max(0.05,p.gl.len-1.1);glv.g.position.set(p.x+Math.sin(p.gl.yaw)*0.9,p.y+2,p.z+Math.cos(p.gl.yaw)*0.9);glv.g.rotation.y=p.gl.yaw;glv.spring.scale.z=l;glv.head.position.z=l}
       if(glv)glv.g.visible=!!p.gl;if(wm&&wm.userData.head)wm.userData.head.visible=!p.gl;
@@ -158,7 +158,7 @@ function makeChar(p){
       fr.root.visible=!(p.inv>0&&!p.dead&&Math.floor(t*12)%2===0);
       G.position.set(p.x,p.y,p.z);G.rotation.y=p.yaw;
       const gy=groundAt(L,p.x,p.z,p.y+0.3);ring.position.set(p.x,gy+0.05,p.z);blob.position.set(p.x,gy+0.04,p.z);const hgt=Math.max(0,p.y-gy);blob.material.opacity=0.65/(1+hgt*0.25);blob.scale.setScalar(1/(1+hgt*0.08));ring.material.color.set(tmc||(p.inf?TOX:col));
-      const sp=Math.hypot(p.vx,p.vz),air=!p.onGround&&!p.climb,frozen=p.frz>0||p.trap>0||p.stun>0,r=Math.min(1.25,sp/SPEED);
+      const sp=Math.hypot(p.vx,p.vz),air=!p.onGround&&!p.climb,frozen=p.frz>0||p.trap>0,r=Math.min(1.25,sp/SPEED);
       if(!frozen){if(p.climb)ph=p.anim*2.6;else if(!air)ph+=sp*dt/0.62}
       const yawRate=Math.atan2(Math.sin(p.yaw-lastYaw),Math.cos(p.yaw-lastYaw))/Math.max(dt,1e-3);lastYaw=p.yaw;
       const accF=(sp-lastSp)/Math.max(dt,1e-3);lastSp=sp;
@@ -174,17 +174,14 @@ function makeChar(p){
       if(p.inf&&!p.climb){T.s0=-1.45+S*0.15*r;T.s1=-1.45-S*0.15*r;T.e0=-0.1;T.e1=-0.1;T.sz=0.05}
       if(p.pushA>0){const g=1-p.pushA/PUSH_A;// sotenie: ruky k hrudi (nápriahnutie) → prudko natiahnuť obe dlane dopredu → pomaly späť
         if(g<0.18){T.s0=T.s1=-0.7;T.e0=T.e1=-2.0;T.sz=0.32;T.lean-=0.12}else if(g<0.75){T.s0=T.s1=-1.62;T.e0=T.e1=-0.02;T.sz=-0.08;T.lean+=0.42;T.h0=-0.5;T.k0=0.5}else{const r2=(g-0.75)/0.25;T.s0=T.s1=-1.62+r2*0.9;T.e0=T.e1=-0.02-r2*0.5;T.sz=0.1;T.lean+=0.42*(1-r2)}}
-      else if(p.grab){T.s0=T.s1=-1.5;T.e0=T.e1=-0.08;T.sz=-0.06;T.lean=-0.14}
-      else if(p.heldBy&&!wk){const w=Math.sin(t*16)*0.35;T.s0=-2.3+w;T.s1=-2.3-w;T.e0=T.e1=-0.5;T.sz=0.55;T.lean=0.22}
       else if(p.hitA>0){const k2=p.hitA/0.3,a=p.hitN%2?'0':'1';T['s'+a]=-1.7+(1-k2)*0.6;T['e'+a]=-0.05;T['s'+(a==='0'?1:0)]=-0.8;T['e'+(a==='0'?1:0)]=-1.9;T.lean+=0.25*(1-k2);T.sz=0.05}
-      const gun=wk&&wk!=='noz'&&!p.climb&&!p.dead&&!p.grab&&!(p.pushA>0);
+      const gun=wk&&wk!=='noz'&&!p.climb&&!p.dead&&!(p.pushA>0);
       if(gun&&!(p.hitA>0)){T.s1=-1.5-(p.fireA>0?0.25:0);T.e1=-0.05;T.s0=-1.3;T.e0=-0.35}
-      if(p.stun>0&&!p.dead){T.lean=0.12+Math.sin(t*5)*0.12;T.tilt=Math.sin(t*3.4)*0.2;T.s0=T.s1=0.05;T.e0=T.e1=-0.15;T.sz=0.12;T.h0=T.h1=-0.12;T.k0=T.k1=0.25}
       if(p.ko>0&&!p.dead){T.lean=-0.5;T.s0=T.s1=-2.4;T.sz=1}
       if(p.dead){T.lean=0;T.s0=T.s1=-0.4;T.sz=1.2;T.h0=T.h1=0.5;T.k0=T.k1=0.2}
-      const k=frozen&&!(p.stun>0)?0:Math.min(1,dt*(p.pushA>0?30:16));
+      const k=frozen?0:Math.min(1,dt*(p.pushA>0?30:16));
       if(gun&&!(p.hitA>0)){T.s1=-1.42-(p.fireA>0?0.22:0);T.e1=-0.15;T.sz=-0.12;T.s0=-1.15;T.e0=-0.75;T.ez=-0.5}
-      const st=!air&&!p.climb&&!p.inf&&!gun&&!p.dead&&p.ko<=0&&!p.grab&&!p.heldBy&&!(p.pushA>0)&&!(p.hitA>0)?Math.max(0,1-r*2.4):0;
+      const st=!air&&!p.climb&&!p.inf&&!gun&&!p.dead&&p.ko<=0&&!(p.pushA>0)&&!(p.hitA>0)?Math.max(0,1-r*2.4):0;
       fr.pose(T,k,st,!air&&!p.climb&&!p.dead,t+p.c*1.7,dt);
       {const kd=Math.min(1,dt*10);root.rotation.x+=((p.dead?-1.45:0)-root.rotation.x)*kd;root.rotation.z+=(T.tilt-root.rotation.z)*k;root.position.y+=((p.dead?0.5:0)-root.position.y)*k}
       // stlačenie pri dopade, natiahnutie pri skoku
@@ -193,7 +190,6 @@ function makeChar(p){
       tAcc+=0.016;const spd=Math.hypot(p.vx,p.vz);
       if(p.inf&&spd>1&&tAcc>0.05){tAcc=0;const s=trail[ti++%trail.length];s.visible=true;s.life=1;s.position.set(p.x+(Math.random()-0.5)*0.8,p.y+0.5+Math.random()*1.6,p.z+(Math.random()-0.5)*0.8)}
       for(const s of trail)if(s.visible){s.life-=0.035;if(s.life<=0){s.visible=false;continue}s.material.opacity=s.life;const k=0.25+0.35*s.life;s.scale.set(k,k,1);s.position.y+=0.01}
-      stars.visible=p.stun>0&&!p.dead;if(stars.visible)stars.children.forEach((s,i)=>{const a=t*4+i*Math.PI/2;s.position.set(p.x+Math.cos(a)*0.95,p.y+3.75+Math.sin(t*6+i)*0.08,p.z+Math.sin(a)*0.95);s.material.rotation=t*2+i});
       ice.visible=p.frz>0;shield.visible=p.shd>0;shield.material.opacity=0.18+Math.sin(t*6)*0.05;slowFx.visible=p.slow>0||p.trap>0;slowFx.material.color.set(p.trap>0?'#ff2a2a':'#ff7a1a');slowFx.rotation.z=t*4;
       const fk=p.dj>0?'djump':p.spd>0?'sprint':null;pjFx.visible=!!fk;if(fk){if(pjFx.material.map!==icon(fk)){pjFx.material.map=icon(fk);pjFx.material.needsUpdate=true}const s2=Math.max(1.2,camDist/40);pjFx.scale.set(s2,s2,1);pjFx.position.set(p.x-1.6*s2*0.8,p.y+4.9+Math.sin(t*8)*0.1,p.z)}
       tag.position.set(p.x,p.y+5.0,p.z);const s=Math.max(0.85,camDist/46);tag.scale.set(2.6*s,0.65*s,1);
@@ -201,7 +197,7 @@ function makeChar(p){
       if(hb){const W=2.4*s,x0=p.x-W/2,y=p.y+4.35;hpBg.position.set(x0-0.06*s,y,p.z);hpBg.scale.set(W+0.12*s,0.34*s,1);const hf=Math.max(0,p.hp)/100;hpF.position.set(x0,y+0.04*s,p.z);hpF.scale.set(Math.max(0.001,W*hf),0.16*s,1);hpF.material.color.set(hf>0.5?'#5aff6a':hf>0.25?'#ffc21a':'#ff4a4a');arF.position.set(x0,y-0.1*s,p.z);arF.scale.set(Math.max(0.001,W*Math.min(1,p.ar/100)),0.08*s,1);arF.visible=p.ar>0}
       if(p.item){item.visible=true;if(item.material.map!==icon(p.item)){item.material.map=icon(p.item);item.material.needsUpdate=true}item.position.set(p.x+1.9*s,p.y+5.0,p.z);item.scale.set(0.8*s,0.8*s,1)}else item.visible=false;
     },
-    dispose(){fr.dispose();if(glv)scene.remove(glv.g);scene.remove(stars);for(const s of stars.children)s.material.dispose();for(const o of [hpBg,hpF,arF])scene.remove(o);for(const s of trail)scene.remove(s);scene.remove(ring);scene.remove(blob);scene.remove(G);scene.remove(tag);scene.remove(item);scene.remove(pjFx)}
+    dispose(){fr.dispose();if(glv)scene.remove(glv.g);for(const o of [hpBg,hpF,arF])scene.remove(o);for(const s of trail)scene.remove(s);scene.remove(ring);scene.remove(blob);scene.remove(G);scene.remove(tag);scene.remove(item);scene.remove(pjFx)}
   };
 }
 
@@ -210,7 +206,7 @@ const players=new Map(); // id -> hráč
 function newPlayer(id,kind,name,c,ch){
   const p={id,kind,name,c,ch,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,onGround:true,climb:false,anim:0,
     inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,pcd:0,item:null,hp:100,ar:0,lives:SET.lives,w:null,mag:0,res:0,rl:0,fcd:0,fbuf:0,flashT:0,fireA:0,hurt:0,inv:0,burnT:0,zapT:0,dead:false,deadT:0,out:false,team:null,in:{wx:0,wz:0,mx:0,my:0,jh:false,fh:false,jc:0,uc:0,hc:0,pc:0},jcSeen:0,ucSeen:0,hcSeen:0,pcSeen:0,jumpBuf:0,
-    grab:null,heldBy:null,ghLock:false,cvx:0,cvz:0,gl:null,noGrab:0,stun:0,hbuf:0,hits:0,hitT:0,hitN:0,bot:null,score:0,seen:performance.now(),ready:false};
+    cvx:0,cvz:0,gl:null,hbuf:0,hitN:0,bot:null,score:0,seen:performance.now(),ready:false};
   // postavičiek je 8: keď príde ďalší človek, uvoľní mu miesto bot
   if(kind!=='bot'&&kind!=='test'&&players.size>=COLS.length){const b=[...players.values()].reverse().find(q=>q.kind==='bot');if(b){if(b.view)b.view.dispose();players.delete(b.id)}}
   players.set(id,p);return p;
@@ -223,11 +219,10 @@ function insideLadder(p){for(const l of L.ladders)if(p.x>l.x0-0.15&&p.x<l.x1+0.1
 function ladN(l){const cx=(l.x0+l.x1)/2,cz=(l.z0+l.z1)/2,dx=l.bx-cx,dz=l.bz-cz,d=Math.hypot(dx,dz)||1;return {cx,cz,nx:dx/d,nz:dz/d,bot:l.bot||0}}
 function ladderAtTop(p){for(const l of L.ladders){if(Math.abs(p.y-l.top)>0.35)continue;if(p.x>l.x0-0.5&&p.x<l.x1+0.5&&p.z>l.z0-0.5&&p.z<l.z1+0.5)return l}return null}
 function step(p,dt){
-  const stuck=p.frz>0||p.trap>0||p.stun>0;
-  let wx=stuck?0:p.in.wx,wz=stuck?0:p.in.wz;if(p.heldBy)wx=wz=0;const m=Math.hypot(wx,wz);if(m>1){wx/=m;wz/=m}
-  const hb=p.heldBy;
-  let sp=SPEED*(p.grab?GRAB_SLOW:1)*(p.inf?INF_BONUS:1)*(p.spd>0?1.8:1)*(p.slow>0?0.5:1)*(p.tox>0?0.6:1)*(p.bot&&p.bot.diff==='mid'?0.93:1);
-  const press=!stuck&&!hb&&p.in.jc!==p.jcSeen;if(p.in.jc!==p.jcSeen)p.jcSeen=p.in.jc;
+  const stuck=p.frz>0||p.trap>0;
+  let wx=stuck?0:p.in.wx,wz=stuck?0:p.in.wz;const m=Math.hypot(wx,wz);if(m>1){wx/=m;wz/=m}
+  let sp=SPEED*(p.inf?INF_BONUS:1)*(p.spd>0?1.8:1)*(p.slow>0?0.5:1)*(p.tox>0?0.6:1)*(p.bot&&p.bot.diff==='mid'?0.93:1);
+  const press=!stuck&&p.in.jc!==p.jcSeen;if(p.in.jc!==p.jcSeen)p.jcSeen=p.in.jc;
   // ---------- rebrík: chodí sa po ňom joystickom hore aj dole ----------
   if(p.lad&&(stuck||p.ko>0||p.dash>0))p.lad=null;
   if(!p.lad&&!stuck&&p.ko<=0&&p.dash<=0){
@@ -254,10 +249,6 @@ function step(p,dt){
   else if(p.ko>0){if(p.onGround){p.vx*=1-Math.min(1,dt*3);p.vz*=1-Math.min(1,dt*3)}}
   else{p.vx+=(tvx-p.vx)*Math.min(1,dt*acc);p.vz+=(tvz-p.vz)*Math.min(1,dt*acc)}
   if(m>0.15&&p.dash<=0&&p.ko<=0){const ty=Math.atan2(wx,wz);let d=ty-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*Math.min(1,dt*(p.onGround?17.6:8.8))}
-  // držaný sa ťahá za tým, kto ho drží; obaja sú k sebe otočení
-  if(hb){const dx=p.x-hb.x,dz=p.z-hb.z,d=Math.hypot(dx,dz)||1,tx=(hb.x+dx/d*GRAB_D-p.x)*10,tz=(hb.z+dz/d*GRAB_D-p.z)*10,l=Math.max(1,Math.hypot(tx,tz)/14);p.vx=hb.vx*0.6+tx/l;p.vz=hb.vz*0.6+tz/l;p.jumpBuf=0;
-    if(hb.y-p.y>0.5){p.vy=Math.max(p.vy,Math.min(9,(hb.y-p.y)*6));p.onGround=false}if(!isShoot()||!p.in.fh)p.yaw=Math.atan2(-dx,-dz)}
-  if(p.grab)p.yaw=Math.atan2(p.grab.x-p.x,p.grab.z-p.z);
   // skok: vyrovnávač stlačenia + „kojot“ čas po zídení z hrany + kratší skok pri krátkom stlačení
   if(press){if(!p.onGround&&p.coy<=0&&(p.dj>0||isShoot())&&!p.djUsed){p.vy=JUMP*0.95;p.djUsed=true;p.jumpBuf=0;p.cut=false;p.sqz=0.12}else p.jumpBuf=0.15}
   if(p.jumpBuf>0)p.jumpBuf-=dt;
@@ -267,10 +258,10 @@ function step(p,dt){
   p.vy-=GRAV*dt;if(p.vy<-30)p.vy=-30;
   // vodorovne
   // po odraze z pohyblivej plošiny si hráč nesie jej rýchlosť, aby pri skoku na mieste dopadol späť na ňu
-  const cv=!p.onGround&&!hb;let nx=p.x+(p.vx+(cv?p.cvx:0))*dt,nz=p.z+(p.vz+(cv?p.cvz:0))*dt;
+  const cv=!p.onGround;let nx=p.x+(p.vx+(cv?p.cvx:0))*dt,nz=p.z+(p.vz+(cv?p.cvz:0))*dt;
   for(let it=0;it<2;it++)for(const b of L.boxes){
     if(b.y1-p.y<=0.5||p.y+H<=b.y0)continue;
-    if(b.o){if(nx+R<b.x0||nx-R>b.x1||nz+R<b.z0||nz-R>b.z1)continue;const q=pushOut(b,nx,nz,R);if(q){nx=q[0];nz=q[1]}continue}
+    if(b.o){if(nx+R<b.x0||nx-R>b.x1||nz+R<b.z0||nz-R>b.z1)continue;const q=pushOut(b,nx,nz,R);if(q){if(b.mv.wh){const k=Math.min(1,0.2/(Math.hypot(q[0]-nx,q[1]-nz)||1));nx+=(q[0]-nx)*k;nz+=(q[1]-nz)*k;continue}nx=q[0];nz=q[1]}continue}
     const cx=Math.max(b.x0,Math.min(nx,b.x1)),cz=Math.max(b.z0,Math.min(nz,b.z1));
     let dx=nx-cx,dz=nz-cz,d=Math.hypot(dx,dz);
     if(d>=R)continue;
@@ -304,7 +295,7 @@ function tick(p,dt){
     else if(h.type==='hammer'){if(p.y<2.2&&p.ko<=0){const ca=Math.cos(h.ang),sa=Math.sin(h.ang),rx=p.x-h.x,rz=p.z-h.z,along=rx*ca+rz*sa,perp=-rx*sa+rz*ca;
       if(Math.abs(along)<h.len&&Math.abs(along)>0.9&&Math.abs(perp)<0.95){const sg=Math.sign(along)*Math.sign(h.spin);p.vx=-sa*sg*16+ca*Math.sign(along)*4;p.vz=ca*sg*16+sa*Math.sign(along)*4;p.vy=8;p.onGround=false;p.ko=0.6;evt(p,'hit')}}}
   }
-  for(const k of ['slow','frz','dj','spd','shd','ko','dash','lcd','trap','tox','hcd','hitA','pushA','pcd','fcd','fbuf','flashT','fireA','hurt','inv','burnT','zapT','noGrab','stun','hbuf','hitT'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);
+  for(const k of ['slow','frz','dj','spd','shd','ko','dash','lcd','trap','tox','hcd','hitA','pushA','pcd','fcd','fbuf','flashT','fireA','hurt','inv','burnT','zapT','hbuf'])if(p[k]>0)p[k]=Math.max(0,p[k]-dt);
 }
 
 // ---------------- predmety, pasce, strely ----------------
@@ -351,7 +342,7 @@ function smokeAt(x,y,z){
 }
 // najbližší súper (prednosť pred hráčom) pre hody a schopnosti
 function foe(p,maxD,need){let best=null,bs=1e9;for(const q of players.values()){if(q===p||q.inf===p.inf||(need&&!need(q)))continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)+Math.abs(q.y-p.y)*0.8;if(d>maxD)continue;const front=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(Math.hypot(dx,dz)||1);const sc=d-front*3;if(sc<bs){bs=sc;best=q}}return best}
-function lunge(p){if(p.lcd>0||p.frz>0||p.trap>0||p.stun>0)return;const q=foe(p,9);if(q)p.yaw=Math.atan2(q.x-p.x,q.z-p.z);p.dash=0.28;p.lcd=LUNGE_CD;ringFx(p.x,p.y,p.z,AB.lunge.col,2,0.3);evt(p,'lunge')}
+function lunge(p){if(p.lcd>0||p.frz>0||p.trap>0)return;const q=foe(p,9);if(q)p.yaw=Math.atan2(q.x-p.x,q.z-p.z);p.dash=0.28;p.lcd=LUNGE_CD;ringFx(p.x,p.y,p.z,AB.lunge.col,2,0.3);evt(p,'lunge')}
 function useBtn(p){
   const it=p.item;
   if(!it){if(p.inf)lunge(p);return}
@@ -401,56 +392,20 @@ function zoneAt(type,x,y,z,owner){
   zones.push({type,x,y,z,g,disc,edge,parts,t:0,owner});
   
 }
-// sotenie: ktokoľvek strčí najbližšieho hráča pred sebou o kúsok (len na zlosť, nikoho nenakazí)
-const PUSH_A=0.36,GRAB_R=2.6,GRAB_D=1.5,GRAB_SLOW=0.5;
+// sotenie: strčí najbližšieho hráča pred sebou o kúsok; nakazený ním nakazí zdravého
+const PUSH_A=0.36;
 function push(p){
-  if(p.pcd>0||p.frz>0||p.trap>0||p.stun>0||p.lad)return false;
+  if(p.pcd>0||p.frz>0||p.trap>0||p.lad)return false;
   p.pcd=PUSH_CD;p.hitA=0;p.pushA=PUSH_A;evt(p,'swing');
   let best=null,bd=1e9;
-  for(const q of players.values()){if(q===p)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>PUSH_R||Math.abs(q.y-p.y)>2.2)continue;
-    const front=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(d||1);if(d>1.3&&front<0.2)continue;if(d<bd){bd=d;best=q}}
-  // kto ma drží, toho odtlačím vždy, nech stojí akokoľvek
-  if(p.heldBy){best=p.heldBy;p.noGrab=0.8}
+  for(const q of players.values()){if(q===p)continue;const dx=q.x-p.x,dz=q.z-p.z,d0=Math.hypot(dx,dz),d=d0+(p.inf&&q.inf?10:0);if(q.out||d0>PUSH_R||Math.abs(q.y-p.y)>2.2)continue;
+    const front=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(d0||1);if(d0>1.3&&front<0.2)continue;if(d<bd){bd=d;best=q}}
   if(!best)return false;
-  letGo(p);letGo(best);
   const dx=best.x-p.x,dz=best.z-p.z,d=Math.hypot(dx,dz)||1,k=best.shd>0?5:9;
+  if(p.inf&&!best.inf&&infect(p,best))ringFx(best.x,best.y+0.6,best.z,TOX,1.6,0.35);
   best.vx=dx/d*k;best.vz=dz/d*k;best.vy=4.5;best.onGround=false;best.ko=0.3;best.lad=null;evt(best,'hit');dust(best.x,best.y,best.z,0.4);return true;
 }
-// držanie: kým je stlačené DRŽ, držím najbližšieho hráča pred sebou a pomaly ho ťahám; pustí sa odtlačením
-function letGo(p){const q=p.grab;if(!q)return;p.grab=null;q.heldBy=null;p.ghLock=true}
-function canGrab(p){return !(p.out||p.dead||p.frz>0||p.trap>0||p.stun>0||p.ko>0||p.lad||p.dash>0||p.heldBy)}
-function updateGrab(){
-  for(const p of players.values()){
-    if(!p.in.gh)p.ghLock=false;
-    const q=p.grab;
-    if(q){if(!p.in.gh||!canGrab(p)||players.get(q.id)!==q||q.out||q.dead||Math.hypot(q.x-p.x,q.z-p.z)>3.4||Math.abs(q.y-p.y)>3)letGo(p);continue}
-    if(p.heldBy&&players.get(p.heldBy.id)!==p.heldBy)p.heldBy=null;
-    if(!p.in.gh||p.ghLock||!canGrab(p)||p.pushA>0)continue;
-    let best=null,bd=GRAB_R;
-    for(const o of players.values()){if(o===p||o.out||o.dead||o.heldBy||o.noGrab>0||o.inv>0||Math.abs(o.y-p.y)>2)continue;const dx=o.x-p.x,dz=o.z-p.z,d=Math.hypot(dx,dz);if(d>bd)continue;
-      if(d>1.3&&(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/d<0)continue;bd=d;best=o}
-    if(best){letGo(best);best.ghLock=true;p.grab=best;best.heldBy=p;best.lad=null;best.dash=0;evt(p,'item');evt(best,'hit')}
-  }
-}
-// úder: nakazený ním nakazí zdravého; inak sa údery počítajú a desiaty súpera na 3 s omráči
-function hit(p){
-  if(p.hcd>0||p.frz>0||p.trap>0||p.stun>0||p.lad)return false;
-  p.hcd=HIT_CD;p.hitA=0.3;p.hitN++;p.pushA=0;evt(p,'swing');
-  let best=null,bd=1e9;
-  for(const q of players.values()){if(q===p||q.out||q.dead)continue;const dx=q.x-p.x,dz=q.z-p.z;let d=Math.hypot(dx,dz);if(d>HIT_R||Math.abs(q.y-p.y)>2.2)continue;
-    const front=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/(d||1);if(d>1.3&&front<0.25)continue;if(p.inf&&q.inf)d+=10;if(d<bd){bd=d;best=q}}
-  if(!best)return false;
-  const dx=best.x-p.x,dz=best.z-p.z,d=Math.hypot(dx,dz)||1;
-  if(best.shd>0){best.vx=dx/d*10;best.vz=dz/d*10;best.vy=5;best.onGround=false;best.ko=0.3;evt(best,'hit');return true}
-  if(!p.inf||best.inf){// obyčajný úder
-    sparkFx(best.x,best.y+1.8,best.z,'#ffffff',5);best.vx+=dx/d*3;best.vz+=dz/d*3;best.hurt=0.2;evt(best,'hit');if(best.stun>0)return true;
-    best.hits=best.hitT>0?best.hits+1:1;best.hitT=5;
-    if(best.hits>=STUN_HITS){best.hits=0;best.stun=STUN_T;letGo(best);best.dash=0;best.vx=best.vz=0;ringFx(best.x,best.y+2.6,best.z,'#ffe04a',2,0.4)}
-    return true}
-  infect(p,best);best.vx=dx/d*9;best.vz=dz/d*9;best.vy=6;best.onGround=false;best.ko=0.35;ringFx(best.x,best.y+0.6,best.z,TOX,1.6,0.35);return true;
-}
-
-// tlačidlo ÚDER: jedno ťuknutie = jeden úder, podržané bije stále rovnakým tempom
+// tlačidlo ÚDER (len v strieľačke): jedno ťuknutie = jeden úder, podržané bije stále rovnakým tempom
 function punchBtn(p,go){if(p.in.hc!==p.hcSeen){p.hcSeen=p.in.hc;p.hbuf=0.25}if((p.hbuf>0||p.in.hh)&&p.hcd<=0){p.hbuf=0;go()}}
 
 // ================= MÓDY: Podlaha je láva a Ovocná strieľačka =================
@@ -518,7 +473,7 @@ function aimProj(p,W){
     let free=true;for(let s=0;s<l-1&&free;s+=0.4)free=!projHit({x:ox+dx/l*s,y:oy+dy/l*s,z:oz+dz/l*s});if(free)break}
   return {tg,ox,oy,oz,dx:dx/l,dy:dy/l,dz:dz/l,fx,fz}}
 function fire(p){
-  if(p.fcd>0||p.dead||p.frz>0||p.stun>0)return;const W=WD[p.w];
+  if(p.fcd>0||p.dead||p.frz>0)return;const W=WD[p.w];
   if(!W)return melee(p,FIST);if(W.melee)return melee(p,W.melee);if(W.beam)return;
   if(p.mag<=0){emptyW(p);return melee(p,FIST)}
   p.mag--;p.fcd=W.rate;p.flashT=0.07;p.fireA=0.1;evt(p,'shot');
@@ -647,7 +602,7 @@ const LAVA_CELL=4,LAVA_PH=[0,30,62];
 function lavaClear(){for(const k of ['inst','sheetM'])if(LV[k]){scene.remove(LV[k]);LV[k].geometry.dispose();LV[k].material.dispose();LV[k]=null}for(const o of lockOv)scene.remove(o.m);lockOv.length=0;
   for(const b of L.boxes)if(b.on){b.on.visible=true;b.off.visible=false}
   if(L.field)L.field.reset();
-  for(const g of [...gloves])removeObj(gloves,g);if(L.kit)kitReset(L.kit);LV.ks={};LV.fin=0;LV.sheet=-5;LV.lim=1e9;LV.cells=[]}
+  for(const g of [...gloves]){g.m.gl=false;removeObj(gloves,g)}if(L.kit)kitReset(L.kit);wheelReset(L.wheels);LV.ks={};LV.fin=0;LV.sheet=-5;LV.lim=1e9;LV.cells=[]}
 function lavaSetup(){
   lavaClear();const B=L.B,cells=[];
   for(let x=B.x0;x<B.x1-0.1;x+=LAVA_CELL)for(let z=B.z0;z<B.z1-0.1;z+=LAVA_CELL)cells.push({x:x+LAVA_CELL/2,z:z+LAVA_CELL/2,st:0,w:0});
@@ -655,6 +610,8 @@ function lavaSetup(){
   // poradie: od okrajov k stredu s náhodou
   LV.order=cells.map((c,i)=>[i,Math.min(c.x-B.x0,B.x1-c.x,c.z-B.z0,B.z1-c.z)+Math.random()*14]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);LV.oi=0;
   // jedna plocha s lávou: stav štvorcov je v malej textúre, okraje sú organické a kôrka žiari
+  // pod ruskými kolesami je láva od začiatku
+  for(const w of L.wheels)for(const c of cells)if(Math.abs(c.x-w.x)<w.R+1.4+LAVA_CELL/2-0.6&&Math.abs(c.z-w.z)<1.4+LAVA_CELL/2-0.2){c.st=1;c.w=3}
   LV.field=lavaField(L,LAVA_CELL,LV.cols);LV.inst=LV.field.mesh;if(LV.inst)scene.add(LV.inst);LV.dirty=true;lavaDraw();
   LV.sheetM=new THREE.Mesh(new THREE.BoxGeometry(B.x1-B.x0+(L.map==='lava'?60:0),24,B.z1-B.z0+(L.map==='lava'?50:0)).translate(0,-12,0),lavaMat(0.4));LV.sheetM.position.set((B.x0+B.x1)/2,-5,(B.z0+B.z1)/2);LV.sheetM.visible=false;scene.add(LV.sheetM);
   // vyššie poschodia sú zamknuté (červené pole) a odomykajú sa po fázach
@@ -680,43 +637,53 @@ function updateLava(dt,t){
     else{LV.sheet=0.02;LV.sheetM.visible=true}}
   for(const o of lockOv){const on=(o.lvl===1&&LV.ph<2)||(o.lvl===2&&LV.ph<3)||o.lvl===3;if(o.b.on&&o.m.visible!==on){o.b.on.visible=on;o.b.off.visible=!on}o.m.visible=on;if(on)o.m.material.opacity=0.17+0.06*Math.sin(t*4)}
   // štvorce: najprv výstraha, potom láva
-  LV.next-=dt;if(LV.next<=0&&LV.ph<3){LV.next=2.0;const k=Math.ceil(LV.cells.length*0.04);for(let i=0;i<k&&LV.oi<LV.order.length;i++){const c=LV.cells[LV.order[LV.oi++]];c.st=1;c.w=2.5}LV.dirty=true}
+  LV.next-=dt;if(LV.next<=0&&LV.ph<3){LV.next=2.0;const k=Math.ceil(LV.cells.length*0.04);for(let i=0;i<k&&LV.oi<LV.order.length;i++){const c=LV.cells[LV.order[LV.oi++]];if(!c.st){c.st=1;c.w=2.5}}LV.dirty=true}
   for(const c of LV.cells)if(c.st===1){c.w-=dt;if(c.w<=0){c.st=2;LV.dirty=true}}
   // hladina vystúpi nad všetky pevné plošiny a tam ostane; hrá sa na stĺpoch, pltiach a boxoch, nakoniec zaleje aj tie
   if(LV.ph===3){const top=L.cap+(LV.fin>95?(LV.fin-95)*0.4:0);LV.sheet=Math.min(top,LV.sheet+(0.14+0.006*(LV.t-LAVA_PH[2]))*dt);if(LV.sheet>=L.cap)LV.fin+=dt;LV.sheetM.position.y=LV.sheetM.material.uniforms.top.value=LV.sheet}
-  lavaDraw();
+  lavaDraw();gloveFloat(t);
   for(const p of players.values()){if(p.out)continue;
-    if(p.in.pc!==p.pcSeen){p.pcSeen=p.in.pc;push(p)}punchBtn(p,()=>hit(p));gloveTick(p,dt);
+    if(p.in.pc!==p.pcSeen){p.pcSeen=p.in.pc;push(p)}gloveTick(p,dt);
     const c=p.y<0.4?cellAt(p.x,p.z):null;if(p.y<=LV.sheet+0.1||(c&&c.st===2&&p.y<0.35))burn(p);
     // zamknuté poschodie: elektrické pole ťa odhodí dole
     const sb=p.onGround&&p.zapT<=0?L.boxes.find(o=>o.walk&&Math.abs(o.y1-p.y)<0.1&&p.x>o.x0-0.4&&p.x<o.x1+0.4&&p.z>o.z0-0.4&&p.z<o.z1+0.4):null;
-    if(p.onGround&&(p.y>LV.lim+0.05||lockedBox(sb))&&p.zapT<=0){let b=sb;
+    if(p.onGround&&((p.y>LV.lim+0.05&&!sb?.mv?.wh)||lockedBox(sb))&&p.zapT<=0){let b=sb;
       let dx=-Math.sin(p.yaw),dz=-Math.cos(p.yaw);if(b){const e=[[p.x-b.x0,-1,0],[b.x1-p.x,1,0],[p.z-b.z0,0,-1],[b.z1-p.z,0,1]].sort((a,c)=>a[0]-c[0])[0];dx=e[1];dz=e[2]}
       p.vx=dx*11;p.vz=dz*11;p.vy=8;p.onGround=false;p.ko=0.45;p.zapT=0.6;p.lad=null;evt(p,'hit');ringFx(p.x,p.y,p.z,'#ff3a3a',1.8,0.3);}
   }
   const al=alive();if(al.length<=1&&players.size>=2){const w=al[0]||LV.lastOut;endMode(w?w.name.toUpperCase()+' VYHRÁVA!':'REMÍZA','Posledný nad lávou',null)}
 }
 // ---------- výbava lávy: stĺpy, plte, výsuvné boxy a boxerská rukavica ----------
-function kitUpdate(dt){if(!L.kit.length||phase!=='play')return;
+function kitUpdate(dt){if(phase!=='play')return;
+  wheelTick(L.wheels,LV.sheet,LV.fin,dt);
   kitTick(L.kit,{ph:LV.ph,t:LV.t,sheet:LV.sheet,fin:LV.fin,st:LV.ks,warn:m=>ringFx(m.x,Math.max(0,LV.sheet),m.z,'#ffe04a',3,0.9)},dt)}
 const gloves=[],GLOVE_R=7;
+// svetelný stĺp a žiara, aby bolo rukavicu vidieť z druhého konca mapy
+const glowTex=(()=>{let t=null;return ()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,4,64,64,64);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(0.45,'rgba(120,240,255,.9)');q.addColorStop(1,'rgba(30,170,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128);return t=new THREE.CanvasTexture(c)}})();
+const beamTex=(()=>{let t=null;return ()=>{if(t)return t;const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d'),im=g.createImageData(64,128);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,k=Math.max(0,1-Math.abs(x-31.5)/32);im.data[i]=130;im.data[i+1]=240;im.data[i+2]=255;im.data[i+3]=255*k*k*Math.pow(y/127,1.3)}g.putImageData(im,0,0);return t=new THREE.CanvasTexture(c)}})();
 // po prvej fáze: na stupienkoch v strede mapy je toľko rukavíc, koľko je hráčov; podlaha okolo sa zmení na lávu
 function gloveSpawn(){const ped=L.kit.filter(m=>m.k==='ped'),n=Math.min(alive().length,ped.length);
   for(const c of LV.cells)if(!c.st&&ped.some(m=>Math.hypot(m.x-c.x,m.z-c.z)<6)){c.st=1;c.w=2.5;LV.dirty=true}
-  const col=WEAPONS.glove.col;for(const m of ped.slice(0,n)){const g=new THREE.Group();scene.add(g);const h=weaponModel('glove');h.scale.setScalar(1.15);h.rotation.y=Math.PI/2;g.add(h);
-    const bd=new THREE.Sprite(new THREE.SpriteMaterial({map:wBadge('glove'),depthWrite:false,fog:false,toneMapped:false,transparent:true}));bd.scale.set(3.2,1.194,1);bd.position.y=1.9;g.add(bd);gloves.push({m,g,h})}}
-function gloveShoot(p){if(p.w!=='glove'||p.gl||p.mag<=0||p.fcd>0||p.stun>0||p.heldBy||p.lad)return;
+  for(const m of ped.slice(0,n)){const g=new THREE.Group();scene.add(g);const h=weaponModel('glove');h.scale.setScalar(2.1);g.add(h);
+    const sp=(map,w,y,o,ro)=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,opacity:o,depthWrite:false,fog:false,toneMapped:false}));q.scale.set(w,y,1);q.renderOrder=ro;g.add(q);return q};
+    const glow=sp(glowTex(),5.4,5.4,0.95,3),beam=sp(beamTex(),3.4,13,1,2);glow.position.y=1.7;beam.position.y=6.5;m.gl=true;gloves.push({m,g,h,glow})}}
+// rukavica sa vznáša nad stupienkom; keď stupienky zaleje láva, presunie sa na niektorý zo stĺpov
+function gloveFloat(t){for(const o of gloves){
+  if(LV.ph===3&&LV.sheet>0.9&&o.m.k==='ped'){const f=L.kit.filter(m=>m.k==='pil'&&!m.gl&&m.st===0&&m.y>LV.sheet+1.5);if(f.length){o.m.gl=false;o.m=f[Math.floor(Math.random()*f.length)];o.m.gl=true}}
+  const up=o.m.y>Math.max(0,LV.sheet)+0.3;o.up=up;o.g.visible=up;o.g.position.set(o.m.x,o.m.y,o.m.z);o.h.position.y=1.7+Math.sin(t*3+o.m.x)*0.18;o.h.rotation.y=t*1.8;const k=5.8+Math.sin(t*5)*0.7;o.glow.scale.set(k,k,1)}}
+function gloveShoot(p){if(p.w!=='glove'||p.gl||p.mag<=0||p.fcd>0||p.lad)return;
   p.mag--;p.fcd=0.7;evt(p,'shot');const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);p.gl={len:0.6,back:false,yaw:p.yaw,max:Math.max(1,rayWorld(p.x,p.y+2,p.z,fx,0,fz,GLOVE_R))}}
 // päsť letí rovno pred hráčom; zasiahne len toho, kto stojí presne v osi, a ďaleko ho odhodí
 function gloveTick(p,dt){
   if(p.in.uc!==p.ucSeen){p.ucSeen=p.in.uc;gloveShoot(p)}
-  if(!p.w)for(const o of gloves){if(o.m.y>LV.sheet+0.3&&o.m.y>0.4&&Math.hypot(o.m.x-p.x,o.m.z-p.z)<1.7&&Math.abs(o.m.y-p.y)<1.6){p.w='glove';p.mag=3;evt(p,'item');ringFx(o.m.x,o.m.y,o.m.z,WEAPONS.glove.col,2.5,0.5);removeObj(gloves,o);break}}
+  // zoberie sa sama: stačí na stupienok doskočiť alebo cezeň preletieť
+  if(!p.w)for(const o of gloves){const dy=p.y-o.m.y;if(o.up&&Math.hypot(o.m.x-p.x,o.m.z-p.z)<2.4&&dy>-1.6&&dy<3.4){p.w='glove';p.mag=3;p.fcd=0.15;p.ucSeen=p.in.uc;evt(p,'item');ringFx(o.m.x,o.m.y,o.m.z,WEAPONS.glove.col,2.5,0.5);o.m.gl=false;removeObj(gloves,o);break}}
   const g=p.gl;if(!g)return;const fx=Math.sin(g.yaw),fz=Math.cos(g.yaw);
   if(g.back){g.len-=dt*20;if(g.len<=0.6){p.gl=null;if(p.mag<=0)p.w=null}return}
   p.yaw=g.yaw;g.len+=dt*40;
   for(const q of players.values()){if(q===p||q.out||q.dead||q.inv>0)continue;const dx=q.x-p.x,dz=q.z-p.z,al=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx);
     if(al<0.3||al>g.len+0.5||al>g.max+0.6||side>0.95||p.y+2.2<q.y||p.y+1.6>q.y+H)continue;
-    letGo(q);letGo(p);q.vx=fx*20;q.vz=fz*20;q.vy=9;q.onGround=false;q.lad=null;q.dash=0;q.ko=0.75;q.hurt=0.4;evt(q,'hit');sparkFx(q.x,q.y+2,q.z,'#ffe04a',12);ringFx(q.x,q.y+1.4,q.z,'#ff4a5a',2.4,0.35);g.back=true;return}
+    q.vx=fx*20;q.vz=fz*20;q.vy=9;q.onGround=false;q.lad=null;q.dash=0;q.ko=0.75;q.hurt=0.4;evt(q,'hit');sparkFx(q.x,q.y+2,q.z,'#ffe04a',12);ringFx(q.x,q.y+1.4,q.z,'#ff4a5a',2.4,0.35);g.back=true;return}
   if(g.len>=g.max)g.back=true;
 }
 let winText='';
@@ -844,11 +811,11 @@ function botCombat(p,dt){const b=p.bot,hard=b.diff==='hard';if(phase!=='play')re
 function standBox(p){let r=null;for(const b of L.boxes)if(b.walk&&Math.abs(b.y1-p.y)<0.12&&over(b,p.x,p.z,0.3)){r=b;if(b.mv)break}return r}
 function islandOk(b,S){const m=b.mv;if(!b.walk||b.kind==='rail'||b.y1>LV.lim||lockedBox(b))return false;
   if(!m)return (b.x1-b.x0)*(b.z1-b.z0)>=4&&b.y1>Math.max(1,S+1.4);if(!m.k)return false;
-  if(m.k==='pop')return m.st===2&&m.t>1.8;if(m.k==='pil'&&m.st)return false;return m.y>S+0.5&&m.y>0.8}
+  if(m.k==='pop')return m.st===2&&m.t>1.8;if(m.k==='pil'&&m.st)return false;if(m.k==='wheel'&&m.y<m.py&&m.y<S+3.4)return false;return m.y>S+0.5&&m.y>0.8}
 function hopPick(p,cur,S){let best=null,bs=1e9;const x0=cur?cur.x0:p.x,x1=cur?cur.x1:p.x,z0=cur?cur.z0:p.z,z1=cur?cur.z1:p.z;
   for(const b of L.boxes){if(b===cur||!islandOk(b,S))continue;const gap=Math.hypot(Math.max(0,b.x0-x1,x0-b.x1),Math.max(0,b.z0-z1,z0-b.z1)),up=b.y1-p.y;
     if(up>2.7||gap>(up>1.2?3.8:5)+(cur?0:2))continue;const k=b.mv?.k,has=k==='ped'&&!p.w&&gloves.some(g=>g.m===b.mv);if(k==='ped'&&!has&&LV.ph===3)continue;
-    let sc=gap*0.6+Math.random()*1.6+(has?-6:k==='pil'?0:k==='disc'?0.5:k==='raft'?1:k==='pop'?2.5:b.y1<S+4?3:0.5);
+    let sc=gap*0.6+Math.random()*1.6+(has?-6:k==='pil'?0:k==='wheel'?0.8:k==='raft'?1:k==='pop'?2.5:b.y1<S+4?3:0.5);
     for(const q of players.values())if(q!==p&&!q.out&&over(b,q.x,q.z,0.5)&&Math.abs(q.y-b.y1)<2)sc+=1.6;if(sc<bs){bs=sc;best=b}}
   return best}
 function botHop(p,dt){const b=p.bot,hard=b.diff==='hard',S=Math.max(0,LV.sheet);if(p.lad)return false;
@@ -856,7 +823,7 @@ function botHop(p,dt){const b=p.bot,hard=b.diff==='hard',S=Math.max(0,LV.sheet);
   if(p.onGround){
     if(b.hop&&cur===b.hop){b.hop=null;b.stay=(hard?2:3)+Math.random()*4}
     if(b.hop&&(b.hopT>3.5||!islandOk(b.hop,S)))b.hop=null;
-    const m=cur&&cur.mv,bad=!cur||(m?(m.k==='pil'&&m.st===1)||(m.k==='pop'&&m.t<1.7)||(m.k==='ped'):LV.ph===3&&cur.y1<S+2.6);
+    const m=cur&&cur.mv,bad=!cur||(m?(m.k==='pil'&&m.st===1)||(m.k==='pop'&&m.t<1.7)||(m.k==='ped')||(m.k==='wheel'&&m.y<m.py&&m.y<S+3.2):LV.ph===3&&cur.y1<S+2.6);
     if(!b.hop&&(bad||b.stay<=0)){b.hopW=(b.hopW??(hard?0.05:0.3))-dt;if(b.hopW<=0){b.hopW=null;b.hop=hopPick(p,cur,S);b.hopT=0;if(!b.hop)b.stay=0.5}}
     if(!b.hop){if(!m||!m.k)return false;const dx=m.x-p.x,dz=m.z-p.z,d=Math.hypot(dx,dz);p.in.wx=d>0.8?dx/d*0.5:0;p.in.wz=d>0.8?dz/d*0.5:0;return true}
   }else if(!b.hop){b.hop=hopPick(p,null,S);b.hopT=0;if(!b.hop)return false}
@@ -869,12 +836,7 @@ function botHop(p,dt){const b=p.bot,hard=b.diff==='hard',S=Math.max(0,LV.sheet);
 function smoothIn(p,ox,oz,dt){const k=Math.min(1,dt*9);p.in.wx=ox+(p.in.wx-ox)*k;p.in.wz=oz+(p.in.wz-oz)*k;const m=Math.hypot(p.in.wx,p.in.wz);if(m>0.05&&m<0.6){p.in.wx/=m/0.6;p.in.wz/=m/0.6}}
 function botDrive(p,dt){
   const b=p.bot,hard=b.diff==='hard';
-  b.ghT=Math.max(0,(b.ghT||0)-dt);p.in.gh=b.ghT>0;b.puT=Math.max(0,(b.puT||0)-dt);p.in.hh=false;
-  if(p.stun>0){p.in.wx=p.in.wz=0;p.in.jh=p.in.fh=p.in.gh=false;return}
-  // rozhodol sa boxovať: drží sa pri súperovi a bije
-  if(b.puT>0){const q=b.puQ,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(q.out||q.dead||q.stun>0||d>4||Math.abs(q.y-p.y)>1.5||p.heldBy)b.puT=0;else{p.in.hh=d<HIT_R;if(d>0.3)p.yaw=Math.atan2(dx,dz);p.in.wx=d>1.6?dx/d*0.8:0;p.in.wz=d>1.6?dz/d*0.8:0;p.in.jh=false;return}}
-  // držaný bot sa po chvíli odtlačí
-  if(p.heldBy){p.in.wx=p.in.wz=0;p.in.jh=p.in.fh=false;b.esc=(b.esc??(hard?0.5:1)+Math.random()*0.8)-dt;if(b.esc<=0){b.esc=null;push(p)}return}b.esc=null;
+  p.in.hh=false;
   // bot, ktorý 5 s stojí na mieste (cieľ sa nedá dosiahnuť), sa na chvíľu vyberie inam
   b.wander=(b.wander||0)-dt;const an=b.anc||={x:0,y:0,z:0,t:0};if(Math.hypot(an.x-p.x,an.y-p.y,an.z-p.z)>1.5)b.anc={x:p.x,y:p.y,z:p.z,t:0};
   else if(SET.mode!=='lava'&&phase==='play'&&!p.dead&&(an.t+=dt)>5){an.t=0;for(let i=0;i<30;i++){const j=Math.floor(Math.random()*L.nav.length),n=L.nav[j],d=Math.hypot(n.x-p.x,n.z-p.z);if(n.reach&&d>5&&d<25&&n.y<p.y+3){b.wgoal=j;b.wander=4;b.pgoal=null;b.timer=0;break}}}
@@ -885,12 +847,12 @@ function botDrive(p,dt){
 
   if(isShoot())botCombat(p,dt);
   if(p.w==='glove'&&!p.gl&&p.fcd<=0&&phase==='play')for(const q of players.values()){if(q===p||q.out||q.inv>0)continue;const dx=q.x-p.x,dz=q.z-p.z;if(Math.hypot(dx,dz)<GLOVE_R-0.5&&Math.abs(q.y-p.y)<1.4&&Math.random()<(hard?0.05:0.02)){p.yaw=Math.atan2(dx,dz)+(Math.random()-0.5)*(hard?0.16:0.4);gloveShoot(p);break}}
-  if(SET.mode==='lava'&&p.pcd<=0&&phase==='play'){for(const q of players.values()){if(q===p||q.out)continue;const dx=q.x-p.x,dz=q.z-p.z;if(Math.hypot(dx,dz)<2.2&&Math.abs(q.y-p.y)<1.2&&Math.random()<(hard?0.05:0.015)){p.yaw=Math.atan2(dx,dz);const r=Math.random();if(!p.grab&&r<0.3)b.ghT=1.6;else if(!p.grab&&r<0.6&&!LV.cells.some(c=>c.st&&c===cellAt(p.x,p.z))){b.puT=2.5;b.puQ=q}else if(!p.grab)push(p);break}}}
+  if(SET.mode==='lava'&&p.pcd<=0&&phase==='play'){for(const q of players.values()){if(q===p||q.out)continue;const dx=q.x-p.x,dz=q.z-p.z;if(Math.hypot(dx,dz)<2.2&&Math.abs(q.y-p.y)<1.2&&Math.random()<(hard?0.05:0.015)){p.yaw=Math.atan2(dx,dz);push(p);break}}}
   if(isShoot()&&b.tg&&!b.tg.dead&&!b.tg.out&&(!p.w||WD[p.w].melee||p.mag<=0)&&Math.hypot(b.tg.x-p.x,b.tg.z-p.z)<5&&Math.abs(b.tg.y-p.y)<1.5){const dx=b.tg.x-p.x,dz=b.tg.z-p.z,d=Math.hypot(dx,dz)||1;p.in.wx=dx/d;p.in.wz=dz/d;smoothIn(p,tw,tz,dt);return}
   if(SET.mode==='lava'&&LV.ph>=2&&phase==='play'&&botHop(p,dt))return;
   // nakazený: keď je zdravý na dosah pred ním, udrie (stredný bot s oneskorením)
-  if(p.inf&&p.hcd<=0){let nearH=false;for(const q of players.values()){if(q.inf)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<HIT_R-0.2&&Math.abs(q.y-p.y)<2){nearH=true;if(d>0.3)p.yaw=Math.atan2(dx,dz);break}}
-    if(nearH){b.hw=(b.hw??(hard?0.05:0.18+Math.random()*0.25))-dt;if(b.hw<=0){b.hw=null;hit(p)}}else b.hw=null}
+  if(p.inf&&p.pcd<=0){let nearH=false;for(const q of players.values()){if(q.inf)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<PUSH_R-0.2&&Math.abs(q.y-p.y)<2){nearH=true;if(d>0.3)p.yaw=Math.atan2(dx,dz);break}}
+    if(nearH){b.hw=(b.hw??(hard?0.05:0.18+Math.random()*0.25))-dt;if(b.hw<=0){b.hw=null;push(p)}}else b.hw=null}
   // zdravý bot občas sotí nakazeného, ktorý je tesne pri ňom
   if(!p.inf&&p.pcd<=0){for(const q of players.values()){if(!q.inf)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<2.0&&Math.abs(q.y-p.y)<1.5&&Math.random()<(hard?0.12:0.04)){p.yaw=Math.atan2(dx,dz);push(p);break}}}
   // nakazený blízko cieľa: priamo za ním
@@ -934,7 +896,7 @@ function startGame(){
   if(SET.mode==='tim'){fillTeams();
     if(new Set(list.map(p=>p.team)).size<2){big('Treba hráčov v oboch tímoch','Klepni na hráča a presuň ho do druhého tímu',2600);return}}
   let i=0;for(const p of list){const s=L.spawns[i++%L.spawns.length];Object.assign(p,{x:s.x+(Math.random()-0.5),y:0,z:s.z,vx:0,vy:0,vz:0,inf:false,slow:0,frz:0,dj:0,djUsed:false,spd:0,shd:0,ko:0,dash:0,lcd:0,trap:0,tox:0,hcd:0,hitA:0,pcd:0,item:null,yaw:Math.PI,lad:null,
-    hp:100,ar:0,lives:SET.lives,w:null,mag:0,res:0,rl:0,fcd:0,fbuf:0,hurt:0,inv:0,burnT:0,dead:false,deadT:0,out:false,score:0,grab:null,heldBy:null,noGrab:0,stun:0,hbuf:0,hits:0,hitT:0,cvx:0,cvz:0,gl:null});if(p.bot)Object.assign(p.bot,{goal:null,path:null,timer:0})
+    hp:100,ar:0,lives:SET.lives,w:null,mag:0,res:0,rl:0,fcd:0,fbuf:0,hurt:0,inv:0,burnT:0,dead:false,deadT:0,out:false,score:0,hbuf:0,cvx:0,cvz:0,gl:null});if(p.bot)Object.assign(p.bot,{goal:null,path:null,timer:0})
     if(isShoot()){const n=spawnFar(p);p.x=n.x;p.y=n.y||0;p.z=n.z;p.w=null;p.mag=0}}
   if(p0view())for(const p of list)if(p.view){p.view.dispose();p.view=null}
   for(const o of [...items])removeObj(items,o);for(const o of [...traps])removeObj(traps,o);for(const s of shots)scene.remove(s.g);shots.length=0;for(const sm of smokes)scene.remove(sm.g);smokes.length=0;for(const z of zones)scene.remove(z.g);zones.length=0;
@@ -943,7 +905,7 @@ function startGame(){
 }
 let nextItem=0,nextTrap=0,mvT=0;
 function update(dt,t){
-  if(phase!=='menu'){updateGrab();if(L.movers.length){mvT+=dt;if(SET.mode==='lava')kitUpdate(dt);moveAll(L.movers,mvT,dt,[...players.values()])}}
+  if(phase!=='menu'){if(L.movers.length){mvT+=dt;if(SET.mode==='lava')kitUpdate(dt);moveAll(L.movers,mvT,dt,[...players.values()])}}
   for(const p of players.values()){if(p.out)continue;if(p.bot&&phase!=='menu'&&phase!=='end'&&!p.dead)botDrive(p,dt);else if(p.bot)p.in={wx:0,wz:0,jh:false,fh:false,gh:false,jc:p.in.jc,uc:p.in.uc,hc:p.in.hc,pc:p.in.pc};if(p.dead)p.in.wx=p.in.wz=0;if(phase!=='menu')step(p,dt)}
   if(SET.mode!=='nakaza'){if(phase==='count'){phaseT-=dt;if(phaseT<=0){phase='play';big('ŠTART!','',1200)}}
     if(SET.mode==='lava')updateLava(dt,t);else updateShoot(dt,t);updateCommon(dt,t);return}
@@ -958,7 +920,6 @@ function update(dt,t){
     for(const p of players.values()){
       if(!p.item)for(const o of items){if(Math.hypot(o.x-p.x,o.z-p.z)<1.8&&Math.abs(o.y-p.y)<2.4&&canTake(p,o.type)){p.item=o.type;evt(p,'item');removeObj(items,o);break}}
       if(p.in.uc!==p.ucSeen){p.ucSeen=p.in.uc;if(p.frz<=0&&p.trap<=0)useBtn(p)}
-      punchBtn(p,()=>hit(p))
       if(p.in.pc!==p.pcSeen){p.pcSeen=p.in.pc;push(p)}
       for(const o of [...traps]){if(o.t<1)continue;if(Math.hypot(o.x-p.x,o.z-p.z)<1.2&&Math.abs(o.y-p.y)<0.8){p.trap=TRAP_TIME;p.vx=p.vz=0;evt(p,'trap');removeObj(traps,o)}}
     }
@@ -1077,7 +1038,7 @@ function onPad(d){
   if(name!==p.name||ch!==p.ch||look){p.name=name;p.ch=ch;if(look)p.c=c;if(p.view){p.view.dispose();p.view=null}}
   p.ready=!!d.rd;
   if(typeof d.mx==='number'){p.in.mx=Math.max(-1,Math.min(1,d.mx));p.in.my=Math.max(-1,Math.min(1,d.my))}
-  p.in.jh=!!d.jh;p.in.fh=!!d.fh;p.in.gh=!!d.gh;p.in.hh=!!d.hh;if(Number.isInteger(d.jc))p.in.jc=d.jc;if(Number.isInteger(d.uc))p.in.uc=d.uc;if(Number.isInteger(d.hc))p.in.hc=d.hc;if(Number.isInteger(d.pc))p.in.pc=d.pc;
+  p.in.jh=!!d.jh;p.in.fh=!!d.fh;p.in.hh=!!d.hh;if(Number.isInteger(d.jc))p.in.jc=d.jc;if(Number.isInteger(d.uc))p.in.uc=d.uc;if(Number.isInteger(d.hc))p.in.hc=d.hc;if(Number.isInteger(d.pc))p.in.pc=d.pc;
   if(fresh){p.jcSeen=p.in.jc;p.ucSeen=p.in.uc;p.hcSeen=p.in.hc;p.pcSeen=p.in.pc}
   if(typeof d.cmd==='string'&&Number.isInteger(d.cn)&&d.cn!==p.cn){p.cn=d.cn;const tm=/^team:(.+):([01])$/.exec(d.cmd);
     // tím si mení každý sám, botov ktokoľvek, ostatných hráčov len vedúci
@@ -1086,10 +1047,10 @@ function onPad(d){
 }
 const net=window.NakNet.host(code,onPad,st=>{$('net').textContent=(st.p2p||st.mqtt?'Pripojenie OK':'Pripájam…')+' · priame '+(st.p2p?'✓':'✗')+' · servery '+st.mqtt+'/2'});
 function sendState(){
-  const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,lc:+p.lcd.toFixed(1),pd:+p.pcd.toFixed(1),gr:p.grab?1:0,stn:+p.stun.toFixed(1),hb:p.heldBy?1:0,dj:+p.dj.toFixed(1),sh:+p.shd.toFixed(1),sp:+p.spd.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1),hp:Math.ceil(p.hp),ar:Math.ceil(p.ar),lv:p.lives,w:p.w,mg:p.w==='laser'?+p.mag.toFixed(1):Math.ceil(p.mag),tm:p.team,out:p.out?1:0,dd:p.dead?1:0};
+  const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,lc:+p.lcd.toFixed(1),pd:+p.pcd.toFixed(1),dj:+p.dj.toFixed(1),sh:+p.shd.toFixed(1),sp:+p.spd.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1),hp:Math.ceil(p.hp),ar:Math.ceil(p.ar),lv:p.lives,w:p.w,mg:p.w==='laser'?+p.mag.toFixed(1):Math.ceil(p.mag),tm:p.team,out:p.out?1:0,dd:p.dead?1:0};
   const used=[...players.values()].map(p=>p.c);
   const ros=SET.mode==='tim'&&phase==='menu'?[...players.values()].map(p=>[p.id,p.name,p.c,p.team,p.kind==='bot'?1:0]):undefined;
-  net.send({t:'st',ros,s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner,wn:winText,lp:SET.mode==='lava'?LV.ph:0});
+  net.send({t:'st',pv:15,ros,s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner,wn:winText,lp:SET.mode==='lava'?LV.ph:0});
 }
 function command(c){
   if(phase==='menu'||phase==='end'){
@@ -1107,14 +1068,14 @@ function command(c){
   if(c==='menu'&&phase!=='menu')toMenu();
   drawMenu();
 }
-function toMenu(){phase='menu';menuPaint=2;$('big').classList.remove('on');modeClear();for(const p of players.values()){letGo(p);if(p.view){p.view.dispose();p.view=null}Object.assign(p,{inf:false,item:null,out:false,dead:false,hp:100,ar:0,w:null,inv:0})}drawMenu();$('menu').className='on'}
+function toMenu(){phase='menu';menuPaint=2;$('big').classList.remove('on');modeClear();for(const p of players.values()){if(p.view){p.view.dispose();p.view=null}Object.assign(p,{inf:false,item:null,out:false,dead:false,hp:100,ar:0,w:null,inv:0})}drawMenu();$('menu').className='on'}
 function toLobby(){go='../?r='+code+'&auto=1';big('Späť do lobby…','',0);sendState();const iv=setInterval(sendState,200);setTimeout(()=>{clearInterval(iv);location.href='../?room='+code},1300)}
 
 // ---------------- klávesnica (hráč na počítači) ----------------
 const keys=new Set();
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
-  if(['w','a','s','d',' ','e','f','q','r'].includes(k)){e.preventDefault();keys.add(k);
+  if(['w','a','s','d',' ','e','f','q'].includes(k)){e.preventDefault();keys.add(k);
     if(!keyboard&&(phase==='menu'||phase==='end')){keyboard=newPlayer('kb','kb','Počítač',freeCol(),0);drawMenu()}
     if(keyboard&&k==='e')keyboard.in.fh=true;if(keyboard&&k===' '&&!e.repeat)keyboard.in.jc++;if(keyboard&&k==='e'&&!e.repeat)keyboard.in.uc++;if(keyboard&&k==='f'&&!e.repeat)keyboard.in.hc++;if(keyboard&&k==='q'&&!e.repeat)keyboard.in.pc++;return}
   if(phase==='menu'||phase==='end'){
@@ -1168,7 +1129,7 @@ function frame(now){
   const dt=Math.min(0.1,(now-last)/1000);last=now;const t=(now-t0)/1000;
   // vstupy hráčov (mobil/klávesnica) prepočítame na smer vo svete podľa kamery
   const ax=camAxes();
-  if(keyboard){const kx=(keys.has('d')?1:0)-(keys.has('a')?1:0),ky=(keys.has('w')?1:0)-(keys.has('s')?1:0);keyboard.in.mx=kx;keyboard.in.my=ky;keyboard.in.jh=keys.has(' ');keyboard.in.gh=keys.has('r');keyboard.in.hh=keys.has('f')}
+  if(keyboard){const kx=(keys.has('d')?1:0)-(keys.has('a')?1:0),ky=(keys.has('w')?1:0)-(keys.has('s')?1:0);keyboard.in.mx=kx;keyboard.in.my=ky;keyboard.in.jh=keys.has(' ');keyboard.in.hh=keys.has('f')}
   for(const p of players.values())if(p.kind!=='bot'){p.in.wx=ax.rx*p.in.mx+ax.fx*p.in.my;p.in.wz=ax.rz*p.in.mx+ax.fz*p.in.my}
   // odpojené mobily
   for(const [id,p] of players)if(p.kind==='pad'&&now-p.seen>8000){p.view&&p.view.dispose();players.delete(id);if(lead===id)lead=[...players.values()].find(q=>q.kind==='pad')?.id||null;drawMenu()}
