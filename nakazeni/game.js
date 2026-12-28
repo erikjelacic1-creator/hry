@@ -1,7 +1,7 @@
 // CRUNCHY PUNCH – veľká obrazovka: 3D svet, simulácia, boti a sieť.
 import * as THREE from './vendor/three.module.min.js';
 import {buildLevel,groundAt,MAPS} from './level.js';
-import {over,pushOut,place,moveAll,drawMovers,kitTick,kitReset,wheelTick,wheelReset} from './motion.js';
+import {over,pushOut,place,moveAll,drawMovers,kitTick,kitReset,wheelTick,wheelReset,WHEEL_DIP,holdT} from './motion.js';
 import {EffectComposer} from './vendor/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from './vendor/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from './vendor/jsm/postprocessing/UnrealBloomPass.js';
@@ -642,7 +642,7 @@ function updateShoot(dt,t){
 
 // ---------- podlaha je láva ----------
 const LV={t:0,ph:0,cells:[],order:[],next:0,sheet:-5,lim:1e9,inst:null,field:null,sheetM:null,dirty:false,lastOut:null};
-const LAVA_CELL=4,LAVA_PH=[0,30,62,95,125],FAST=1.4; // fáza 4: boxy a stĺpy sa vynárajú o 40 % rýchlejšie, fáza 5: o 40 % rýchlejšie všetky plošiny a plte sa striedajú
+const LAVA_CELL=4,LAVA_PH=[0,30,62,95,125],FAST=1.4,FASTBOX=1.75; // od fázy 4 sa boxy a stĺpy potápajú a vynárajú 1,75× rýchlejšie; fáza 5: všetky plošiny 1,4× rýchlejšie, plte sa striedajú a čo má na sebe hráča, to sa potápa
 function lavaClear(){for(const k of ['inst','sheetM'])if(LV[k]){scene.remove(LV[k]);LV[k].geometry.dispose();LV[k].material.dispose();LV[k]=null}for(const o of lockOv)scene.remove(o.m);lockOv.length=0;
   for(const b of L.boxes)if(b.on){b.on.visible=true;b.off.visible=false}
   if(L.field)L.field.reset();
@@ -699,8 +699,9 @@ function updateLava(dt,t){
 }
 // ---------- výbava lávy: stĺpy, plte, výsuvné boxy a boxerská rukavica ----------
 function kitUpdate(dt){if(phase!=='play')return;
+  const on=new Set(),p5=Math.max(0,LV.t-LAVA_PH[4]);if(LV.ph>=5)for(const p of players.values())if(!p.out&&p.onGround){const m=standBox(p)?.mv;if(!m)continue;on.add(m);if(m.wh&&!m.wh.dip)m.wh.dip=WHEEL_DIP+holdT(p5)}
   wheelTick(L.wheels,LV.sheet,LV.fin,dt);
-  kitTick(L.kit,{ph:LV.ph,t:LV.t,box:LV.ph>=4?FAST:1,all:LV.ph>=5?FAST:1,wheels:L.wheels,boxes:L.boxes,B:L.B,cap:L.cap,sheet:LV.sheet,fin:LV.fin,st:LV.ks,warn:m=>ringFx(m.x,Math.max(0,LV.sheet),m.z,'#ffe04a',3,0.9)},dt)}
+  kitTick(L.kit,{ph:LV.ph,t:LV.t,on,p5,box:LV.ph>=4?FASTBOX:1,all:LV.ph>=5?FAST:1,wheels:L.wheels,boxes:L.boxes,B:L.B,cap:L.cap,sheet:LV.sheet,fin:LV.fin,st:LV.ks,warn:m=>ringFx(m.x,Math.max(0,LV.sheet),m.z,'#ffe04a',3,0.9)},dt)}
 const gloves=[],GLOVE_R=7;
 // svetelný stĺp a žiara, aby bolo rukavicu vidieť z druhého konca mapy
 const glowTex=(()=>{let t=null;return ()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,4,64,64,64);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(0.45,'rgba(120,240,255,.9)');q.addColorStop(1,'rgba(30,170,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128);return t=new THREE.CanvasTexture(c)}})();
@@ -887,7 +888,7 @@ function botCombat(p,dt){const b=p.bot,hard=b.diff==='hard';if(phase!=='play')re
 function standBox(p){let r=null;for(const b of L.boxes)if(b.walk&&Math.abs(b.y1-p.y)<0.12&&over(b,p.x,p.z,0.3)){r=b;if(b.mv)break}return r}
 function islandOk(b,S){const m=b.mv;if(!b.walk||b.kind==='rail'||b.y1>LV.lim||lockedBox(b))return false;
   if(!m)return (b.x1-b.x0)*(b.z1-b.z0)>=4&&b.y1>Math.max(1,S+1.4);if(!m.k)return false;
-  if(m.k==='pop')return m.st===2&&m.t>1.8;if((m.k==='pil'&&m.st)||(m.k==='raft'&&m.bl>0))return false;if(m.k==='wheel'&&m.y<m.py&&m.y<S+3.4)return false;return m.y>S+0.5&&m.y>0.8}
+  if(m.k==='pop')return m.st===2&&m.t>1.8;if((m.k==='pil'&&m.st)||(m.k==='raft'&&m.bl>0))return false;if(m.k==='wheel'&&(m.wh?.dip||m.y<m.py&&m.y<S+3.4))return false;if(m.k==='raft'&&m.wt<0)return false;return m.y>S+0.5&&m.y>0.8}
 function hopPick(p,cur,S){let best=null,bs=1e9;const x0=cur?cur.x0:p.x,x1=cur?cur.x1:p.x,z0=cur?cur.z0:p.z,z1=cur?cur.z1:p.z;
   for(const b of L.boxes){if(b===cur||!islandOk(b,S))continue;const gap=Math.hypot(Math.max(0,b.x0-x1,x0-b.x1),Math.max(0,b.z0-z1,z0-b.z1)),up=b.y1-p.y;
     if(up>2.7||gap>(up>1.2?3.8:5)+(cur?0:2))continue;const k=b.mv?.k,has=k==='ped'&&!p.w&&gloves.some(g=>g.m===b.mv);if(k==='ped'&&!has&&LV.ph>=3)continue;
@@ -897,10 +898,10 @@ function hopPick(p,cur,S){let best=null,bs=1e9;const x0=cur?cur.x0:p.x,x1=cur?cu
 function botHop(p,dt){const b=p.bot,hard=b.diff==='hard',S=Math.max(0,LV.sheet);if(p.lad)return false;
   const cur=p.onGround?standBox(p):null;b.stay=(b.stay??2)-dt;b.hopT=(b.hopT||0)+dt;
   if(p.onGround){
-    if(b.hop&&cur===b.hop){b.hop=null;b.stay=(hard?2:3)+Math.random()*4}
+    if(b.hop&&cur===b.hop){b.hop=null;b.stay=LV.ph>=5?(hard?0.05:0.2)+Math.random()*0.25:(hard?2:3)+Math.random()*4}
     if(b.hop&&(b.hopT>3.5||!islandOk(b.hop,S)))b.hop=null;
     const m=cur&&cur.mv,bad=!cur||(m?(m.k==='pil'&&m.st===1)||(m.k==='pop'&&m.t<1.7)||(m.k==='ped')||(m.k==='raft'&&m.bl>0)||(m.k==='wheel'&&m.y<m.py&&m.y<S+3.2):LV.ph>=3&&cur.y1<S+2.6);
-    if(!b.hop&&(bad||b.stay<=0)){b.hopW=(b.hopW??(hard?0.05:0.3))-dt;if(b.hopW<=0){b.hopW=null;b.hop=hopPick(p,cur,S);b.hopT=0;if(!b.hop)b.stay=0.5}}
+    if(!b.hop&&(bad||b.stay<=0)){b.hopW=(b.hopW??(hard?0.05:0.3))-dt;if(b.hopW<=0){b.hopW=null;b.hop=hopPick(p,cur,S);b.hopT=0;if(!b.hop)b.stay=LV.ph>=5?0.1:0.5}}
     if(!b.hop){if(!m||!m.k)return false;const dx=m.x-p.x,dz=m.z-p.z,d=Math.hypot(dx,dz);p.in.wx=d>0.8?dx/d*0.5:0;p.in.wz=d>0.8?dz/d*0.5:0;return true}
   }else if(!b.hop){b.hop=hopPick(p,null,S);b.hopT=0;if(!b.hop)return false}
   const h=b.hop,v=h.mv||{vx:0,vz:0},w=Math.min(1.1,(h.x1-h.x0)/2),d2=Math.min(1.1,(h.z1-h.z0)/2);
