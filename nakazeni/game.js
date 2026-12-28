@@ -1185,7 +1185,7 @@ function sendState(){
   const pl={};for(const p of players.values())if(p.kind==='pad')pl[p.id]={c:p.c,ch:p.ch,nm:p.name,inf:p.inf,it:p.item,pd:+p.pcd.toFixed(1),dj:+p.dj.toFixed(1),sh:+p.shd.toFixed(1),sp:+p.spd.toFixed(1),sl:+p.slow.toFixed(1),fz:+p.frz.toFixed(1),tr:+p.trap.toFixed(1),hp:Math.ceil(p.hp),ar:Math.ceil(p.ar),lv:p.lives,w:p.w,bh:p.bh,pt:p.pts,kl:p.kills,mg:p.w==='laser'?+p.mag.toFixed(1):Math.ceil(p.mag),tm:p.team,out:p.out?1:0,dd:p.dead?1:0};
   const used=[...players.values()].map(p=>p.c);
   const ros=SET.mode==='tim'&&phase==='menu'?[...players.values()].map(p=>[p.id,p.name,p.c,p.team,p.kind==='bot'?1:0]):undefined;
-  net.send({t:'st',pv:20,pz:paused?1:0,ros,s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner,wn:winText,wk:winKey||undefined,lp:SET.mode==='lava'?LV.ph:0,mt:MT.on?[MT.round,MT.done?1:0]:0});
+  net.send({t:'st',pv:21,pz:paused?1:0,ros,s:HS,n:++stN,ph:phase,tl:Math.ceil(timeLeft),cd:Math.ceil(phaseT),pl,lead,used,set:SET,go,ev:events.splice(0),win:winner,wn:winText,wk:winKey||undefined,lp:SET.mode==='lava'?LV.ph:0,mt:MT.on?[MT.round,MT.done?1:0]:0});
 }
 let paused=false;
 // ---------------- zvuk: okolie mapy, odpočet, bublanie lávy a laser ----------------

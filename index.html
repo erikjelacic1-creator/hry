@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" translate="no" class="notranslate"><head><meta name="google" content="notranslate"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title data-k="Hry – párty lobby">Games – party lobby</title>
@@ -136,10 +136,10 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
   <div id="ctl"><div id="ch"><button id="pb">‹ Hry</button><h2 id="pt">Vyber hru</h2><button id="prl" aria-label="Pravidlá">📖</button></div><div class="phb" id="padh2"></div><div id="cl"></div><button id="pgo" class="y">▶ HRAŤ</button></div>
 </div>
 
-<script src="nakazeni/lang.js"></script>
-<script src="nakazeni/modes.js"></script>
-<script src="nakazeni/icons.js"></script>
-<script src="nakazeni/pravidla.js"></script>
+<script src="nakazeni/lang.js?v=21"></script>
+<script src="nakazeni/modes.js?v=21"></script>
+<script src="nakazeni/icons.js?v=21"></script>
+<script src="nakazeni/pravidla.js?v=21"></script>
 <script>
 // ===== Zoznam hier. Novú hru pridáš tak, že sem doplníš záznam a jej priečinok. =====
 // Hra dostane pri spustení: veľká obrazovka  <url>?room=KÓD&mode=MÓD,  mobily  <url>?r=KÓD&auto=1
@@ -162,8 +162,8 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==u
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="nakazeni/net.js"></script>
-<script src="nakazeni/gamepad.js"></script>
+<script src="nakazeni/net.js?v=21"></script>
+<script src="nakazeni/gamepad.js?v=21"></script>
 <script>
 function initHost(){
   const conns=new Map(),HS=Math.random().toString(36).slice(2,9);

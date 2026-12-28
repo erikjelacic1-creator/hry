@@ -61,7 +61,7 @@ function send(force){
 let lastSend=0,dirty=false;
 setInterval(()=>{const now=performance.now();if(dirty&&now-lastSend>45){dirty=false;send(false)}else if(now-lastSend>400)send(true)},30);
 // mobil so starou stránkou z pamäte prehliadača si sám stiahne novú, keď má obrazovka novšiu verziu
-const PADV=20;let fr_=false;
+const PADV=21;let fr_=false;
 async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['lang.js','pravidla.js','pad.js','net.js','icons.js','modes.js','gamepad.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
 function onSt(d){
   if(d.pv>PADV&&d.pv>+(/[?&]v=(\d+)/.exec(location.search)?.[1]||0)){fresh(d.pv);return}
