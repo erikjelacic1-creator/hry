@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Crunchy Punch</title>
-<style>@font-face{font-family:'Baloo 2';font-weight:800;src:url(gfx/baloo-e.woff2);unicode-range:U+0100-02BA,U+1E00-1EFF}@font-face{font-family:'Baloo 2';font-weight:800;src:url(gfx/baloo.woff2);unicode-range:U+0000-00FF}
+<style>html:not([data-lang]) body{visibility:hidden}.room .rhead{gap:9px}.room .rhead .pill,.room .rhead>button{font-size:14px;padding-inline:11px;white-space:nowrap}.room .rhead h1{font-size:26px;white-space:nowrap}@font-face{font-family:'Baloo 2';font-weight:800;src:url(gfx/baloo-e.woff2);unicode-range:U+0100-02BA,U+1E00-1EFF}@font-face{font-family:'Baloo 2';font-weight:800;src:url(gfx/baloo.woff2);unicode-range:U+0000-00FF}
 #load{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:60;padding:.5em 1.3em;border-radius:2em;background:#2c1650f2;border:.13em solid #a98bff;color:#fff;font:800 20px 'Baloo 2',system-ui;opacity:0;pointer-events:none;transition:opacity .2s}#load.on{opacity:1}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600;800&display=swap">
@@ -169,6 +169,7 @@ body[data-mode=pad] #load{display:none}
 #lead .row span{flex:1;font-size:14px;color:#cfd8ee}
 #lead .row b{min-width:70px;text-align:center;font:400 14px "Russo One",sans-serif}
 #lead button{min-width:42px;min-height:42px;background:#1b2744;color:#fff;font-weight:800;font-size:18px}
+.jc>.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.jc>.two button{min-height:44px;background:#1b2744;font-size:14px;font-weight:700}
 #lead .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #lead .two button{font:400 15px "Russo One",sans-serif}
 #lead .two .ybtn{background:linear-gradient(#ffd84a,#ffb200);color:#1a1200}
@@ -208,7 +209,7 @@ body[data-mode=pad] #load{display:none}
   <div id="pzb"><button data-snd aria-label="Zvuk"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 9v6h4l5 5V4L7 9z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="x" d="m16 9 6 6m0-6-6 6"/></g></svg></button><button data-c="pause" aria-label="Pauza"><i></i><i></i></button></div>
   <div id="pause"><div class="pzc"><h2>PAUZA</h2><button class="ybtn" data-c="resume">▶ Pokračovať</button><button data-c="menu">Nastavenia hry</button><button data-c="lobby">Ukončiť a ísť do lobby</button></div></div>
   <div id="menu"><div class="room">
-    <div class="rhead"><h1><img class="gl" src="gfx/w_glove.webp" alt="">CRUNCHY PUNCH</h1><div class="pill">MIESTNOSŤ <b id="code">····</b><b id="codeH">#····</b></div><div class="pill">👥 <span id="mCnt">0/8</span></div><button data-snd class="pill" aria-label="Zvuk"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 9v6h4l5 5V4L7 9z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="x" d="m16 9 6 6m0-6-6 6"/></g></svg> Zvuk</button><div id="lang"></div><button id="fsb" class="pill">⛶ Celá obrazovka</button></div>
+    <div class="rhead"><h1><img class="gl" src="gfx/w_glove.webp" alt="">CRUNCHY PUNCH</h1><div class="pill">MIESTNOSŤ <b id="code">····</b><b id="codeH">#····</b></div><div class="pill">👥 <span id="mCnt">0/8</span></div><button data-snd class="pill" aria-label="Zvuk"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 9v6h4l5 5V4L7 9z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="x" d="m16 9 6 6m0-6-6 6"/></g></svg> Zvuk</button><button id="rlb" class="pill" aria-label="Pravidlá">📖 Pravidlá</button><div id="lang"></div><button id="fsb" class="pill">⛶ Celá obrazovka</button></div>
     <div id="mTabs"></div>
     <div id="mInfo"></div>
     <div class="rbody">
@@ -249,6 +250,7 @@ body[data-mode=pad] #load{display:none}
     <h1><img class="gl" src="gfx/w_glove.webp" alt=""><span>CRUNCHY PUNCH</span></h1>
     <div id="plang"></div>
     <h2>PRIPOJENIE DO HRY</h2>
+    <div class="two"><button type="button" id="prl">📖 Pravidlá a schopnosti</button><button type="button" id="ppad">🎮 Ovládač PlayStation</button></div>
     <label>Tvoje meno<input id="nm" maxlength="14" autocomplete="nickname" placeholder="Tvoje meno"></label>
     <div><label>Vyber postavičku</label><div id="cols" style="margin-top:8px"></div></div>
     <div id="lead">
@@ -284,6 +286,7 @@ document.documentElement.style.setProperty('--bioimg','url("data:image/svg+xml,'
 <script>Lang.scan()</script>
 <script src="modes.js"></script>
 <script src="icons.js"></script>
+<script src="pravidla.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="net.js"></script>

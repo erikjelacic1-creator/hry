@@ -34,6 +34,7 @@ $('ok').addEventListener('click',()=>{
   try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
   drawPanel();send(true);
 });
+if(window.NakRules){$('prl').onclick=()=>NakRules.open((st&&st.set&&st.set.mode)||'nakaza');$('ppad').onclick=()=>NakRules.open('pad')}
 $('tab').addEventListener('click',()=>{P.classList.add('open')});
 const cmd=e=>{const b=e.target.closest('[data-c]');if(!b)return;inp.cmd=b.dataset.c;inp.cn++;send(true);if(b.dataset.c==='start'){ready=true;P.classList.remove('open')}};
 $('lead').addEventListener('click',cmd);
@@ -60,8 +61,8 @@ function send(force){
 let lastSend=0,dirty=false;
 setInterval(()=>{const now=performance.now();if(dirty&&now-lastSend>45){dirty=false;send(false)}else if(now-lastSend>400)send(true)},30);
 // mobil so starou stránkou z pamäte prehliadača si sám stiahne novú, keď má obrazovka novšiu verziu
-const PADV=19;let fr_=false;
-async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['lang.js','pad.js','net.js','icons.js','modes.js','gamepad.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
+const PADV=20;let fr_=false;
+async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['lang.js','pravidla.js','pad.js','net.js','icons.js','modes.js','gamepad.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
 function onSt(d){
   if(d.pv>PADV&&d.pv>+(/[?&]v=(\d+)/.exec(location.search)?.[1]||0)){fresh(d.pv);return}
   if(d.s!==hs){hs=d.s;stN=-1}if(d.n<=stN)return;stN=d.n;st=d;stAt=performance.now();
@@ -164,7 +165,7 @@ window.NakGamepad({
 
 // ---------- nič sa nesmie zväčšovať ani posúvať ----------
 for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
-document.addEventListener('touchmove',e=>{if(e.target.closest&&e.target.closest('#panel,.tc')&&e.touches.length===1)return;if(e.cancelable)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.target.closest&&e.target.closest('#panel,.tc,#rul')&&e.touches.length===1)return;if(e.cancelable)e.preventDefault()},{passive:false});
 document.addEventListener('touchstart',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
 let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<350&&e.cancelable&&!(e.target.closest&&e.target.closest('input')))e.preventDefault();lastTouch=n},{passive:false});
 addEventListener('contextmenu',e=>e.preventDefault());
