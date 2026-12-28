@@ -73,7 +73,7 @@ body:not([data-gm=nakaza]) .tcas,body[data-gm=nakaza] .tziv,body[data-gm=nakaza]
 #mInfo li::marker{color:var(--mc)}
 .set.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.set.grid>div{justify-content:space-between}.set.grid span{flex:1}.set button.on{background:#ffc21a;color:#1a1200}
 /* pauza */
-#pzb{position:fixed;top:12px;right:14px;z-index:3}body[data-phase=menu] #pzb{display:none}
+#pzb{position:fixed;top:12px;right:14px;z-index:3;display:flex;gap:8px}[data-snd]{color:#fff}[data-snd] svg{vertical-align:-5px}[data-snd] .x,[data-snd].off .w{display:none}[data-snd].off .x{display:inline}[data-snd].off{color:#ffc21a}body[data-phase=menu] #pzb{display:none}
 #pzb button{width:44px;height:44px;background:rgba(10,15,30,.5);opacity:.65;display:flex;align-items:center;justify-content:center;gap:5px;padding:0}#pzb button:hover{opacity:1}#pzb i{width:5px;height:18px;border-radius:2px;background:#fff}
 #pause,#ppz{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:rgba(5,8,18,.72)}#pause.on,#ppz.on{display:grid}
 .pzc{display:grid;gap:12px;width:min(420px,86vw);text-align:center;background:linear-gradient(#141f3c,#0b1226);border-radius:24px;padding:26px 28px;box-shadow:var(--glow),0 30px 80px rgba(0,0,0,.6)}
@@ -204,10 +204,10 @@ body[data-mode=pad] #load{display:none}
   <div class="hud" id="info"></div>
   <div class="hud" id="big"></div>
   <div id="res"></div>
-  <div id="pzb"><button data-c="pause" aria-label="Pauza"><i></i><i></i></button></div>
+  <div id="pzb"><button data-snd aria-label="Zvuk"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 9v6h4l5 5V4L7 9z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="x" d="m16 9 6 6m0-6-6 6"/></g></svg></button><button data-c="pause" aria-label="Pauza"><i></i><i></i></button></div>
   <div id="pause"><div class="pzc"><h2>PAUZA</h2><button class="ybtn" data-c="resume">▶ Pokračovať</button><button data-c="menu">Nastavenia hry</button><button data-c="lobby">Ukončiť a ísť do lobby</button></div></div>
   <div id="menu"><div class="room">
-    <div class="rhead"><h1><img class="gl" src="gfx/w_glove.webp" alt="">CRUNCHY PUNCH</h1><div class="pill">MIESTNOSŤ <b id="code">····</b><b id="codeH">#····</b></div><div class="pill">👥 <span id="mCnt">0/8</span></div><button id="fsb" class="pill">⛶ Celá obrazovka</button></div>
+    <div class="rhead"><h1><img class="gl" src="gfx/w_glove.webp" alt="">CRUNCHY PUNCH</h1><div class="pill">MIESTNOSŤ <b id="code">····</b><b id="codeH">#····</b></div><div class="pill">👥 <span id="mCnt">0/8</span></div><button data-snd class="pill" aria-label="Zvuk"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 9v6h4l5 5V4L7 9z" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="x" d="m16 9 6 6m0-6-6 6"/></g></svg> Zvuk</button><button id="fsb" class="pill">⛶ Celá obrazovka</button></div>
     <div id="mTabs"></div>
     <div id="mInfo"></div>
     <div class="rbody">
