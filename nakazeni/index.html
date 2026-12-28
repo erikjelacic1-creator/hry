@@ -111,10 +111,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 #hitb span{font-size:50px;line-height:1}#hitb small{font:400 15px "Russo One",sans-serif;letter-spacing:1px}
 #pushb{width:96px;height:96px;right:calc(max(26px,env(safe-area-inset-right)) + 270px);bottom:62px;background:radial-gradient(circle at 45% 35%,#7a4ab0,#2e1454);box-shadow:0 0 0 4px #c08aff,0 0 20px rgba(192,138,255,.7),0 8px 20px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #pushb span{font-size:38px;line-height:1}#pushb small{font:400 13px "Russo One",sans-serif;letter-spacing:1px}#pushb.cd{filter:brightness(.6)}#pushb.on{transform:scale(.93)}
-#grabb{width:92px;height:92px;right:calc(max(26px,env(safe-area-inset-right)) + 144px);bottom:200px;background:radial-gradient(circle at 45% 35%,#1f8a72,#083a30);box-shadow:0 0 0 4px #4ee0bd,0 0 20px rgba(78,224,189,.6),0 8px 20px rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#grabb span{font-size:36px;line-height:1}#grabb small{font:400 13px "Russo One",sans-serif;letter-spacing:1px}#grabb.on{transform:scale(.93)}#grabb.has{box-shadow:0 0 0 6px #fff,0 0 30px rgba(78,224,189,1)}
-#P.held #pushb{animation:held .35s infinite alternate}@keyframes held{to{transform:scale(1.14);box-shadow:0 0 0 6px #fff,0 0 34px #c08aff}}
-#P.inf #hitb{background:radial-gradient(circle at 45% 35%,#6a8a10,#2a3a04);box-shadow:0 0 0 4px #9be22a,0 0 26px rgba(155,226,42,.8),0 8px 20px rgba(0,0,0,.5)}
+#P.inf #pushb{background:radial-gradient(circle at 45% 35%,#6a8a10,#2a3a04);box-shadow:0 0 0 4px #9be22a,0 0 26px rgba(155,226,42,.8),0 8px 20px rgba(0,0,0,.5)}
 #itn{position:absolute;right:calc(max(26px,env(safe-area-inset-right)) + 128px);width:124px;bottom:36px;text-align:center;font:400 12px "Russo One",sans-serif;color:#cfe2ff;z-index:3;pointer-events:none}
 #tab{position:absolute;left:42%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:999px;background:rgba(10,16,32,.85);box-shadow:var(--glow);z-index:4;font-weight:800;color:#cfe2ff;font-size:14px}
 /* pripojenie */
@@ -151,12 +148,9 @@ body[data-mode=pad] #load{display:none}
 #P[data-gm=ffa] #pushb,#P[data-gm=tim] #pushb{right:calc(max(26px,env(safe-area-inset-right)) + 152px);bottom:112px}
 #P[data-gm=ffa] #useImg,#P[data-gm=tim] #useImg{display:none}#P[data-gm=ffa] #useT,#P[data-gm=tim] #useT{display:block}
 #P[data-gm=ffa] #hitb,#P[data-gm=tim] #hitb{width:92px;height:92px;right:calc(max(26px,env(safe-area-inset-right)) + 262px);bottom:114px}#P[data-gm=ffa] #hitb span,#P[data-gm=tim] #hitb span{font-size:36px}
-#P[data-gm=lava] #hitb{right:calc(max(26px,env(safe-area-inset-right)) + 134px);bottom:182px}
-#P[data-gm=lava] #itn{display:none!important}#P[data-gm=lava] #use{display:none;width:116px;height:116px;filter:none;right:calc(max(26px,env(safe-area-inset-right)) + 268px);bottom:62px;background:radial-gradient(circle at 45% 35%,#ff5a5a,#8a0a1a);box-shadow:0 0 0 4px #ffd23a,0 0 26px rgba(255,80,60,.85),0 8px 20px rgba(0,0,0,.5)}#P[data-gm=lava].glv #use{display:flex}#P[data-gm=lava] #useImg{display:none}#P[data-gm=lava] #useT{display:block;font-size:15px}
-@media (max-width:760px){#P[data-gm=lava] #use{width:104px;height:104px;bottom:200px}}
+#P[data-gm=lava] #hitb,#P[data-gm=nakaza] #hitb,#P:not([data-gm]) #hitb{display:none}#P[data-gm=nakaza] #pushb,#P:not([data-gm]) #pushb{width:112px;height:112px;right:max(22px,env(safe-area-inset-right));bottom:154px}
+#P[data-gm=lava] #itn{display:none!important}#P[data-gm=lava] #use{display:none;width:124px;height:124px;filter:none;right:max(16px,env(safe-area-inset-right));bottom:154px;background:radial-gradient(circle at 45% 35%,#ff5a5a,#8a0a1a);box-shadow:0 0 0 4px #ffd23a,0 0 26px rgba(255,80,60,.85),0 8px 20px rgba(0,0,0,.5)}#P[data-gm=lava].glv #use{display:grid}#P[data-gm=lava] #useImg{display:none}#P[data-gm=lava] #useT{display:block;font-size:15px}
 #P[data-gm=lava] #pushb{width:124px;height:124px;right:calc(max(26px,env(safe-area-inset-right)) + 128px);bottom:40px}
-#P[data-gm=ffa] #grabb,#P[data-gm=tim] #grabb{right:calc(max(26px,env(safe-area-inset-right)) + 154px);bottom:222px}
-#P[data-gm=lava] #grabb{width:112px;height:112px;right:max(22px,env(safe-area-inset-right));bottom:154px}
 #P:not([data-gm=nakaza]) .rmin{display:none}
 #ammo{display:none;position:absolute;right:calc(max(22px,env(safe-area-inset-right)) + 134px);bottom:max(16px,env(safe-area-inset-bottom));z-index:3;pointer-events:none;background:#fff;color:#1a1030;border:4px solid #1a1030;border-radius:18px;padding:4px 14px 6px;text-align:center;min-width:96px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
 #ammo small{display:block;font:400 12px "Russo One",sans-serif;letter-spacing:.5px}#ammo b{display:block;font:400 30px "Russo One",sans-serif;line-height:1.05}#ammo.low b{color:#e8402a}
@@ -196,7 +190,7 @@ body[data-mode=pad] #load{display:none}
       <div class="steps"><span><i>1</i>Naskenuj QR kód</span><span><i>2</i>Zadaj svoje meno</span><span><i>3</i>Hraj spolu s ostatnými!</span></div>
       <button id="go" class="ybtn" data-c="start">▶ SPUSTIŤ HRU</button>
     </div>
-    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>N</kbd> mód, <kbd>T</kbd> tím, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť / streľba, <kbd>F</kbd> úder, <kbd>Q</kbd> sotiť, <kbd>R</kbd> držať</div>
+    <div id="keys">Na počítači: <kbd>←</kbd><kbd>→</kbd> čas, <kbd>↑</kbd><kbd>↓</kbd> boti, <kbd>M</kbd> mapa, <kbd>N</kbd> mód, <kbd>T</kbd> tím, <kbd>H</kbd> obtiažnosť, <kbd>B</kbd> žiara, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby · hra: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť / streľba, <kbd>Q</kbd> sotiť, <kbd>F</kbd> úder (strieľačka)</div>
   </div></div>
 </div>
 
@@ -208,7 +202,6 @@ body[data-mode=pad] #load{display:none}
   <button class="rbtn" id="jump" aria-label="Skok"><svg viewBox="0 0 24 24"><path d="M12 3 4 12h5v9h6v-9h5z" fill="#fff"/></svg></button>
   <button class="rbtn" id="use" aria-label="Schopnosť"><img id="useImg" alt=""><b id="useT"></b></button>
   <button class="rbtn" id="pushb" aria-label="Sotiť"><span>🫸</span><small>SOTIŤ</small></button>
-  <button class="rbtn" id="grabb" aria-label="Držať hráča"><span>✊</span><small>DRŽ</small></button>
   <div id="ammo"><small id="ammoW">BEZ ZBRANE</small><b id="ammoN">👊</b></div>
   <button class="rbtn" id="hitb" aria-label="Úder"><span id="hitI">👊</span><small id="hitL">ÚDER</small></button>
   <div id="itn"></div>

@@ -12,7 +12,7 @@ let col=Number(store.get('nak-col'));if(!Number.isInteger(col)||col<0||col>=COLS
 let ch=0;
 const SID=Math.random().toString(36).slice(2,9);
 let seq=0,st=null,stAt=0,hs=null,stN=-1,ready=false,leaving=false;
-const inp={mx:0,my:0,jh:false,fh:false,gh:false,hh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
+const inp={mx:0,my:0,jh:false,fh:false,hh:false,jc:0,uc:0,hc:0,pc:0,cmd:null,cn:0};
 
 // ---------- panel: meno a farba ----------
 $('cols').innerHTML=COLS.map((c,i)=>'<button data-i="'+i+'" aria-label="'+c[1]+'" title="'+c[1]+'" style="--c:'+c[0]+';background-image:url(gfx/t_'+c[3]+'.webp)"></button>').join('');
@@ -52,12 +52,16 @@ $('lstart').addEventListener('click',cmd);
 // ---------- sieť ----------
 const net=window.NakNet.pad(code,onSt);
 function send(force){
-  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,gh:inp.gh,hh:inp.hh,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
+  const m={t:'p',pid,s:SID,n:++seq,name:name||'Hráč',c:col,ch,rd:ready,mx:+inp.mx.toFixed(2),my:+inp.my.toFixed(2),jh:inp.jh,fh:inp.fh,hh:inp.hh,jc:inp.jc,uc:inp.uc,hc:inp.hc,pc:inp.pc,cmd:inp.cmd,cn:inp.cn};
   net.send(m,!force);lastSend=performance.now();
 }
 let lastSend=0,dirty=false;
 setInterval(()=>{const now=performance.now();if(dirty&&now-lastSend>45){dirty=false;send(false)}else if(now-lastSend>400)send(true)},30);
+// mobil so starou stránkou z pamäte prehliadača si sám stiahne novú, keď má obrazovka novšiu verziu
+const PADV=15;let fr_=false;
+async function fresh(v){if(fr_)return;fr_=true;try{await Promise.all(['pad.js','net.js','icons.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);location.replace(location.pathname+'?'+q)}
 function onSt(d){
+  if(d.pv>PADV&&d.pv>+(/[?&]v=(\d+)/.exec(location.search)?.[1]||0)){fresh(d.pv);return}
   if(d.s!==hs){hs=d.s;stN=-1}if(d.n<=stN)return;stN=d.n;st=d;stAt=performance.now();
   if(d.go&&/^\.\.\/\?r=[A-Z0-9]{1,6}&auto=1$/.test(d.go)&&!leaving){leaving=true;$('pst').textContent='Späť do lobby…';setTimeout(()=>location.href=d.go,150);return}
   for(const e of d.ev||[])if(e.pid===pid){
@@ -78,7 +82,6 @@ function render(){
   drawPanel();
   const isLead=st.lead===pid&&(st.ph==='menu'||st.ph==='end');
   $('lead').classList.toggle('on',isLead);
-  P.classList.toggle('held',!!(me&&me.hb));$('grabb').classList.toggle('has',!!(me&&me.gr));
   const gm=(st.set&&st.set.mode)||'nakaza';P.dataset.gm=gm;const shoot=gm==='ffa'||gm==='tim';
   drawTeams();
   if(isLead)$('lMode').textContent={nakaza:'Nákaza',lava:'Podlaha je láva',ffa:'Strieľačka – každý',tim:'Strieľačka – tímy'}[gm];
@@ -88,7 +91,6 @@ function render(){
   else if(st.ph==='end'){r.textContent=st.wn||(st.win==='inf'?'VYHRALI NAKAZENÍ':'VYHRALI ZDRAVÍ');r.className=''}
   else if(gm!=='nakaza'&&me){r.textContent=me.out?'VYPADOL – SLEDUJ':gm==='lava'?'FÁZA '+(st.lp||1)+' · '+hearts(me.lv):(gm==='tim'?(me.tm===1?'🔵 ':'🔴 '):'')+hearts(me.lv)+(me.dd?' · K.O.':'');r.className=me.out||me.dd?'inf':''}
   else if(me){r.textContent=me.inf?'NAKAZENÝ – CHYŤ ICH!':st.ph==='count'?'UTEKAJ!':'ZDRAVÝ – UTEKAJ';r.className=me.inf?'inf':''}
-  if(me&&me.stn>0){r.textContent='OMRÁČENÝ '+Math.ceil(me.stn)+' s';r.className='inf'}
   $('lstart').classList.toggle('on',isLead);
   P.classList.toggle('inf',!!(me&&me.inf));
   const fx=[];if(me){if(me.fz>0)fx.push('zamrznutý '+me.fz+' s');if(me.tr>0)fx.push('v pasci');if(me.sl>0)fx.push('spomalený');if(me.sh>0)fx.push('štít '+me.sh+' s');if(me.dj>0)fx.push('dvojitý skok '+me.dj+' s');if(me.sp>0)fx.push('šprint '+me.sp+' s')}
@@ -102,7 +104,7 @@ function render(){
       $('ammoN').textContent=!w?'nájdi zbraň':w==='noz'?'∞':w==='laser'?String(me.mg.toFixed(1)).replace('.',',')+' s':String(me.mg);
       $('ammoN').style.fontSize=!w?'16px':'';$('ammo').classList.toggle('low',!!w&&w!=='noz'&&me.mg<=(w==='laser'?1.5:W[2]))}
     $('pushb').classList.toggle('cd',!!(me&&me.pd>0));return}
-  $('hitI').textContent='👊';$('hitL').textContent='ÚDER';P.classList.remove('out');
+  P.classList.remove('out','glv');
   // tlačidlo schopnosti: predmet, inak výpad (nakazený) / blesk (zdravý, prázdne)
   const u=$('use'),it=me&&me.it,inf=!!(me&&me.inf);const k=it||(inf?'lunge':'sprint');
   if(u.dataset.k!==k){u.dataset.k=k;$('useImg').src=window.NakIcons.url(k,168,false)}
@@ -130,9 +132,6 @@ $('use').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation
 for(const ev of ['pointerup','pointercancel'])$('use').addEventListener(ev,()=>{inp.fh=false;dirty=true});
 $('pushb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('pushb').classList.add('on');inp.pc++;buzz(20);send(true)});
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('pushb').addEventListener(ev,()=>$('pushb').classList.remove('on'));
-// DRŽ platí, kým je prst na tlačidle
-$('grabb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{$('grabb').setPointerCapture(e.pointerId)}catch(x){}$('grabb').classList.add('on');inp.gh=true;buzz(20);send(true)});
-for(const ev of ['pointerup','pointercancel'])$('grabb').addEventListener(ev,()=>{$('grabb').classList.remove('on');inp.gh=false;send(true)});
 // podržaný ÚDER bije ďalej rovnakým tempom
 $('hitb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{$('hitb').setPointerCapture(e.pointerId)}catch(x){}$('hitb').classList.add('on');inp.hc++;inp.hh=true;buzz(30);send(true)});
 for(const ev of ['pointerup','pointercancel'])$('hitb').addEventListener(ev,()=>{$('hitb').classList.remove('on');inp.hh=false;send(true)});
