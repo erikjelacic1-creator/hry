@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Nakazení</title>
+<title>Crunchy Punch</title>
 <style>@font-face{font-family:'Baloo 2';font-weight:800;src:url(gfx/baloo-e.woff2);unicode-range:U+0100-02BA,U+1E00-1EFF}@font-face{font-family:'Baloo 2';font-weight:800;src:url(gfx/baloo.woff2);unicode-range:U+0000-00FF}
 #load{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:60;padding:.5em 1.3em;border-radius:2em;background:#2c1650f2;border:.13em solid #a98bff;color:#fff;font:800 20px 'Baloo 2',system-ui;opacity:0;pointer-events:none;transition:opacity .2s}#load.on{opacity:1}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,6 +72,16 @@ body:not([data-gm=nakaza]) .tcas,body[data-gm=nakaza] .tziv,body[data-gm=nakaza]
 #mInfo b{font:400 19px/1.25 "Russo One",sans-serif;color:#fff}#mInfo ul{margin:0;padding-left:18px;color:#cfd8ee;font-size:15px;line-height:1.5}
 #mInfo li::marker{color:var(--mc)}
 .set.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.set.grid>div{justify-content:space-between}.set.grid span{flex:1}.set button.on{background:#ffc21a;color:#1a1200}
+/* pauza */
+#pzb{position:fixed;top:12px;right:14px;z-index:3}body[data-phase=menu] #pzb{display:none}
+#pzb button{width:44px;height:44px;background:rgba(10,15,30,.5);opacity:.65;display:flex;align-items:center;justify-content:center;gap:5px;padding:0}#pzb button:hover{opacity:1}#pzb i{width:5px;height:18px;border-radius:2px;background:#fff}
+#pause,#ppz{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:rgba(5,8,18,.72)}#pause.on,#ppz.on{display:grid}
+.pzc{display:grid;gap:12px;width:min(420px,86vw);text-align:center;background:linear-gradient(#141f3c,#0b1226);border-radius:24px;padding:26px 28px;box-shadow:var(--glow),0 30px 80px rgba(0,0,0,.6)}
+.pzc h2{font-size:40px;margin-bottom:4px}.pzc button{min-height:56px;font-size:19px;font-weight:700;background:#1b2744}.pzc .ybtn{background:linear-gradient(#ffd84a,#ffb200);font-weight:400;font-size:22px}
+.gl{height:1.35em;width:auto;margin:-.2em 0}
+#pzp{width:44px;height:38px;border-radius:12px;background:rgba(10,16,32,.85);box-shadow:var(--glow);display:none;align-items:center;justify-content:center;gap:5px;padding:0}#pzp.on{display:flex}#pzp i{width:5px;height:16px;border-radius:2px;background:#cfe2ff}
+#gpad{display:none;font-size:18px}#gpad.on{display:block}
+@media (max-height:420px){#ppz .pzc{gap:8px;padding:14px 22px}#ppz h2{font-size:26px;margin:0}#ppz .pzc button{min-height:48px}}
 /* tabuľka bodov medzi kolami */
 #res{position:fixed;inset:0;z-index:4;display:none;place-items:center;background:rgba(5,8,18,.55);padding:3vh 3vw}
 #res.on{display:grid}
@@ -137,7 +147,7 @@ kbd{background:#1b2744;border-radius:5px;padding:0 5px;font-family:inherit;color
 .jc{width:min(420px,94vw);background:linear-gradient(#0f1830,#0a1124);border-radius:26px;box-shadow:0 0 0 2px rgba(120,170,255,.3),0 0 0 8px #05080f,0 0 0 10px rgba(120,170,255,.2),0 20px 60px rgba(0,0,0,.6);padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 .jc h1{text-align:center;font-size:28px;font-style:italic;display:flex;justify-content:center;align-items:center;gap:8px}
 .jc h1 .bio{color:var(--red)}
-.jc h1 span{background:linear-gradient(#ff5060,#d0102a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.jc h1 span{background:linear-gradient(#ffd84a,#ff9a1a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .jc h2{text-align:center;font-size:18px;color:#e8eeff}
 .jc label{font-size:14px;color:#dfe8ff;font-weight:600;display:grid;gap:6px}
 .jc input{min-height:46px;font:inherit;font-size:18px;border-radius:12px;border:0;box-shadow:inset 0 0 0 2px rgba(120,170,255,.35);background:#0b1430;color:var(--ink);padding:0 14px}
@@ -190,8 +200,10 @@ body[data-mode=pad] #load{display:none}
   <div class="hud" id="info"></div>
   <div class="hud" id="big"></div>
   <div id="res"></div>
+  <div id="pzb"><button data-c="pause" aria-label="Pauza"><i></i><i></i></button></div>
+  <div id="pause"><div class="pzc"><h2>PAUZA</h2><button class="ybtn" data-c="resume">▶ Pokračovať</button><button data-c="menu">Nastavenia hry</button><button data-c="lobby">Ukončiť a ísť do lobby</button></div></div>
   <div id="menu"><div class="room">
-    <div class="rhead"><h1><i class="bio"></i>NAKAZENÍ</h1><div class="pill">MIESTNOSŤ <b id="code">····</b><b id="codeH">#····</b></div><div class="pill">👥 <span id="mCnt">0/8</span></div><button id="fsb" class="pill">⛶ Celá obrazovka</button></div>
+    <div class="rhead"><h1><img class="gl" src="gfx/w_glove.webp" alt="">CRUNCHY PUNCH</h1><div class="pill">MIESTNOSŤ <b id="code">····</b><b id="codeH">#····</b></div><div class="pill">👥 <span id="mCnt">0/8</span></div><button id="fsb" class="pill">⛶ Celá obrazovka</button></div>
     <div id="mTabs"></div>
     <div id="mInfo"></div>
     <div class="rbody">
@@ -209,7 +221,7 @@ body[data-mode=pad] #load{display:none}
       </div>
     </div>
     <div class="rfoot">
-      <div id="keys">Na počítači: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť / streľba, <kbd>Q</kbd> sotiť, <kbd>F</kbd> úder, <kbd>Enter</kbd> štart, <kbd>Esc</kbd> lobby</div>
+      <div id="keys">Na počítači: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> beh, <kbd>Medzerník</kbd> skok, <kbd>E</kbd> schopnosť / streľba, <kbd>Q</kbd> sotiť, <kbd>F</kbd> úder, <kbd>Enter</kbd> štart, <kbd>P</kbd> pauza, <kbd>Esc</kbd> lobby</div>
       <button id="go" class="ybtn" data-c="start">▶ SPUSTIŤ HRU</button>
     </div>
   </div></div>
@@ -218,7 +230,7 @@ body[data-mode=pad] #load{display:none}
 <div id="P">
   <div id="zL"></div>
   <div class="base" id="base"><s>▲</s><s>▼</s><s>◀</s><s>▶</s><b></b></div>
-  <div id="top"><div id="me"><i></i><span id="pName">Hráč</span></div><span id="role">ČAKÁM</span><span id="fx"></span><span id="pTime"></span><span id="sig"><i style="height:5px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:16px"></i></span></div>
+  <div id="top"><div id="me"><i></i><span id="pName">Hráč</span></div><span id="role">ČAKÁM</span><span id="fx"></span><span id="gpad" title="Ovládač je pripojený">🎮</span><span id="pTime"></span><button id="pzp" data-c="pause" aria-label="Pauza"><i></i><i></i></button><span id="sig"><i style="height:5px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:16px"></i></span></div>
   <button class="ybtn" id="lstart" data-c="start">▶ SPUSTIŤ HRU</button>
   <button class="rbtn" id="jump" aria-label="Skok"><svg viewBox="0 0 24 24"><path d="M12 3 4 12h5v9h6v-9h5z" fill="#fff"/></svg></button>
   <button class="rbtn" id="use" aria-label="Schopnosť"><img id="useImg" alt=""><b id="useT"></b></button>
@@ -229,7 +241,7 @@ body[data-mode=pad] #load{display:none}
   <div id="tpick"><p id="tpH"></p><div class="tc t0" data-t="0"><b>ČERVENÍ</b><div></div></div><div class="tc t1" data-t="1"><b>MODRÍ</b><div></div></div></div>
   <button id="tab" aria-label="Meno a postavička">⚙ Meno a postavička</button>
   <div id="panel"><div class="jc">
-    <h1><i class="bio"></i><span>NAKAZENÍ</span></h1>
+    <h1><img class="gl" src="gfx/w_glove.webp" alt=""><span>CRUNCHY PUNCH</span></h1>
     <h2>PRIPOJENIE DO HRY</h2>
     <label>Tvoje meno<input id="nm" maxlength="14" autocomplete="nickname" placeholder="Tvoje meno"></label>
     <div><label>Vyber postavičku</label><div id="cols" style="margin-top:8px"></div></div>
@@ -248,6 +260,7 @@ body[data-mode=pad] #load{display:none}
     <button id="ok" class="ybtn">📱 PRIPOJIŤ SA</button>
     <div id="pst">Pripájam sa…</div>
   </div></div>
+  <div id="ppz"><div class="pzc"><h2>PAUZA</h2><button class="ybtn" data-c="resume">▶ Pokračovať</button><button data-c="menu">Nastavenia hry</button><button data-c="lobby">Ukončiť a ísť do lobby</button></div></div>
   <div id="hit"></div>
 </div>
 
@@ -266,6 +279,7 @@ document.documentElement.style.setProperty('--bioimg','url("data:image/svg+xml,'
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="net.js"></script>
+<script src="gamepad.js"></script>
 <script>
 if(document.body.dataset.mode==='host'){
   const q=document.createElement('script');q.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';document.head.append(q);
