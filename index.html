@@ -50,7 +50,7 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
 #pick>header{display:flex;align-items:center;gap:1rem;min-height:44px}
 #pick>header .st{flex:1}
 #back{display:none}.modes #back{display:block}
-#games{display:grid;grid-template-columns:2.1fr 1fr;grid-template-rows:1fr 1fr;gap:1rem;flex:1;min-height:0}
+#games{display:grid;grid-template-columns:2.1fr 1fr;grid-template-rows:repeat(3,1fr);gap:1rem;flex:1;min-height:0}
 #mods,#det{display:none}.modes #games{display:none}
 .modes #mods{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1rem;flex:1;min-height:0}
 .modes #det{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem 1.6rem;align-items:center;background:var(--deep);border-radius:1.1rem;padding:1.1rem 1.4rem;border-left:.4rem solid var(--gc)}
@@ -61,7 +61,7 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
 .g img,.g svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .g div{position:relative;padding:3.4rem 1.3rem 1.1rem;background:linear-gradient(transparent,rgba(5,8,18,.94) 48%);display:grid;gap:.25rem}
 .g h2{font-size:1.5rem}.g p{margin:0;font-weight:400;color:#d5def2;font-size:1rem;line-height:1.4}
-.g.main{grid-row:1/3}.g.main h2{font-size:2.9rem}.g.main p{font-size:1.15rem}
+.g.main{grid-row:1/4}#games .g:not(.main) div{padding:1rem 1.2rem .9rem}#games .g:not(.main) .tags{display:none}#games .g:not(.main) p{font-size:.95rem}.g.main h2{font-size:2.9rem}.g.main p{font-size:1.15rem}
 .g .tags{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}.g .tags em{font-style:normal;font-size:.92rem;font-weight:500;background:rgba(10,17,34,.85);border-radius:9rem;padding:.25rem .8rem;box-shadow:inset 0 0 0 1px var(--line)}
 .g.soon img,.g.soon svg{filter:saturate(.35) brightness(.6)}.g.soon p{color:var(--mut)}
 #mods .g h2{font-size:1.5rem}#mods .g div{padding-top:2.6rem;padding-bottom:.8rem}
@@ -136,7 +136,7 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
   <div id="ctl"><div id="ch"><button id="pb">‹ Hry</button><h2 id="pt">Vyber hru</h2><button id="prl" aria-label="Pravidlá">📖</button></div><div class="phb" id="padh2"></div><div id="cl"></div><button id="pgo" class="y">▶ HRAŤ</button></div>
 </div>
 
-<script src="nakazeni/lang.js?v=21"></script>
+<script src="nakazeni/lang.js?v=22"></script>
 <script src="nakazeni/modes.js?v=21"></script>
 <script src="nakazeni/icons.js?v=21"></script>
 <script src="nakazeni/pravidla.js?v=21"></script>
@@ -147,6 +147,9 @@ html[data-host]{font-size:clamp(12px,min(1.17vw,2.08vh),32px)}
 const GAMES=[
   {id:'nakazeni',name:'Crunchy Punch',url:'nakazeni/',col:'#ff3a4a',desc:'Zelenina proti nákaze, láve aj sebe navzájom. 2 až 8 hráčov, chýbajúcich doplnia boti.',
    art:'<img src="nakazeni/card.jpg" alt="">',modes:NAK_MODES.map(m=>({...m,art:'<img src="nakazeni/gfx/m_'+m.id+'.webp" alt="">'}))},
+  {id:'wormslash',name:'WormSlash',url:'wormslash/',col:'#ff8a3d',desc:'Dážďovky, ktoré za sebou kreslia stopu. Kto narazí, vypadáva. 1 až 15 hráčov a boti.',
+   art:'<img src="wormslash/card.jpg" alt="">',modes:[{id:'klasika',name:'Klasika',ico:'🪱',col:'#ff8a3d',about:'Každý za seba, kolo vyhráva posledná dážďovka.',art:'<img src="wormslash/card.jpg" alt="">',
+   pts:['Dážďovka stále lezie dopredu, ty len zatáčaš vľavo a vpravo.','Nenaraz do okraja ani do žiadnej stopy, ani do svojej.','Krúžky so schopnosťami: biele pomáhajú tebe, oranžové škodia ostatným, fialové sú špeciálne.','Body za kolo: 1. miesto 3, 2. miesto 2, 3. miesto 1. Botov pridáš na veľkej obrazovke.']}]},
   {id:'arena',name:'Arena Battle',url:null,col:'#2fa8ff',desc:'Pripravujeme',art:'<svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 320 240" aria-hidden="true"><defs><radialGradient id="ga"><stop offset="0" stop-color="#3a7bff"/><stop offset="1" stop-color="#0b1230"/></radialGradient></defs><rect width="320" height="240" fill="url(#ga)"/><path d="M160 40 210 70v50c0 40-25 60-50 75-25-15-50-35-50-75V70z" fill="none" stroke="#9fd0ff" stroke-width="10"/><path d="M130 150l60-60M190 150l-60-60" stroke="#ffd84a" stroke-width="10" stroke-linecap="round"/></svg>'},
   {id:'body',name:'Zber bodov',url:null,col:'#b05cff',desc:'Pripravujeme',art:'<svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 320 240" aria-hidden="true"><defs><radialGradient id="gb"><stop offset="0" stop-color="#7a3aff"/><stop offset="1" stop-color="#160a30"/></radialGradient></defs><rect width="320" height="240" fill="url(#gb)"/><path d="M160 50 215 100 160 190 105 100z" fill="#c07bff" stroke="#f0d8ff" stroke-width="6"/><path d="M105 100h110M160 50l-20 50 20 90 20-90z" fill="none" stroke="#f0d8ff" stroke-width="4"/></svg>'},
 ];
@@ -174,8 +177,8 @@ function initHost(){
   mi=Math.max(0,GAMES[0].modes.findIndex(m=>m.id===store.get('nak-mode')));
 
   const card=(o,i,attr,extra)=>'<button class="g'+extra+'" role="option" data-'+attr+'="'+i+'" style="--gc:'+o.col+'">'+o.art+'<div><h2>'+T(o.tab||o.name)+'</h2><p>'+T(o.desc||o.about)+'</p>'+(o.modes?'<span class="tags">'+o.modes.map(m=>'<em>'+m.ico+' '+T(m.tab||m.name)+'</em>').join('')+'</span>':'')+'</div></button>';
-  const drawGames=()=>{$('games').innerHTML=GAMES.map((g,i)=>card(g,i,'g',g.url?' main':' soon')).join('')};drawGames();
-  NakRules.hint($('padh'));$('rlb').onclick=$('rlm').onclick=e=>{e.currentTarget.blur();NakRules.open(scr==='modes'?GAMES[gi].modes[mi].id:GAMES[0].modes[0].id)};
+  const drawGames=()=>{$('games').innerHTML=GAMES.map((g,i)=>card(g,i,'g',g.url?(i===0?' main':''):' soon')).join('')};drawGames();
+  NakRules.hint($('padh'));$('rlb').onclick=$('rlm').onclick=e=>{e.currentTarget.blur();NakRules.open(scr==='modes'&&GAMES[gi].id==='nakazeni'?GAMES[gi].modes[mi].id:GAMES[0].modes[0].id)};
   Lang.menu($('lang'),true);Lang.on(()=>{drawGames();$('mods').dataset.g='';players.k='';players();showCode();if(net)showNet(net.status);draw()});
   $('games').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){b.blur();input('g'+b.dataset.g)}});
   $('mods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){b.blur();input('m'+b.dataset.m)}});
@@ -183,7 +186,7 @@ function initHost(){
   $('back').onclick=e=>{e.currentTarget.blur();input('back')};$('play').onclick=e=>{e.currentTarget.blur();input('go')};$('fs').onclick=e=>{toggleFS();e.currentTarget.blur()};
 
   function draw(){
-    const G=GAMES[gi],on=scr==='modes';$('pick').classList.toggle('modes',on);$('pT').textContent=on?T('{g}: vyber mód',{g:T(G.name)}):T('Vyber hru');
+    const G=GAMES[gi],on=scr==='modes',nk=G.id==='nakazeni';$('pick').classList.toggle('modes',on);$('rlm').style.display=on&&!nk?'none':'';$('padh').style.display=on&&!nk?'none':'';$('pT').textContent=on?T('{g}: vyber mód',{g:T(G.name)}):T('Vyber hru');
     [...$('games').children].forEach((t,i)=>{t.classList.toggle('sel',i===gi);t.setAttribute('aria-selected',i===gi)});
     if(on){if($('mods').dataset.g!==G.id){$('mods').dataset.g=G.id;$('mods').innerHTML=G.modes.map((m,i)=>card(m,i,'m','')).join('')}
       [...$('mods').children].forEach((t,i)=>{t.classList.toggle('sel',i===mi);t.setAttribute('aria-selected',i===mi)});
@@ -237,7 +240,7 @@ function initPad(){
   const P=$('P'),SID=Math.random().toString(36).slice(2,9);let name=store.get('hry-name')||'',code=clean(qs.get('r'));
   let net=null,st=null,stAt=0,stN=-1,hs=null,n=0,k=null,kn=0,joined=false,leaving=false,key='';
   let pid=store.get('hry-pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,12);store.set('hry-pid',pid)}
-  Lang.strip($('plang'));NakRules.hint($('padh1'));NakRules.hint($('padh2'));$('prl').onclick=()=>{const G=st&&GAMES[st.gi];NakRules.open(st&&st.scr==='modes'&&G.modes?G.modes[st.mi].id:'nakaza')};
+  Lang.strip($('plang'));NakRules.hint($('padh1'));NakRules.hint($('padh2'));$('prl').onclick=()=>{const G=st&&GAMES[st.gi];NakRules.open(st&&st.scr==='modes'&&G&&G.id==='nakazeni'?G.modes[st.mi].id:'nakaza')};
   Lang.on(()=>{key='';render()});
   $('nm').value=name;$('rc').value=code;if(code)$('rc').style.display='none';$('pfs').onclick=toggleFS;
   const send=()=>{if(net)net.send({t:'p',pid,s:SID,n:++n,name,k,kn})};
@@ -252,7 +255,7 @@ function initPad(){
     if(!joined)return;const ok=st&&performance.now()-stAt<4000,me=ok&&st.pl&&st.pl[pid];$('ps').textContent=!ok?(st?T('Spojenie vypadlo, pripájam znova…'):T('Hľadám miestnosť {c}…',{c:code})):T(me?'Pripojené':'Pripájam sa…');
     if(me)document.documentElement.style.setProperty('--pc',COLS[me.c]||COLS[0]);if(!st)return;
     const G=GAMES[st.gi]||GAMES[0],on=st.scr==='modes'&&!!G.modes,q=on+'|'+st.gi+'|'+st.mi;if(q===key)return;key=q;
-    P.classList.toggle('modes',on);$('pt').textContent=T(on?'Vyber mód':'Vyber hru');
+    P.classList.toggle('modes',on);const nk=G.id==='nakazeni';$('prl').style.display=on&&!nk?'none':'';$('padh2').style.display=on&&!nk?'none':'';$('pt').textContent=T(on?'Vyber mód':'Vyber hru');
     $('cl').innerHTML=(on?G.modes:GAMES).map((o,i)=>'<button class="c'+(on&&i===st.mi?' sel':'')+(!on&&!o.url?' soon':'')+'" data-k="'+(on?'m':'g')+i+'" style="--gc:'+o.col+'">'+o.art+'<div><b>'+T(o.tab||o.name)+'</b><span>'+T(o.about||o.desc)+'</span></div>'+(on&&i===st.mi?'<ul>'+o.pts.map(t=>'<li>'+T(t)+'</li>').join('')+'</ul>':'')+'</button>').join('')}
   $('cl').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)});$('pb').onclick=()=>press('back');$('pgo').onclick=()=>press('go');
   function join(){
